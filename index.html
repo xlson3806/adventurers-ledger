@@ -408,6 +408,16 @@ body[data-locked] input[readonly]::placeholder, body[data-locked] textarea[reado
 .lu-row > input { margin-top: 3px; }
 .lu-row > .pk-desc { grid-column: 2; }
 .lu-row.same { opacity: .6; }
+.lu-panel, .lu-list, .lu-choice, .lu-opts, .lu-asi { grid-template-columns: minmax(0, 1fr); }
+.lu-choice { grid-column: 2; display: grid; gap: 8px; padding: 4px 0; }
+.lu-choice-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.lu-opts { display: grid; max-height: 340px; overflow-y: auto; background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--r); }
+.lu-opt { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px 12px; border-bottom: 1px dotted var(--line); cursor: pointer; }
+.lu-opt:last-child { border-bottom: 0; }
+.lu-opt.off { opacity: .55; cursor: default; }
+.lu-opt input { margin-top: 3px; accent-color: var(--accent); }
+.lu-opt-desc { display: block; white-space: pre-line; }
+.lu-asi { display: grid; gap: 8px; }
 .lu-chip { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; border-radius: 4px; padding: 0 6px; margin-left: 8px; vertical-align: 2px; }
 .lu-chip.new { background: var(--accent-soft); color: var(--accent); }
 .lu-chip.update { background: var(--gold-soft); color: var(--gold); }
@@ -691,6 +701,7 @@ td { padding: 4px; }
   .cm-cur { font-family: var(--font-display); font-size: 19px; font-weight: 400; color: var(--ink); max-width: 40vw; }
 }
 @media (max-width: 900px) { .status { font-size: 0; gap: 0; } }
+@media (max-width: 480px) { .tabs { max-width: 100%; gap: 0; } .tabs a { flex: 1 1 auto; padding: 4px 6px; font-size: 13px; text-align: center; } }
 </style>
 
 <header class="bar">
@@ -1977,7 +1988,25 @@ function normFeature(f) {
   const out = { name, desc: String(f.desc || "").trim().slice(0, 4000), type: normType(f.type), uses: normUses(f.uses), reset: normReset(f.reset) };
   const sub = String(f.subclass || "").trim();
   if (f.unsure === true || UNSURE_RE.test(sub)) out.unsure = true; else if (sub) out.subclass = sub;
+  const ch = normChoice(f.choice); if (ch) out.choice = ch;
   return out;
+}
+// Options a player picks from: [{name, desc, min}] (min = class level needed).
+function normOptions(list) {
+  return (Array.isArray(list) ? list : []).map(o => typeof o === "string" ? { name: o } : o).filter(o => o && typeof o === "object" && String(o.name || "").trim()).slice(0, 80)
+    .map(o => ({ name: String(o.name).trim(), desc: String(o.desc || "").trim().slice(0, 1500), ...(posInt(o.min) > 1 ? { min: posInt(o.min) } : {}) }));
+}
+// A feature with `choice` asks at level-up. kind: "list" (options), "skill" (gain proficiency), "expert" (gain expertise).
+// count is the total known at that level; keep = show the feature's own text above the picks; follows = same pick as another feature.
+function normChoice(c) {
+  if (!c || typeof c !== "object") return null;
+  const out = { kind: ["skill", "expert"].includes(c.kind) ? c.kind : "list", count: Math.min(20, posInt(c.count) || 1) };
+  if (c.list) out.list = String(c.list);
+  const opts = normOptions(c.options); if (opts.length) out.options = opts;
+  if (c.keep) out.keep = true;
+  if (c.follows) out.follows = String(c.follows);
+  if (c.ask) out.ask = String(c.ask).slice(0, 40);
+  return out.kind === "list" && !out.list && !out.options && !out.ask ? null : out;
 }
 // Turns whatever Claude (or an old save) produced into the class shape the page relies on. Never throws.
 function normalizeClassDef(raw) {
@@ -2022,6 +2051,7 @@ function normalizeClassDef(raw) {
     counters,
     subclasses: [...subs].map(([name, set]) => ({ name, levels: [...set].sort((a, b) => a - b) })),
     levels,
+    ...(r.lists && typeof r.lists === "object" ? { lists: Object.fromEntries(Object.entries(r.lists).map(([k, v]) => [k, normOptions(v)])) } : {}),
     sourceNote: String(r.sourceNote || "").slice(0, 200),
   };
 }
@@ -2036,7 +2066,7 @@ Reply with only one JSON object, no prose, in exactly this shape:
  "subclasses": [{"name": string, "levels": [levels at which the subclass grants features]}],
  "levels": {"1": {"pb": number, "slots": {"1": number, ...}, "cantrips": number, "spellsKnown": number,
    "counters": {"Bound Weapons": number, ...},
-   "features": [{"name": string, "desc": string, "type": "Action"|"Bonus action"|"Reaction"|"Free / once per turn"|"Passive", "uses": "PB" or a number as a string or "", "reset": "Short rest"|"Long rest"|"Dawn"|"", "subclass": string (only for subclass features; "?" when you can't tell)}]},
+   "features": [{"name": string, "desc": string, "type": "Action"|"Bonus action"|"Reaction"|"Free / once per turn"|"Passive", "uses": "PB" or a number as a string or "", "reset": "Short rest"|"Long rest"|"Dawn"|"", "subclass": string (only for subclass features; "?" when you can't tell), "choice": {"count": number, "options": [{"name": string, "desc": string}]} (only when the player picks from options the text lists, such as a fighting style; "count" is the total picked by that level)}]},
   "2": {...}, ... up to "20"}}
 Rules:
 - Omit any value the text doesn't give. Never guess numbers.
@@ -2075,6 +2105,24 @@ function classLevelTable(def) {
 // Only parentheses holding numbers ("(2d8)", "(x2)") mark a scaled version; "(Turn Undead)" names a different feature.
 const featureKey = name => String(name || "").toLowerCase().replace(/\([^)]*\d[^)]*\)/g, "").replace(/[^a-z0-9]+/g, "");
 const ASI_KEY = "abilityscoreimprovement";
+const sameName = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+const choiceOptions = (def, c) => c.options || (c.list && def.lists && def.lists[c.list]) || (c.kind === "list" ? [] : SKILLS.map(s => ({ name: s[1], desc: "" })));
+// What was already picked for a feature: saved picks, or option names found in text the player wrote themselves.
+function picksOf(def, f, a) {
+  if (!a) return [];
+  if (Array.isArray(a.picks)) return a.picks;
+  const desc = String(a.desc || ""); if (desc.trim() === f.desc.trim()) return [];
+  const text = (a.name + " " + desc).toLowerCase();
+  const hit = choiceOptions(def, f.choice).filter(o => text.includes(o.name.toLowerCase())).map(o => o.name);
+  return hit.length <= f.choice.count ? hit : [];
+}
+// The ability text once options are picked: "Protector: …".
+function choiceText(f, options, picks) {
+  if (!picks.length) return f.desc;
+  const lines = picks.map(n => { const o = options.find(x => x.name === n); return o && o.desc ? `${n}: ${o.desc}` : n; });
+  if (f.choice.kind !== "list" || lines.every((l, i) => l === picks[i])) return (f.choice.keep ? f.desc + "\n\n" : "") + "Your choice: " + picks.join(", ") + ".";
+  return (f.choice.keep ? f.desc + "\n\n" : "") + lines.join("\n\n");
+}
 // What changes going from level `from` to level `to` (from = 0 for catching an existing character up).
 function planLevels(state, def, from, to, subclassName) {
   const row = L => def.levels[String(L)] || { features: [] };
@@ -2093,11 +2141,30 @@ function planLevels(state, def, from, to, subclassName) {
   const taken = new Set();
   const features = [...byKey.entries()].map(([k, x]) => {
     const i = abilities.findIndex((a, j) => !taken.has(j) && featureKey(a.name) === k);
-    if (i < 0) return { ...x, status: "new" };
-    taken.add(i);
-    const a = abilities[i], same = String(a.desc || "").trim() === x.feature.desc.trim() && String(a.uses || "") === String(x.feature.uses || "");
-    return { ...x, status: same ? "same" : "update", abilityIndex: i };
+    const f = x.feature, a = i < 0 ? null : abilities[i], ch = f.choice;
+    if (a) taken.add(i);
+    let pick = null;
+    if (ch) {
+      const options = choiceOptions(def, ch), own = picksOf(def, f, a);
+      // Expertise and skills typed in by hand can't be told apart, so an existing ability counts as decided.
+      const assumed = !!a && !Array.isArray(a.picks) && ch.kind !== "list" && Object.values(state.skills || {}).filter(v => v >= (ch.kind === "expert" ? 2 : 1)).length >= ch.count;
+      pick = { options, picks: own, count: ch.count, follows: ch.follows ? featureKey(ch.follows) : "", assumed };
+    }
+    if (!a) return { ...x, status: "new", ...(pick ? { pick } : {}) };
+    const usesSame = String(a.uses || "") === String(f.uses || "") && (sameName(a.name, f.name) || !/\(/.test(a.name + f.name));
+    const done = pick && (pick.assumed || pick.picks.length >= pick.count || (pick.follows && String(a.desc || "").trim() !== f.desc.trim()));
+    const same = usesSame && (pick ? done : String(a.desc || "").trim() === f.desc.trim());
+    // The rules text is the same as at the earlier level (only uses or picks grew): the player's wording stays.
+    let before = null; for (let L = 1; L <= from; L++) row(L).features.forEach(q => { if ((!q.subclass || q.subclass === subclassName) && featureKey(q.name) === k) before = q; });
+    return { ...x, status: same ? "same" : "update", abilityIndex: i, keepText: !!before && before.desc === f.desc, ...(pick ? { pick } : {}) };
   });
+  // "Improved Blessed Strikes" takes the pick made for "Blessed Strikes".
+  features.forEach(p => { if (p.pick && p.pick.follows && !p.pick.picks.length) {
+    const src = features.find(q => featureKey(q.feature.name) === p.pick.follows), a = abilities.find(q => featureKey(q.name) === p.pick.follows);
+    const fromDef = Object.values(def.levels).flatMap(r => r.features).find(f => featureKey(f.name) === p.pick.follows && f.choice);
+    p.pick.picks = src && src.pick ? src.pick.picks : a && fromDef ? picksOf(def, fromDef, a) : [];
+    if (!src && !p.pick.picks.length) p.pick.follows = "";   // the earlier pick is unknown: ask here
+  } });
   const slots = {};
   const target = latest(to, r => r.slots);
   if (target) for (let s = 1; s <= 9; s++) {
@@ -2137,13 +2204,26 @@ function applyPlan(state, plan, opts) {
   s.abilities = Array.isArray(s.abilities) ? s.abilities : [];
   plan.features.forEach((p, i) => {
     if (!sel.has(i) || p.status === "same") return;
-    const f = p.feature;
-    if (p.status === "new") s.abilities.push({ name: f.name, type: f.type, uses: f.uses || "", reset: f.reset || "", used: [], desc: f.desc || "" });
+    const f = p.feature, picks = p.pick ? (o.picks && o.picks[i]) || p.pick.picks : null;
+    const text = picks ? choiceText(f, p.pick.options, picks) : f.desc || "", extra = picks && picks.length ? { picks: [...picks] } : {};
+    if (picks && p.feature.choice.kind !== "list") picks.forEach(n => {
+      const sk = SKILLS.find(x => x[1] === n); if (!sk) return;
+      s.skills = s.skills || {}; s.skills[sk[0]] = Math.max(s.skills[sk[0]] || 0, f.choice.kind === "expert" ? 2 : 1);
+    });
+    if (p.status === "new") s.abilities.push({ name: f.name, type: f.type, uses: f.uses || "", reset: f.reset || "", used: [], desc: text, ...extra });
     else {
       const a = s.abilities[p.abilityIndex]; if (!a) return;
-      s.abilities[p.abilityIndex] = { ...a, desc: f.desc || a.desc || "", uses: f.uses || a.uses || "", type: a.type || f.type, reset: a.reset || f.reset || "", used: a.used || [] };
+      // Same picks as before: keep the player's own wording.
+      const had = String(a.desc || "").trim(), old = p.pick ? p.pick.picks : [], more = picks ? picks.filter(n => !old.includes(n)) : [];
+      const kept = picks && old.every(n => picks.includes(n));
+      const keep = had && had !== f.desc.trim() && (p.keepText || p.pick) && (picks ? kept && !more.length && (old.length || p.pick.assumed) : true);
+      // New picks on top of old ones: add them below what's there.
+      const grown = had && p.keepText && kept && old.length && more.length && more.map(n => p.pick.options.find(x => x.name === n)).every(x => x && x.desc) ? a.desc.trimEnd() + "\n\n" + more.map(n => `${n}: ${p.pick.options.find(x => x.name === n).desc}`).join("\n\n") : "";
+      s.abilities[p.abilityIndex] = { ...a, name: /\(/.test(a.name + f.name) ? f.name : a.name, desc: keep ? a.desc : grown || text || a.desc || "", uses: f.uses || a.uses || "", type: a.type || f.type, reset: a.reset || f.reset || "", used: a.used || [], ...extra };
     }
   });
+  if (o.asi && o.asi.mode === "feat") s.feats = [...(s.feats || []), { name: o.asi.feat, src: "", meta: "", desc: "" }];
+  else if (o.asi && o.asi.mode) [o.asi.a, ...(o.asi.mode === "1" ? [o.asi.b] : [])].forEach(k => { if (k) s[k] = String(Math.max(n0(s[k]), Math.min(20, n0(s[k]) + (o.asi.mode === "2" ? 2 : 1)))); });
   s.slots = s.slots || {};
   Object.entries(plan.slots || {}).forEach(([lv, c]) => {
     const sl = s.slots[lv] = s.slots[lv] || { max: "", used: [] };
@@ -3977,10 +4057,17 @@ function openLevelPanel(mode) {
   const from = mode === "up" ? L : 0, to = mode === "up" ? L + 1 : L;
   let sub = state.subclassName || "";
   const panel = $("#luPanel"); panel.hidden = false;
-  const open = new Set();
+  const open = new Set(), picked = new Map(), later = new Set(), ticks = new Map();   // kept while the panel redraws
+  const asi = { mode: "", a: "", b: "", feat: "" };
   const render = () => {
     panel.textContent = "";
     const plan = planLevels(state, def, from, to, sub);
+    const key = p => (p.feature.subclass || "") + "|" + featureKey(p.feature.name);
+    const picksFor = p => {
+      if (p.pick.follows) { const src = plan.features.find(q => featureKey(q.feature.name) === p.pick.follows); if (src && src.pick) return picksFor(src); }
+      return picked.get(key(p)) || p.pick.picks;
+    };
+    let refresh = () => {};
     const head = el("div", "box-head");
     head.append(el("h3", null, mode === "up" ? `Level ${to} ${def.name}` : `Catch up to level ${L}`),
       el("span", "hint", mode === "up" ? "Nothing changes until you press Apply." : "Fills in what your class gives up to your current level. Nothing changes until you press Apply."));
@@ -3999,17 +4086,70 @@ function openLevelPanel(mode) {
     if (!plan.features.length) list.append(el("div", "empty", plan.needsSubclass && !sub ? "Pick your subclass to see its features." : "No new class features at this level."));
     plan.features.forEach((p, i) => {
       const r = el("div", "lu-row" + (p.status === "same" ? " same" : ""));
-      const cb = el("input"); cb.type = "checkbox"; cb.checked = p.status !== "same"; cb.disabled = p.status === "same"; cb.dataset.i = i;
+      const mustPick = p.pick && !p.pick.follows && !p.pick.assumed && p.pick.picks.length < p.pick.count;
+      // Catching up never replaces text already on the sheet unless you tick it.
+      const cb = el("input"); cb.type = "checkbox"; cb.disabled = p.status === "same"; cb.dataset.i = i;
+      cb.checked = p.status !== "same" && (ticks.has(key(p)) ? ticks.get(key(p)) : p.status === "new" || mode === "up" || !!(mustPick && !p.pick.picks.length));
       cb.setAttribute("aria-label", "Apply " + p.feature.name);
       const main = el("button", "pk-main"); main.type = "button";
       const nm = el("b", null, p.feature.name);
-      nm.append(el("span", "lu-chip " + p.status, p.status === "new" ? "New" : p.status === "update" ? "Updated" : "Unchanged"));
+      nm.append(el("span", "lu-chip " + p.status, p.status === "new" ? "New" : p.status === "update" ? (mode === "catch" ? "Differs" : "Updated") : "Unchanged"));
       main.append(nm, el("span", "hint", [`Level ${p.level}`, p.feature.subclass, p.feature.type !== "Passive" ? p.feature.type : "", p.feature.uses ? `${p.feature.uses === "PB" ? "PB" : p.feature.uses} uses${p.feature.reset ? " per " + p.feature.reset.toLowerCase() : ""}` : ""].filter(Boolean).join(" · ")));
       const d = el("div", "pk-desc", p.feature.desc || "No description."); d.hidden = !open.has(i);
       main.onclick = () => { d.hidden = !d.hidden; d.hidden ? open.delete(i) : open.add(i); };
       r.append(cb, main, d); list.append(r);
+      let box = null;
+      if (p.pick && p.status !== "same" && !p.pick.assumed) {
+        box = p.pick.follows ? el("div", "hint lu-choice", "Uses the choice you made for " + p.feature.choice.follows + ".") : choiceBox(p, i);
+        r.append(box);
+      }
+      const show = () => { if (box) box.hidden = !cb.checked; }; show();
+      cb.onchange = () => { ticks.set(key(p), cb.checked); show(); refresh(); };
     });
+    if (mode === "catch" && plan.features.some(p => p.status === "update")) panel.append(el("div", "hint", "Differs: your sheet has its own text for this. It stays as it is unless you tick it."));
     panel.append(list);
+    function choiceBox(p, i) {
+      const k = key(p), c = p.feature.choice, box = el("div", "lu-choice"), single = p.pick.count === 1;
+      if (!picked.has(k)) picked.set(k, [...p.pick.picks]);
+      const taken = new Set(c.list ? [...(state.abilities || []).filter((a, j) => j !== p.abilityIndex && Array.isArray(a.picks)).flatMap(a => a.picks)] : []);
+      const head = el("div", "lu-choice-head"), cnt = el("b"), lab = el("label", "chip"), lt = el("input"); lt.type = "checkbox"; lt.checked = later.has(k);
+      lab.append(lt, " Decide later"); head.append(cnt, lab); box.append(head);
+      const opts = el("div", "lu-opts"); box.append(opts);
+      const what = c.kind === "expert" ? "skills for expertise" : c.kind === "skill" ? "skills" : c.ask ? c.ask.toLowerCase() + "s" : "options";
+      const draw = () => {
+        const cur = picked.get(k), top = opts.scrollTop; opts.textContent = "";
+        cnt.textContent = single ? (cur.length ? "Your choice: " + cur[0] : c.kind === "list" && !c.ask ? "Choose one" : "Choose one " + what.replace(/s for/, " for").replace(/s$/, "")) : `Choose ${p.pick.count} ${what}: ${cur.length} chosen`;
+        const list = [...p.pick.options, ...cur.filter(n => !p.pick.options.some(o => o.name === n)).map(name => ({ name, desc: "" }))];
+        list.forEach(o => {
+          const sk = c.kind === "list" ? null : SKILLS.find(x => x[1] === o.name), lvl = sk ? (state.skills || {})[sk[0]] || 0 : 0, on = cur.includes(o.name);
+          const why = o.min > to ? `Level ${o.min}` : !on && taken.has(o.name) ? "Already chosen" : sk && !on && c.kind === "skill" && lvl ? "Already proficient" : sk && !on && c.kind === "expert" && lvl > 1 ? "Already expertise" : "";
+          const l = el("label", "lu-opt" + (why ? " off" : "")), inp = el("input"); inp.type = single ? "radio" : "checkbox"; inp.name = "lu-" + i; inp.checked = on;
+          inp.disabled = !!why && !on || (!single && !on && cur.length >= p.pick.count);
+          inp.onchange = () => {
+            picked.set(k, single ? [o.name] : inp.checked ? [...cur, o.name] : cur.filter(n => n !== o.name));
+            later.delete(k); lt.checked = false; draw(); refresh();
+          };
+          const tx = el("span"); tx.append(el("b", null, o.name)); if (why) tx.append(el("span", "hint", " · " + why));
+          if (sk && c.kind === "expert" && !lvl) tx.append(el("span", "hint", " · not proficient yet"));
+          if (o.desc) tx.append(el("span", "hint lu-opt-desc", o.desc));
+          l.append(inp, tx); opts.append(l);
+        });
+        opts.hidden = !list.length; opts.scrollTop = top;
+      };
+      lt.onchange = () => { lt.checked ? later.add(k) : later.delete(k); refresh(); };
+      if (c.kind === "list" || c.kind === "expert") {
+        const own = el("div", "cl-line"), inp = el("input", "cl-small"), add = el("button", "btn small", "Add"); add.type = "button";
+        inp.placeholder = c.ask ? c.ask + " name" : c.kind === "expert" ? "Other, e.g. Thieves' tools" : "Other option"; inp.setAttribute("aria-label", inp.placeholder);
+        add.onclick = () => {
+          const v = inp.value.trim(), cur = picked.get(k); if (!v || cur.includes(v)) return;
+          if (!single && cur.length >= p.pick.count) { toast("You already have " + p.pick.count + ". Untick one first."); return; }
+          picked.set(k, single ? [v] : [...cur, v]); inp.value = ""; later.delete(k); lt.checked = false; draw(); refresh();
+        };
+        inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add.click(); } };
+        own.append(inp, add); box.append(own);
+      }
+      draw(); return box;
+    }
     // other changes
     const lines = [];
     Object.entries(plan.slots).forEach(([s, c]) => lines.push(`${ORD[s]}-level spell slots: ${c.from} → ${c.to}`));
@@ -4022,24 +4162,47 @@ function openLevelPanel(mode) {
     if (plan.missingLevels.length) panel.append(el("div", "lu-note", `Your class table has nothing for level ${plan.missingLevels.join(", ")}. If that's wrong, use Edit class to add it.`));
     let hp = null;
     if (mode === "up") {
-      if (plan.asi) panel.append(el("div", "lu-note gold", "Ability Score Improvement: raise your scores on the sheet (or take a feat)."));
+      if (plan.asi) {
+        const box = el("div", "lu-note gold lu-asi"); box.append(el("b", null, "Ability Score Improvement"));
+        const line = el("div", "cl-line"), mk = (label, opts, val, on) => { const x = el("select", "cl-small"); x.setAttribute("aria-label", label); opts.forEach(([v, t]) => { const o = el("option", null, t); o.value = v; x.append(o); }); x.value = val; x.onchange = () => { on(x.value); draw(); refresh(); }; return x; };
+        const draw = () => {
+          line.textContent = "";
+          line.append(mk("Ability Score Improvement", [["", "Choose…"], ["2", "+2 to one score"], ["1", "+1 to two scores"], ["feat", "Take a feat"], ["later", "Decide later"]], asi.mode, v => { asi.mode = v; }));
+          const scores = not => [["", "Which score?"], ...ABIL.filter(a => a !== not).map(a => [a, `${ABN[a]} (${num(state[a])}${num(state[a]) >= 20 ? ", at 20" : ""})`])];
+          if (asi.mode === "2" || asi.mode === "1") line.append(mk("Ability score", scores(asi.mode === "1" ? asi.b : ""), asi.a, v => { asi.a = v; }));
+          if (asi.mode === "1") line.append(mk("Second ability score", scores(asi.a), asi.b, v => { asi.b = v; }));
+          if (asi.mode === "feat") { const x = el("input", "cl-small"); x.placeholder = "Feat name"; x.setAttribute("aria-label", "Feat name"); x.value = asi.feat; x.oninput = () => { asi.feat = x.value.trim(); refresh(); }; line.append(x, el("span", "hint", "Added to your Feats. Fill in what it does there, and raise any score it gives.")); }
+        };
+        draw(); box.append(line); panel.append(box);
+      }
       const l = el("label", "f lu-hp"); hp = el("input", "num"); hp.type = "number"; hp.min = "0"; hp.inputMode = "numeric"; hp.placeholder = "0";
       l.append(hp, el("span", null, `HP gained (roll d${def.hitDie} using your table's rule)`)); panel.append(l);
     }
     const acts = el("div", "spell-tools");
     const apply = el("button", "btn primary", mode === "up" ? `Apply level ${to}` : "Apply"); apply.type = "button";
-    apply.disabled = plan.needsSubclass && !sub && mode === "up";
+    const missing = el("div", "hint"); missing.setAttribute("role", "status");
+    refresh = () => {
+      const need = [];
+      if (plan.needsSubclass && !sub && mode === "up") need.push("subclass");
+      plan.features.forEach((p, i) => {
+        const cb = panel.querySelector(`.lu-row > input[data-i="${i}"]`);
+        if (p.pick && !p.pick.follows && !p.pick.assumed && p.status !== "same" && cb && cb.checked && !later.has(key(p)) && picksFor(p).length < p.pick.count) need.push(p.feature.name);
+      });
+      if (mode === "up" && plan.asi && !(asi.mode === "later" || (asi.mode === "2" && asi.a) || (asi.mode === "1" && asi.a && asi.b) || (asi.mode === "feat" && asi.feat))) need.push("Ability Score Improvement");
+      apply.disabled = need.length > 0; missing.textContent = need.length ? "Still to choose: " + need.join(", ") : ""; missing.hidden = !need.length;
+    };
     apply.onclick = () => {
-      const selected = new Set([...panel.querySelectorAll(".lu-row input:checked")].map(c => +c.dataset.i));
+      const selected = new Set([...panel.querySelectorAll(".lu-row > input:checked")].map(c => +c.dataset.i));
+      const picks = {}; plan.features.forEach((p, i) => { if (p.pick) picks[i] = later.has(key(p)) ? p.pick.picks : picksFor(p); });
       const snap = JSON.stringify(state);
       if (sub && sub !== state.subclassName) { state.subclassName = sub; state.subclass = sub; }
-      const next = applyPlan(state, planLevels(state, def, from, to, sub), { selected, levelTo: mode === "up" ? to : undefined, hpGained: hp ? hp.value : 0, die: def.hitDie });
+      const next = applyPlan(state, planLevels(state, def, from, to, sub), { selected, picks, asi: mode === "up" && plan.asi && asi.mode !== "later" ? asi : null, levelTo: mode === "up" ? to : undefined, hpGained: hp ? hp.value : 0, die: def.hitDie });
       state = hydrate(next);
       closeLevelPanel(); renderAll(); touch(); luUndo = { id: activeId, snap };
       toastUndo(mode === "up" ? `Now level ${to}. ${selected.size ? "Check your new abilities under Actions & abilities." : ""}` : `Caught up to level ${L}.`);
     };
     const cancel = el("button", "btn", mode === "up" ? "Cancel" : "Skip, just link"); cancel.type = "button"; cancel.onclick = closeLevelPanel;
-    acts.append(apply, cancel); panel.append(acts);
+    acts.append(apply, cancel); panel.append(missing, acts); refresh();
   };
   render();
   panel.scrollIntoView({ block: "nearest", behavior: "smooth" });

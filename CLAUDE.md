@@ -5,6 +5,7 @@ A D&D 5e character sheet. If the user wants to install, run or publish it, follo
 - The whole app is `index.html`. There is no build step, package manager or test suite.
 - `spells.json`, `items.json` and `feats.json` are fetched when the user opens each picker. Formats are in DATA.md.
 - `classes.json` holds the built-in 2014 and 2024 classes from the SRD. It loads at startup; the ids start with `srd2014`, `srd2024` or `tce2014` and must not change, because characters link to them. The 12 core classes and the first subclass of each are SRD text; the Artificer and the other subclasses are short summaries in our own words. Never paste book text into it.
+- A class feature with `choice` makes the level-up panel ask. `count` is the total picked by that level, and options come from the class's `lists` or the choice's own `options`. The picks are saved on the ability as `picks`. Never overwrite text a player wrote on their sheet.
 - `pdf.min.js` and `pdf.worker.min.js` are unmodified PDF.js. Don't edit them.
 - Run it with `python -m http.server 8000`, never from `file://`.
 - Characters live in localStorage, and also in the artifact `db` when published on Claude. Keep existing storage keys and field names working, or convert old data, so saved characters still load.
