@@ -317,6 +317,13 @@ body[data-locked] input[readonly]::placeholder, body[data-locked] textarea[reado
 .cb-sum { font-size: 14px; color: var(--ink); }
 .cb-divider { margin-top: 10px; padding: 4px 2px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
 .cb-turn .cb-row.used-up { opacity: .5; }
+.cb-turn .cb-row.suggested { margin-bottom: 8px; padding: 12px; border: 1.5px solid var(--gold); border-radius: var(--r); background: color-mix(in srgb, var(--gold) 7%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 14%, transparent); }
+.cb-suggest { border: 1.5px solid var(--gold); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 500; color: var(--gold-ink); white-space: nowrap; }
+.cb-suggest-n { margin-left: 6px; font-weight: 400; font-variant-numeric: tabular-nums; }
+button.cb-suggest { background: transparent; cursor: pointer; min-height: 30px; transition: background-color 150ms ease, transform 160ms var(--ease-out); }
+button.cb-suggest:hover { background: color-mix(in srgb, var(--gold) 18%, transparent); }
+button.cb-suggest:active { transform: scale(.96); }
+.cb-why { font-size: 13px; color: var(--gold-ink); }
 .cb-turn .cb-row.has-star { grid-template-columns: auto minmax(0, 1fr) auto; }
 .cb-turn .cb-row.has-star > .pk-desc, .cb-turn .cb-row.has-star > .slot-btns { grid-column: 2 / -1; }
 .cb-star { border: 0; background: transparent; padding: 0 2px; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; align-self: start; margin-top: 1px; }
@@ -443,6 +450,7 @@ body[data-locked] input[readonly]::placeholder, body[data-locked] textarea[reado
 .jr-pin[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); font-weight: 700; }
 .jr-text { min-height: 110px; font-size: 15px; }
 .cond.on-tag { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; }
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: var(--r); font-size: 14px; z-index: 20; max-width: calc(100% - 32px); }
 
 /* ---------- responsive ---------- */
@@ -715,6 +723,9 @@ td { padding: 4px; }
           <button class="btn small" type="button" id="cmDup">Duplicate</button>
           <button class="btn small warn" type="button" id="cmDel">Delete</button>
         </div>
+        <div class="cm-actions">
+          <button class="btn small" id="btnFx" type="button" title="Animations when you use a spell, attack or ability">Effects: on</button>
+        </div>
         <div class="cm-actions edit-only">
           <button class="btn small" id="btnExport" type="button">Export</button>
           <button class="btn small" id="btnImport" type="button">Import</button>
@@ -801,7 +812,7 @@ td { padding: 4px; }
 
   <div class="cb-grid">
     <div class="box cb-turn">
-      <div class="box-head"><h3>Your turn</h3><button class="btn small" type="button" id="cbShortRest" title="Spend hit dice and restore abilities that recharge on a short rest">Short rest</button></div>
+      <div class="box-head"><h3>Your turn</h3><button class="btn small" type="button" id="cbShortRest" title="Spend hit dice and restore abilities that recharge on a short rest">Short rest</button><button class="btn small" type="button" id="cbLongRest" title="Restores HP, spell slots, hit dice and abilities">Long rest</button></div>
       <div class="sr-panel" id="srPanel" hidden>
         <div class="sr-row"><b>Short rest</b><span class="hint" id="srInfo"></span></div>
         <div class="sr-row">
@@ -1823,13 +1834,15 @@ $("#cbTemp").onclick = () => {
   // Temp HP doesn't stack: keep the higher value.
   state.hpTemp = String(Math.max(v, num(state.hpTemp))); $("#cbAmt").value = ""; fill(document); compute(); touch();
 };
-$("#btnRest").onclick = () => {
+$("#btnRest").onclick = $("#cbLongRest").onclick = () => {
+  const snap = JSON.stringify(state); $("#srPanel").hidden = true;
   if (state.hpMax !== "") state.hpCur = state.hpMax;
   state.hpTemp = ""; state.dsS = [false,false,false]; state.dsF = [false,false,false]; state.concentration = ""; state.activeForms = [];
   { const hd = parseHitDice(state.hitDice, state.level); state.hitDiceLeft = String(longRestHitDiceLeft(hd.count, state.hitDiceLeft === "" ? hd.count : state.hitDiceLeft)); }
   restAbilities(["Short rest", "Long rest", "Dawn"]); renderAbilities(); renderCombat();
   for (let l = 1; l <= 9; l++) state.slots[l].used = [];
-  fill($("#page-character")); renderSlots(); renderSpells(); compute(); touch(); toast("Long rest: HP, spell slots and hit dice restored");
+  fill($("#page-character")); renderSlots(); renderSpells(); compute(); touch(); luUndo = { id: activeId, snap };
+  toastUndo("Long rest: HP, spell slots, hit dice and abilities restored.");
 };
 
 /* ---------- combat page ---------- */
@@ -2542,6 +2555,181 @@ function formatHeal(parts, ctx) {
 }
 /*</pure:v4>*/
 
+/* ---------- magic effects ---------- */
+/* A short burst from the button you press, drawn on one canvas over the page. It never blocks clicks, stops by itself,
+   and becomes a soft glow when the device asks for reduced motion. */
+const FX_KEY = KEY + ":effects";
+let fxOn = true; try { fxOn = localStorage.getItem(FX_KEY) !== "0"; } catch (e) {}
+const FX_COLORS = {
+  fire: ["#ffd36b", "#ff8a2b", "#e5451f"], cold: ["#e8fbff", "#8fd8ff", "#3f9ee0"], lightning: ["#fffbe0", "#ffe45c", "#7fb6ff"], thunder: ["#c9f3ef", "#55c2b8", "#2f7f91"],
+  acid: ["#e2ff7a", "#9bd82f", "#5f9e1c"], poison: ["#b7e08a", "#5aa35a", "#3c6e3a"], necrotic: ["#b58be0", "#6d3fa0", "#2c1840"], radiant: ["#fffbe6", "#ffe08a", "#f2b632"],
+  force: ["#e6dcff", "#a98bff", "#6a4be0"], psychic: ["#ffd3ee", "#ec6fbd", "#a03fc0"], healing: ["#e9ffd9", "#7fe0a0", "#3aa776"],
+  slashing: ["#ffffff", "#cfd8e0", "#8d99a6"], piercing: ["#ffffff", "#cfd8e0", "#8d99a6"], bludgeoning: ["#f0e2c8", "#b8a27e", "#7c6a50"],
+  abjuration: ["#e0f0ff", "#7db7f5", "#3c78c8"], conjuration: ["#ffe9c4", "#f0a050", "#b8602a"], divination: ["#ffffff", "#b9d8ff", "#7a8fe0"], enchantment: ["#ffe0f0", "#ff9ccc", "#d45fa0"],
+  illusion: ["#e8d9ff", "#8fd8e8", "#c07be8"], transmutation: ["#fff0b8", "#d9b44a", "#5fae7a"], arcane: ["#fff3cf", "#e0b860", "#a87a2a"],
+};
+// Which effects some rules text calls for: up to two damage types, else healing, else the school of magic.
+function fxTypes(text, school, heals) {
+  const t = String(text || ""), out = [], add = x => { x = x.toLowerCase(); if (!out.includes(x)) out.push(x); };
+  for (const m of t.matchAll(new RegExp(`\\d+d\\d+(?:\\s*[+−-]\\s*(?:\\d+d\\d+|\\d+\\b))*\\s+(?:extra\\s+)?(${DTYPES})\\b`, "gi"))) add(m[1]);
+  if (!out.length) for (const m of t.matchAll(new RegExp(`\\b(${DTYPES})\\s+damage\\b`, "gi"))) { if (!/resistan|immun|reduc/i.test(t.slice(t.lastIndexOf(".", m.index) + 1, m.index))) add(m[1]); }
+  if (!out.length && (heals || HEAL_RE.test(t))) add("healing");
+  if (out.length) return out.slice(0, 2);
+  const s = String(school || "").trim().toLowerCase();
+  return [s === "evocation" ? "force" : s === "necromancy" ? "necrotic" : FX_COLORS[s] ? s : "arcane"];
+}
+const allDamage = s => String(s || "").split(/[^a-z]+/i).filter(Boolean).map(w => w + " damage").join(", ");   // "slashing, fire" typed by hand
+const FX = (() => {
+  let cv = null, ctx = null, raf = 0, stop = 0, last = 0, parts = [], glow = {}, dark = true, at = { x: innerWidth / 2, y: innerHeight / 2 };
+  const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], TAU = Math.PI * 2;
+  // Remember where the last press was, before the lists redraw and the button is gone.
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("button"); if (!b) return;
+    const r = b.getBoundingClientRect(); at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, true);
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  function sprite(c) {
+    if (glow[c]) return glow[c];
+    const s = document.createElement("canvas"); s.width = s.height = 64; const g = s.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, c); r.addColorStop(.35, c + "b0"); r.addColorStop(1, c + "00"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return glow[c] = s;
+  }
+  function size() {
+    const d = Math.min(2, devicePixelRatio || 1), w = document.documentElement.clientWidth, h = innerHeight;
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    ctx.setTransform(d, 0, 0, d, 0, 0); return [w, h];
+  }
+  const P = (kind, x, y, o) => parts.push({ kind, x, y, vx: 0, vy: 0, ax: 0, ay: 0, drag: 0, s: 6, rot: 0, vr: 0, life: .8, t: -(o.wait || 0), a: 1, ...o });
+  const burst = (n, kind, x, y, sp, o) => { for (let i = 0; i < n; i++) { const a = R(0, TAU), v = R(sp * .25, sp); P(kind, x, y, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, ...o() }); } };
+  function bolt(x, y, a, len, c, wait) {
+    const pts = [[0, 0]], n = 9; for (let i = 1; i <= n; i++) pts.push([len * i / n, i === n ? 0 : R(-14, 14)]);
+    P("bolt", x, y, { rot: a, pts, c, s: 3, life: .42, wait });
+    if (len > 120) P("bolt", x + Math.cos(a) * len * .5, y + Math.sin(a) * len * .5, { rot: a + R(.4, .8) * pick([-1, 1]), pts: pts.map(p => [p[0] * .45, p[1] * .6]), c, s: 1.6, life: .36, wait });
+  }
+  const DRAW = {
+    fire(x, y, k, c) {
+      P("glow", x, y, { s: 95 * k, c: c[1], life: .6, a: .8, grow: .5 });
+      for (let i = 0; i < 46 * k; i++) P("glow", x + R(-26, 26) * k, y + R(-6, 12), { vx: R(-55, 55) * k, vy: R(-230, -50) * k, ax: R(-60, 60), drag: .8, s: R(9, 24) * k, c: pick(c), life: R(.45, 1), wait: R(0, .18), grow: -.75 });
+      burst(16 * k, "dot", x, y, 260 * k, () => ({ ay: -90, drag: 1.2, s: R(1.5, 3), c: c[0], life: R(.6, 1.2) }));
+    },
+    cold(x, y, k, c) {
+      P("ring", x, y, { s: 8, grow: 150 * k, c: c[1], w: 3, life: .6 }); P("glow", x, y, { s: 90 * k, c: c[1], life: .6, a: .6 });
+      for (let i = 0; i < 6; i++) P("flake", x, y, { rot: TAU * i / 6, s: 70 * k, c: c[0], life: .75 });
+      burst(26 * k, "shard", x, y, 270 * k, () => ({ drag: 2.2, s: R(5, 12), c: pick(c), vr: R(-3, 3), rot: R(0, TAU), life: R(.6, 1.1) }));
+      burst(18 * k, "dot", x, y, 110 * k, () => ({ ay: 50, s: R(1.5, 3), c: c[0], life: R(.8, 1.4) }));
+    },
+    lightning(x, y, k, c) {
+      P("glow", x, y, { s: 80 * k, c: c[1], life: .4, a: .7 });
+      const n = 5 + Math.round(2 * k), off = R(0, TAU); for (let i = 0; i < n; i++) bolt(x, y, off + TAU * i / n + R(-.25, .25), R(110, 190) * k, pick(c.slice(0, 2)), i * .045);
+      burst(22 * k, "dot", x, y, 330 * k, () => ({ drag: 2.5, s: R(1.5, 3), c: pick(c), life: R(.3, .7) }));
+    },
+    thunder(x, y, k, c) {
+      for (let i = 0; i < 4; i++) P("ring", x, y, { s: 6, grow: (240 - i * 22) * k, c: c[i % 3], w: 8 - i, life: .75, wait: i * .1 });
+      burst(20 * k, "dot", x, y, 280 * k, () => ({ drag: 1.5, s: R(2, 4), c: pick(c), life: R(.4, .8) }));
+    },
+    acid(x, y, k, c) {
+      burst(30 * k, "glow", x, y, 200 * k, () => ({ ay: 420, drag: .8, s: R(7, 16) * k, c: pick(c), life: R(.6, 1.1) }));
+      for (let i = 0; i < 16 * k; i++) P("bubble", x + R(-60, 60) * k, y + R(-10, 40), { vy: R(-70, -20), s: R(4, 12), c: pick(c), life: R(.5, 1.1), wait: R(0, .35) });
+    },
+    poison(x, y, k, c) {
+      for (let i = 0; i < 18 * k; i++) { const a = R(0, TAU), v = R(20, 95) * k; P("glow", x, y, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 25, drag: .9, s: R(26, 50) * k, c: pick(c), a: .42, flat: 1, life: R(.8, 1.4), grow: .7 }); }
+      for (let i = 0; i < 12 * k; i++) P("bubble", x + R(-50, 50) * k, y + R(-30, 30), { vy: R(-60, -20), s: R(3, 8), c: c[0], life: R(.6, 1.2), wait: R(0, .4) });
+    },
+    necrotic(x, y, k, c) {
+      P("glow", x, y, { s: 100 * k, c: c[2], a: .9, life: .9 });
+      for (let i = 0; i < 34 * k; i++) P("orbit", x, y, { o: R(0, TAU), r: R(80, 170) * k, spin: R(2, 4), inward: 1, s: R(7, 17) * k, c: pick(c), life: R(.7, 1.1), wait: R(0, .2) });
+      for (let i = 0; i < 9 * k; i++) P("glow", x + R(-30, 30), y, { vy: R(-120, -50), ax: R(-80, 80), s: R(10, 20) * k, c: c[0], a: .6, life: R(.7, 1.2), wait: .35 });
+    },
+    radiant(x, y, k, c) {
+      P("glow", x, y, { s: 130 * k, c: c[1], life: .9, a: .95 });
+      for (let i = 0; i < 14; i++) P("ray", x, y, { rot: TAU * i / 14, vr: .35, s: (i % 2 ? 105 : 165) * k, c: c[i % 2 ? 0 : 1], life: .9 });
+      burst(24 * k, "star", x, y, 170 * k, () => ({ ay: -50, drag: 1, s: R(3, 7), c: pick(c), vr: R(-2, 2), life: R(.7, 1.3) }));
+    },
+    force(x, y, k, c) {
+      for (let i = 0; i < 3; i++) P("poly", x, y, { n: 6, s: 10, grow: (170 - i * 35) * k, rot: i * .3, vr: 1.2 - i * .9, c: c[i], w: 4 - i, life: .8, wait: i * .09 });
+      P("glow", x, y, { s: 80 * k, c: c[1], life: .5, a: .7 });
+      burst(22 * k, "dot", x, y, 260 * k, () => ({ drag: 2, s: R(2, 4), c: pick(c), life: R(.4, .9) }));
+    },
+    psychic(x, y, k, c) {
+      for (let arm = 0; arm < 3; arm++) for (let i = 0; i < 16 * k; i++) P("orbit", x, y, { o: TAU * arm / 3 + i * .2, r: (12 + i * 8), spin: 4.5, s: R(5, 11), c: c[arm], life: .95, wait: i * .018 });
+      for (let i = 0; i < 2; i++) P("ring", x, y, { s: 6, grow: 140 * k, c: c[1], w: 2, life: .8, wait: i * .2 });
+    },
+    healing(x, y, k, c) {
+      P("glow", x, y, { s: 100 * k, c: c[1], life: .9, a: .6 });
+      for (let i = 0; i < 16 * k; i++) P("plus", x + R(-70, 70) * k, y + R(-5, 35), { vy: R(-130, -55), s: R(5, 11), c: pick(c), life: R(.8, 1.3), wait: R(0, .35) });
+      for (let i = 0; i < 20 * k; i++) P("dot", x + R(-70, 70) * k, y + R(0, 40), { vy: R(-140, -50), s: R(1.5, 3), c: c[0], life: R(.8, 1.4), wait: R(0, .3) });
+    },
+    slashing(x, y, k, c) { [-.6, .5].forEach((a, i) => P("slash", x, y, { rot: a, s: 105 * k, c: c[i], life: .42, wait: i * .13 })); burst(12, "dot", x, y, 240, () => ({ drag: 2, s: R(1.5, 3), c: c[0], life: R(.3, .6) })); },
+    piercing(x, y, k, c) { for (let i = 0; i < 3; i++) P("streak", x - 130 * k, y + (i - 1) * 13, { vx: 900 * k, s: 80, c: c[i], w: 3 - i * .6, life: .3, wait: i * .06 }); P("star", x, y, { s: 22, c: c[0], life: .35, wait: .16, vr: 2 }); burst(10, "dot", x, y, 220, () => ({ drag: 2, s: 2, c: c[1], life: .45, wait: .16 })); },
+    bludgeoning(x, y, k, c) { P("ring", x, y, { s: 4, grow: 110 * k, c: c[1], w: 7, life: .4 }); for (let i = 0; i < 9; i++) P("ray", x, y, { rot: TAU * i / 9 + R(-.1, .1), s: R(50, 85) * k, c: c[0], life: .35 }); burst(16, "shard", x, y, 230, () => ({ ay: 400, s: R(3, 8), c: pick(c), vr: R(-6, 6), life: R(.4, .8) })); },
+    abjuration(x, y, k, c) { for (let i = 0; i < 2; i++) P("poly", x, y, { n: 8, s: 30, grow: (75 + i * 28) * k, c: c[i], w: 3, rot: i * .39, vr: i ? -.5 : .5, life: 1.1 }); P("glow", x, y, { s: 110 * k, c: c[1], a: .5, life: 1 }); for (let i = 0; i < 18; i++) P("orbit", x, y, { o: TAU * i / 18, r: 95 * k, spin: 1.4, s: 6, c: c[0], life: 1.1 }); },
+    conjuration(x, y, k, c) { for (let i = 0; i < 44 * k; i++) P("orbit", x, y, { o: R(0, TAU), r: R(60, 88) * k, spin: R(4, 6), s: R(4, 11), c: pick(c), life: R(.7, 1.1), wait: R(0, .2) }); P("ring", x, y, { s: 60 * k, grow: 18, c: c[1], w: 3, life: 1 }); P("glow", x, y, { s: 75 * k, c: c[2], a: .6, life: 1 }); },
+    divination(x, y, k, c) { P("eye", x, y, { s: 72 * k, c: c[1], life: 1.1 }); for (let i = 0; i < 22 * k; i++) P("star", x + R(-120, 120) * k, y + R(-80, 80) * k, { s: R(3, 8), c: pick(c), vr: R(-1, 1), life: R(.5, 1), wait: R(0, .45) }); },
+    enchantment(x, y, k, c) { for (let i = 0; i < 20 * k; i++) P("heart", x + R(-65, 65) * k, y + R(-10, 30), { vy: R(-110, -40), ax: R(-40, 40), s: R(5, 12), c: pick(c), life: R(.8, 1.3), wait: R(0, .3) }); P("glow", x, y, { s: 95 * k, c: c[1], a: .5, life: .9 }); },
+    illusion(x, y, k, c) { for (let i = 0; i < 4; i++) P("poly", x + Math.cos(i * 1.6) * 22, y + Math.sin(i * 1.6) * 14, { n: 4, s: 14, grow: 85 * k, c: c[i % 3], w: 2.5, rot: i * .4, vr: i % 2 ? 1 : -1, life: 1, wait: i * .1, a: .8 }); burst(22 * k, "star", x, y, 150 * k, () => ({ drag: 1.2, s: R(2, 6), c: pick(c), life: R(.5, 1.2) })); },
+    transmutation(x, y, k, c) { P("poly", x, y, { n: 3, s: 20, grow: 75 * k, c: c[1], w: 3, vr: 1, life: 1.1 }); P("poly", x, y, { n: 4, s: 12, grow: 34 * k, c: c[2], w: 3, vr: -1.6, life: 1.1 }); P("ring", x, y, { s: 25, grow: 78 * k, c: c[0], w: 2, life: 1.1 }); burst(20 * k, "dot", x, y, 170 * k, () => ({ drag: 1.2, s: R(2, 4), c: pick(c), life: R(.6, 1.1) })); },
+    arcane(x, y, k, c) { P("glow", x, y, { s: 80 * k, c: c[1], a: .6, life: .7 }); burst(26 * k, "star", x, y, 190 * k, () => ({ drag: 1.5, ay: -30, s: R(3, 7), c: pick(c), vr: R(-2, 2), life: R(.5, 1.1) })); },
+  };
+  function paint(p, q) {
+    const c = ctx, f = q < .12 ? q / .12 : 1 - Math.pow((q - .12) / .88, 2);
+    c.globalAlpha = Math.max(0, f * p.a); c.strokeStyle = c.fillStyle = p.c; c.lineCap = "round"; c.lineJoin = "round";
+    const s = p.s, line = pts => { c.beginPath(); pts.forEach((a, i) => i ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1])); };
+    if (p.kind === "glow") { const z = Math.max(1, s * (1 + (p.grow || 0) * q)); c.drawImage(sprite(p.c), p.x - z, p.y - z, z * 2, z * 2); return; }
+    if (p.kind === "orbit") { const e = p.inward ? 1 - q : .35 + .65 * Math.min(1, q * 2.5), a = p.o + p.spin * p.t, x = p.x + Math.cos(a) * p.r * e, y = p.y + Math.sin(a) * p.r * e; c.drawImage(sprite(p.c), x - s, y - s, s * 2, s * 2); return; }
+    c.save(); c.translate(p.x, p.y); c.rotate(p.rot);
+    const ease = 1 - Math.pow(1 - q, 3), grown = s + (p.grow || 0) * ease;
+    if (p.kind === "dot") { c.beginPath(); c.arc(0, 0, s, 0, TAU); c.fill(); }
+    else if (p.kind === "ring") { c.lineWidth = Math.max(.5, p.w * (1 - q * .7)); c.beginPath(); c.arc(0, 0, grown, 0, TAU); c.stroke(); }
+    else if (p.kind === "bubble") { c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, s * (.5 + q * .6), 0, TAU); c.stroke(); c.globalAlpha *= .25; c.fill(); }
+    else if (p.kind === "poly") { c.lineWidth = p.w; c.beginPath(); for (let i = 0; i <= p.n; i++) { const a = TAU * i / p.n; c.lineTo(Math.cos(a) * grown, Math.sin(a) * grown); } c.stroke(); }
+    else if (p.kind === "shard") { c.beginPath(); c.moveTo(s, 0); c.lineTo(0, s * .32); c.lineTo(-s * .7, 0); c.lineTo(0, -s * .32); c.fill(); }
+    else if (p.kind === "flake") { const l = s * ease; c.lineWidth = 2.5; line([[8, 0], [l, 0]]); c.stroke(); [.5, .75].forEach(u => { line([[l * u + l * .16, -l * .16], [l * u, 0], [l * u + l * .16, l * .16]]); c.stroke(); }); }
+    else if (p.kind === "bolt") { const n = Math.max(2, Math.ceil(p.pts.length * Math.min(1, q * 4))); line(p.pts.slice(0, n)); c.lineWidth = p.s * 3; c.globalAlpha *= .3; c.stroke(); c.globalAlpha /= .3; c.lineWidth = p.s; c.stroke(); }
+    else if (p.kind === "ray") { const l = s * ease; c.beginPath(); c.moveTo(14, -3.5); c.lineTo(l, 0); c.lineTo(14, 3.5); c.fill(); }
+    else if (p.kind === "star") { const z = s * (1 - q * .5); c.beginPath(); for (let i = 0; i < 8; i++) { const a = TAU * i / 8, m = i % 2 ? z * .3 : z; c.lineTo(Math.cos(a) * m, Math.sin(a) * m); } c.fill(); }
+    else if (p.kind === "plus") { const w = s * .36; c.fillRect(-s, -w, s * 2, w * 2); c.fillRect(-w, -s, w * 2, s * 2); }
+    else if (p.kind === "heart") { c.beginPath(); c.moveTo(0, s * .8); c.bezierCurveTo(-s * 1.4, -s * .2, -s * .6, -s * 1.1, 0, -s * .35); c.bezierCurveTo(s * .6, -s * 1.1, s * 1.4, -s * .2, 0, s * .8); c.fill(); }
+    else if (p.kind === "slash") { const e = Math.min(1, q * 2.6); c.beginPath(); c.moveTo(-s, 0); c.quadraticCurveTo(0, -s * .42, -s + s * 2 * e, 0); c.quadraticCurveTo(0, -s * .22, -s, 0); c.fill(); }
+    else if (p.kind === "streak") { c.lineWidth = p.w; line([[-s, 0], [0, 0]]); c.stroke(); }
+    else if (p.kind === "eye") { const o = Math.min(1, q * 3.5) * s * .55; c.lineWidth = 3; c.beginPath(); c.moveTo(-s, 0); c.quadraticCurveTo(0, -o * 1.6, s, 0); c.quadraticCurveTo(0, o * 1.6, -s, 0); c.stroke(); c.beginPath(); c.arc(0, 0, o * .5, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, o * .2, 0, TAU); c.fill(); }
+    c.restore();
+  }
+  function tick(now) {
+    const dt = Math.min(.12, (now - last) / 1000) * api.speed; last = now;
+    const [w, h] = size(); ctx.clearRect(0, 0, w, h); ctx.globalCompositeOperation = dark ? "lighter" : "source-over";
+    parts = parts.filter(p => {
+      p.t += dt; if (p.t < 0) return true; if (p.t >= p.life) return false;
+      p.vx += p.ax * dt; p.vy += p.ay * dt; const d = Math.exp(-p.drag * dt); p.vx *= d; p.vy *= d; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      ctx.globalCompositeOperation = dark && !p.flat && p.c !== FX_COLORS.necrotic[2] ? "lighter" : "source-over"; paint(p, p.t / p.life); return true;
+    });
+    if (parts.length) raf = requestAnimationFrame(tick); else { raf = 0; ctx.clearRect(0, 0, w, h); cv.hidden = true; }
+  }
+  const api = {
+    speed: 1,
+    // types: one or two effect names. level makes it a little bigger. pos: {x, y}, or the button last pressed.
+    play(types, level, pos) {
+      if (!fxOn || document.hidden) return;
+      if (!cv) { cv = document.createElement("canvas"); cv.className = "fx"; cv.setAttribute("aria-hidden", "true"); document.body.append(cv); ctx = cv.getContext("2d"); }
+      cv.hidden = false; const [w, h] = size(), o = pos || at, x = Math.max(30, Math.min(w - 30, o.x)), y = Math.max(30, Math.min(h - 30, o.y));
+      const rgb = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) || [0, 0, 0]; dark = +rgb[0] + +rgb[1] + +rgb[2] < 380;
+      const k = Math.min(1.7, .9 + .09 * num(level)) * (w < 600 ? .8 : 1);
+      if (parts.length > 500) parts = parts.slice(-250);
+      [].concat(types).forEach((t, i) => {
+        const set = FX_COLORS[t] || FX_COLORS.arcane, c = dark ? set : [set[2], set[1], set[2]], n0 = parts.length;   // pale colours vanish on the light theme
+        if (still.matches) { P("glow", x, y, { s: 90, c: c[1], a: .7, life: .7 }); return; }
+        (DRAW[t] || DRAW.arcane)(x, y, k, c);
+        if (i) for (let j = n0; j < parts.length; j++) parts[j].t -= .16;
+      });
+      // Slow or paused drawing (a hidden pane) must not leave anything on screen.
+      clearTimeout(stop); stop = setTimeout(() => { cancelAnimationFrame(raf); raf = 0; parts = []; cv.hidden = true; }, 2600);
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+    },
+  };
+  return api;
+})();
+function paintFxButton() { const b = $("#btnFx"); b.textContent = fxOn ? "Effects: on" : "Effects: off"; b.setAttribute("aria-pressed", String(fxOn)); }
+$("#btnFx").onclick = () => { fxOn = !fxOn; try { localStorage.setItem(FX_KEY, fxOn ? "1" : "0"); } catch (e) {} paintFxButton(); if (fxOn) FX.play("arcane", 1); };
+paintFxButton();
+
 /* ---------- rules-text highlighting ---------- */
 // Read-only descriptions get damage dice, damage types, saving throws and DCs picked out so you can see what a thing does at a glance.
 const DMG_COLORS = { acid: "#7cb342", bludgeoning: "#8d99a6", cold: "#4fa3d9", fire: "#e8703a", force: "#9b7be0", lightning: "#e0b43a", necrotic: "#8e6bb5", piercing: "#8d99a6", poison: "#5aa35a", psychic: "#d46aa8", radiant: "#d9b44a", slashing: "#8d99a6", thunder: "#3fb0a8" };
@@ -2794,8 +2982,8 @@ $("#addFeat").onclick = () => { state.feats.push({ name: "", src: "", meta: "", 
 const CONDITIONS = ["Blinded","Charmed","Deafened","Frightened","Grappled","Incapacitated","Invisible","Paralyzed","Petrified","Poisoned","Prone","Restrained","Stunned","Unconscious"];
 const ORD = ["Cantrip","1st","2nd","3rd","4th","5th","6th","7th","8th","9th"];
 const cbOpen = new Set();
-const TURN_TABS = ["Action", "Bonus action", "Reaction", "Other"];
-let turnTab = "Action", turnQuery = "";
+const TURN_TABS = ["All", "Action", "Bonus action", "Reaction", "Other"];
+let turnTab = "All", turnQuery = "";
 $("#cbTurnSearch").addEventListener("input", e => { turnQuery = e.target.value; renderCombat(); });
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function slotsFree(l) { const s = state.slots[l]; const mx = Math.max(0, Math.min(9, Math.floor(num(s.max)))); return mx - (s.used || []).slice(0, mx).filter(Boolean).length; }
@@ -2846,6 +3034,7 @@ function castSpell(i) {
   if (sp.conc) state.concentration = sp.name || "a spell";
   renderSlots(); renderSpells(); compute(); renderCombat(); touch();
   const heal = healFor(sp.desc, { spellLevel: L, slot: used || 0 });
+  FX.play(fxTypes(sp.desc, sp.school, !!heal), used || 0);
   toast(`Cast ${sp.name || "spell"}` + (used ? ` with a ${ORD[used]}-level slot` + (used > L ? " (upcast)" : "") : "") + (heal ? `. Heal ${heal}` : "") + (sp.conc ? ". Concentrating." : ""));
 }
 function spendSlotFor(a, l, dmg) {
@@ -2854,15 +3043,19 @@ function spendSlotFor(a, l, dmg) {
   for (let j = 0; j < mx; j++) if (!s.used[j]) { s.used[j] = true; spent = true; break; }
   if (!spent) { toast(`No ${ORD[l]}-level slots left`); return; }
   renderSlots(); renderSpells(); compute(); renderCombat(); touch();
+  FX.play(fxTypes(a.sType ? allDamage(a.sType) : a.desc), l);
   toast(`${a.name}: roll ${dmg}${a.sType ? " " + a.sType : ""}. Used a ${ORD[l]}-level slot.`);
 }
 function activeFormAbilities() { return state.abilities.filter(a => a.isForm && (state.activeForms || []).includes(String(a.name || "").trim())); }
 const moreOpen = new Set();   // turn tabs whose "More" drawer is open (this visit only)
+// Divine features glow, the rest go by their text.
+const abilityFx = a => { const t = fxTypes(a.desc); return t[0] === "arcane" && (a.cdCost || isCdName(a) || /divine|holy|sacred/i.test(a.name)) ? ["radiant"] : t; };
 function startForm(i) {
   const a = state.abilities[i]; const n = String((a && a.name) || "").trim(); if (!n) return;
   if (a.cdCost && cdPool() >= 0) { if (!useCd(i)) return; }
   else if (abMax(a)) { if (abLeft(a) <= 0) return; useAbility(i); }
   state.activeForms = [...(state.activeForms || []).filter(f => f !== n), n];
+  FX.play("transmutation", 3);
   compute(); renderCombat(); touch(); toast(n + ": transformed");
 }
 function endForm(n) { state.activeForms = (state.activeForms || []).filter(f => f !== n); compute(); renderCombat(); touch(); }
@@ -2932,9 +3125,10 @@ function renderCombat() {
   state.weapons.forEach((w, i) => {
     if (!(w.name || "").trim() && !w.dice) return;
     if (!formVisible(w.onlyIn, af)) return;
-    const c = calcWeapon(w);
+    const c = calcWeapon(w), hit = el("button", "btn small", "Attack"); hit.type = "button";
+    hit.onclick = () => { FX.play(fxTypes(allDamage(w.type)), 1); toast(`${w.name || "Attack"}: ${c.atk} to hit, ${c.dmg}${w.type ? " " + w.type : ""}`); };
     entries.push({ key: "w" + i, src: w, fav: !!w.fav, form: !!w.onlyIn, slot: turnSlot("attack", w), name: w.name || "Unnamed attack", roles: ["dmg"],
-      sub: "Weapon attack", summary: `${c.atk} to hit · ${c.dmg}${w.type ? " " + w.type : ""}${w.notes ? " · " + w.notes : ""}` });
+      sub: "Weapon attack", summary: `${c.atk} to hit · ${c.dmg}${w.type ? " " + w.type : ""}${w.notes ? " · " + w.notes : ""}`, btns: [hit] });
   });
   state.spells.map((s, i) => ({ s, i })).sort((a, b) => num(a.s.lvl) - num(b.s.lvl) || String(a.s.name).localeCompare(String(b.s.name))).forEach(({ s, i }) => {
     const L = num(s.lvl);
@@ -2943,7 +3137,7 @@ function renderCombat() {
     let free = 0; for (let l = Math.max(1, L); l <= 9; l++) free += slotsFree(l);
     if (L > 0) {
       const b = el("button", "btn small primary", "Cast"); b.type = "button"; b.disabled = !free; b.onclick = () => castSpell(i); btns.push(b);
-    } else if (s.conc) { const b = el("button", "btn small", "Cast"); b.type = "button"; b.onclick = () => castSpell(i); btns.push(b); }
+    } else { const b = el("button", "btn small", "Cast"); b.type = "button"; b.onclick = () => castSpell(i); btns.push(b); }
     entries.push({ key: "s" + i, src: s, fav: !!s.fav, slot: turnSlot("spell", s), name: s.name, tags: tagEls(s), roles: entryRoles("spell", s, s.desc),
       sub: L ? `${ORD[L]}-level ${s.school || "spell"}` : (s.school ? s.school + " cantrip" : "Cantrip"),
       summary: withHeal(effectSummary(s.desc, { range: s.range, dur: s.dur, conc: s.conc, cantripLevel: L ? 0 : num(state.level) }), healFor(s.desc, { spellLevel: L })), btns, desc: () => spellDesc(s),
@@ -2965,7 +3159,7 @@ function renderCombat() {
       e.btns.push(pips);
       if (!a.isForm && !(a.cdCost && cd >= 0 && !isCdName(a))) {
         const u = el("button", "btn small primary", "Use"); u.type = "button"; u.disabled = abLeft(a) <= 0;
-        u.onclick = () => { useAbility(i); toast("Used " + a.name + ". " + abLeft(a) + " left."); };
+        u.onclick = () => { FX.play(abilityFx(a), 1); useAbility(i); toast("Used " + a.name + ". " + abLeft(a) + " left."); };
         e.btns.push(u);
       }
     }
@@ -2974,7 +3168,7 @@ function renderCombat() {
       e.sub = `Uses Channel Divinity (${cdLeft} left) · ` + e.sub;
       if (!a.isForm) {
         const u = el("button", "btn small primary", "Use"); u.type = "button"; u.disabled = cdLeft <= 0 || (abMax(a) > 0 && abLeft(a) <= 0);
-        u.onclick = () => { if (useCd(i)) toast(`Used ${a.name}. ${abLeft(state.abilities[cd])} Channel Divinity left.`); };
+        u.onclick = () => { if (useCd(i)) FX.play(abilityFx(a), 2), toast(`Used ${a.name}. ${abLeft(state.abilities[cd])} Channel Divinity left.`); };
         e.btns.push(u);
       }
     }
@@ -3012,14 +3206,14 @@ function renderCombat() {
     if (!(["Potion", "Scroll", "Consumable"].includes(it.type) || /potion|scroll|elixir|oil of|arrows?|bolts?|ammunition|bullets?|darts?|javelins?/i.test(it.name))) return;
     const q = it.qty === "" || it.qty == null ? 1 : num(it.qty);
     const use = el("button", "btn small", "Use one"); use.type = "button"; use.disabled = q <= 0;
-    use.onclick = () => { it.qty = String(Math.max(0, q - 1)); renderItems(); compute(); renderCombat(); touch(); toast(`Used ${it.name}. ${Math.max(0, q - 1)} left.`); };
+    use.onclick = () => { FX.play(fxTypes(it.name + ". " + (it.notes || "")), 1); it.qty = String(Math.max(0, q - 1)); renderItems(); compute(); renderCombat(); touch(); toast(`Used ${it.name}. ${Math.max(0, q - 1)} left.`); };
     entries.push({ key: "i" + i, src: it, fav: !!it.fav, slot: turnSlot("consumable", it), name: it.name, sub: `${it.type || "Item"} · ${q} left`, out: q <= 0, why: "None left",
       roles: entryRoles("consumable", it, it.name + ". " + (it.notes || "")), summary: withHeal(effectSummary(it.notes), healFor(it.notes)), text: it.notes || "No notes.", btns: [use] });
   });
   state.feats.forEach((f, i) => { if ((f.name || "").trim()) always.push({ key: "f" + i, name: f.name, sub: "Feat", summary: "", text: f.desc || "No description.", btns: [] }); });
 
-  const makeRow = e => {
-    const row = el("div", "cb-row" + (e.out ? " used-up" : "") + (e.slot && e.src ? " has-star" : ""));
+  const makeRow = (e, tip) => {
+    const row = el("div", "cb-row" + (tip ? " suggested" : "") + (e.out ? " used-up" : "") + (e.slot && e.src ? " has-star" : ""));
     if (e.slot && e.src) {
       // Stars are a table preference, so they stay usable on a locked sheet.
       const st = el("button", "cb-star", e.fav ? "★" : "☆"); st.type = "button";
@@ -3031,10 +3225,19 @@ function renderCombat() {
     const nm = el("b", null, e.name); (e.tags || []).forEach(t => nm.append(t));
     (e.roles || []).forEach(r => { if (r !== "util") nm.append(el("span", "role-tag " + r, ROLE_NAMES[r])); });
     if (e.form && e.src.onlyIn) { const t = el("span", "pk-tag", e.src.onlyIn); t.title = "Only while in " + e.src.onlyIn; nm.append(t); }
-    main.append(nm, el("span", "hint", e.out && e.why ? e.why + " · " + e.sub : e.sub));
+    main.append(nm, el("span", "hint", (e.out && e.why ? e.why + " · " : "") + (turnTab === "All" && e.slot ? e.slot + " · " : "") + e.sub));
     if (e.summary) main.append(el("span", "cb-sum hl-text", e.summary));
     row.append(main);
-    const acts = el("div", "cb-acts"); (e.btns || []).forEach(b => acts.append(b)); if (acts.childElementCount) row.append(acts);
+    if (tip) main.append(el("span", "cb-why", "Why: " + tip.why));
+    const acts = el("div", "cb-acts"); if (tip) {
+      const many = tip.names.length > 1, s = el(many ? "button" : "span", "cb-suggest", "Suggestion");
+      if (many) {
+        s.type = "button"; s.dataset.kind = tip.kind; s.append(el("span", "cb-suggest-n", `${tip.at + 1}/${tip.names.length}`));
+        s.title = "Show another suggestion. Next: " + tip.names[(tip.at + 1) % tip.names.length];
+        s.setAttribute("aria-label", `Suggestion ${tip.at + 1} of ${tip.names.length}: ${e.name}. Show another`); s.onclick = () => nextTip(tip);
+      }
+      acts.append(s);
+    } (e.btns || []).forEach(b => acts.append(b)); if (acts.childElementCount) row.append(acts);
     if (e.slotRow) row.append(e.slotRow);
     if (e.desc || e.text) {
       const d = e.desc ? e.desc() : el("div", "pk-desc", e.text); d.hidden = !cbOpen.has(e.key);
@@ -3045,18 +3248,19 @@ function renderCombat() {
   };
   // Healing / Damage / Utility: narrows every tab; the counts follow it.
   const role = ROLES.includes(state.combatRole) ? state.combatRole : "";
+  const here = (e, t) => t === "All" || e.slot === t;
   const inRole = e => !role || (e.roles || []).includes(role);
   const rl = $("#cbRoles"); rl.textContent = "";
   ["", ...ROLES].forEach(r => {
-    const n = entries.filter(e => e.slot === turnTab && !e.out && (!r || (e.roles || []).includes(r))).length;
+    const n = entries.filter(e => here(e, turnTab) && !e.out && (!r || (e.roles || []).includes(r))).length;
     const b = el("button", "cond" + (r === role ? " on-tag" : "")); b.type = "button"; b.setAttribute("aria-pressed", String(r === role));
-    b.append(r ? ROLE_NAMES[r] : "All", el("span", "cb-count", String(n)));
+    b.append(r ? ROLE_NAMES[r] : "Any kind", el("span", "cb-count", String(n)));
     b.onclick = () => { if (state.combatRole === r) return; state.combatRole = r; touch(); renderCombat(); };
     rl.append(b);
   });
   const tabs = $("#cbTurnTabs"); tabs.textContent = "";
   TURN_TABS.forEach(t => {
-    const n = entries.filter(e => e.slot === t && !e.out && inRole(e)).length;
+    const n = entries.filter(e => here(e, t) && !e.out && inRole(e)).length;
     const b = el("button", "cb-tab"); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(t === turnTab));
     b.append(t + " ", el("span", "cb-count", String(n)));
     b.onclick = () => { turnTab = t; renderCombat(); };
@@ -3064,15 +3268,17 @@ function renderCombat() {
   });
   const tl = $("#cbTurnList"); tl.textContent = "";
   const q = turnQuery.trim().toLowerCase();
-  const inTab = entries.filter(e => e.slot === turnTab && inRole(e));
+  const inTab = entries.filter(e => here(e, turnTab) && inRole(e));
+  const tips = turnTab === "All" && !q ? suggestFor(inTab, role) : new Map();
   const matcher = e => [e.name, e.summary, e.sub].join(" ").toLowerCase().includes(q);
   // Starred first, then form actions, then the rest behind "More" (only when something is starred). Used up sinks to the bottom.
-  const L = layoutTurnTab(inTab, q, matcher);
+  const L = layoutTurnTab(inTab.filter(e => !tips.has(e)), q, matcher);
+  tips.forEach((tip, e) => tl.append(makeRow(e, tip)));
   if (!inTab.length && role) {
-    const m = el("div", "empty", `No ${ROLE_NAMES[role].toLowerCase()} ${turnTab === "Other" ? "options under Other" : turnTab.toLowerCase() + "s"}. `);
+    const m = el("div", "empty", `No ${ROLE_NAMES[role].toLowerCase()} ${turnTab === "All" ? "options" : turnTab === "Other" ? "options under Other" : turnTab.toLowerCase() + "s"}. `);
     const all = el("button", "btn small", "Show all"); all.type = "button"; all.onclick = () => { state.combatRole = ""; touch(); renderCombat(); };
     m.append(all); tl.append(m);
-  } else if (!inTab.length) tl.append(el("div", "empty", `No ${turnTab.toLowerCase()} options.`));
+  } else if (!inTab.length) tl.append(el("div", "empty", turnTab === "All" ? "Nothing to use yet. Add attacks, spells or abilities." : `No ${turnTab.toLowerCase()} options.`));
   else if (q && !L.more.length && !L.spent.length) tl.append(el("div", "empty", "Nothing matches in this tab."));
   L.starred.forEach(e => tl.append(makeRow(e)));
   L.forms.forEach(e => tl.append(makeRow(e)));
@@ -3089,6 +3295,116 @@ function renderCombat() {
   always.forEach(e => ao.append(makeRow(e)));
 }
 $("#cbConcEnd").onclick = () => { state.concentration = ""; renderCombat(); touch(); };
+
+/* ---------- suggestions (All tab) ---------- */
+/* Rough estimates from the rules text, for one target: enough to rank options, not a simulator. */
+const avgDice = s => { let n = 0; for (const m of String(s || "").replace(/−/g, "-").matchAll(/([+-]?)\s*(?:(\d+)d(\d+)|(\d+))/g)) n += (m[1] === "-" ? -1 : 1) * (m[2] ? +m[2] * (+m[3] + 1) / 2 : +m[4]); return n; };
+const COUNT_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6 };
+// Average damage of a spell or feature. ctx: {level (character), spellLevel, slot, mod}
+function estimateDamage(text, ctx) {
+  const c = ctx || {}, all = String(text || ""), cut = all.search(/\bat higher levels?\b|\busing a higher-level\b|\bcantrip upgrade\b/i), main = cut > 0 ? all.slice(0, cut) : all;
+  const re = new RegExp(`(\\d+d\\d+(?:\\s*[+−-]\\s*(?:\\d+d\\d+|\\d+\\b))*)(\\s*(?:\\+|plus) your spellcasting ability modifier)?\\s+(?:extra\\s+)?(?:${DTYPES})\\b`, "gi");
+  const hits = [...main.matchAll(re)]; if (!hits.length) return 0;
+  const val = h => avgDice(h[1]) + (h[2] ? n0(c.mod) : 0);
+  // "4d6 fire damage and 4d6 radiant damage" adds up; "2d8 cold or 2d8 fire" doesn't.
+  let total = val(hits[0]), end = hits[0].index + hits[0][0].length;
+  for (const h of hits.slice(1)) { if (!/^\s*(?:damage)?\s*,?\s*(?:and|plus|\+)\s*$/i.test(main.slice(end, h.index))) break; total += val(h); end = h.index + h[0].length; }
+  let dice = /^(\d+)d(\d+)$/.exec(hits[0][1]);
+  if (!c.spellLevel && c.level) {
+    // Cantrips: "5th level (2d10)" or "levels 5 (2d10), 11 (3d10)".
+    let best = 0; for (const m of all.matchAll(/\b(\d+)(?:st|nd|rd|th)?(?: level)?\s*\((\d+)d(\d+)/gi)) if (+m[1] <= c.level) best = +m[2] * (+m[3] + 1) / 2;
+    if (best > 0 && dice) total += best - avgDice(hits[0][1]);
+  } else if (c.slot > c.spellLevel) {
+    const up = /increases? by (\d+)d(\d+) for (?:each|every) (?:spell )?(?:slot )?level above/i.exec(all); if (up) total += (c.slot - c.spellLevel) * +up[1] * (+up[2] + 1) / 2;
+  }
+  // "three darts", "three rays": each deals the damage. Eldritch Blast grows in beams.
+  const many = /\b(two|three|four|five|six)\b[^.]{0,40}\b(?:darts|rays|beams|bolts|missiles)\b/i.exec(main);
+  if (many) total *= COUNT_WORDS[many[1].toLowerCase()] + (/\bone (?:more|additional) (?:dart|ray)/i.test(all) && c.slot > c.spellLevel ? c.slot - c.spellLevel : 0);
+  else { let beams = 1; for (const m of all.matchAll(/\b(two|three|four) beams at (?:level )?(\d+)/gi)) if (+m[2] <= n0(c.level)) beams = COUNT_WORDS[m[1].toLowerCase()]; total *= beams; }
+  const save = /saving throw/i.test(main), half = /half as much|half (?:the )?damage|half on a success|save for half/i.test(main);
+  return total * (/spell attack|attack roll/i.test(main) && !half ? .65 : save || half ? (half ? .8 : .6) : 1);
+}
+// How much an option readies you for the fight, with the reasons. Things with no use in combat score 0.
+const BUFFS = [
+  [/additional action|one more action|extra action|additional attack|(?:make|makes) (?:one|two) (?:more|additional|extra) (?:weapon )?attack/i, 6, "extra attacks"],
+  [/(?<!dis)advantage on (?:all |any |the next |its next |your next |melee |weapon )*(?:weapon )?attack/i, 5, "advantage on attacks"],
+  [/(?:bonus|add|adds|\+\d)[^.]{0,50}\battack (?:and damage )?rolls?/i, 5, "better attack rolls"],
+  [/(?:bonus to (?:its |your |their )?(?:AC|Armor Class)|\+\d (?:bonus )?to (?:AC|Armor Class)|(?:AC|Armor Class) (?:becomes|equals|can't be|increases))/i, 5, "higher AC"],
+  [/attack rolls? (?:made )?against (?:you|it|the target|the creature)[^.]{0,20}(?:has|have|with) disadvantage|disadvantage on (?:all )?attack rolls?/i, 4, "harder to hit"],
+  [/(?:you (?:have|gain)|has|gains?|gives?|grants?)[^.]{0,30}\bresistance to|^resistance to/im, 4, "damage resistance"],
+  [/\badds? \d+d\d+ (?:\w+ )?damage|\bextra (?:\w+ )?damage|bonus to damage|(?:add|deal)s? [^.]{0,30}(?:to|extra) [^.]{0,20}damage/i, 4, "more damage"],
+  [/\btemporary (?:hit points|HP)/i, 4, "temporary HP"],
+  [/\b(?:paralyzed|stunned|incapacitated|restrained)\b/i, 4, "disables an enemy"],
+  [/\b(?:becomes?|turns?|is|are|you\'re) invisible|have the invisible condition|has the invisible condition/i, 6, "invisible: easier to hit, harder to be hit"], [/\bfly(?:ing)? speed|\bfly (?:at|up to|\d+)/i, 3, "flight"],
+  [/(?<!dis)advantage on [^.]{0,40}(?:saves|saving throws)|bonus to [^.]{0,20}(?:saves|saving throws)/i, 3, "better saves"],
+  [/speed (?:is doubled|increases|doubles)|(?:more|extra) speed|double your speed/i, 2, "more speed"], [/\b(?:frightened|charmed|prone|blinded)\b/i, 2, "hinders an enemy"],
+];
+function estimateBuff(text) {
+  const t = String(text || ""), why = []; let score = 0;
+  // "You can't be frightened" and "ends the charmed condition" protect; they don't hinder anyone.
+  BUFFS.forEach(([re, pts, label]) => { if (re.test(t) && !(/enemy/.test(label) && (!/saving throw|\bsave\b/i.test(t) || /(?:can't be|immun|against being|ends?|removes?|cure)[^.]{0,60}(?:paralyzed|stunned|incapacitated|restrained|frightened|charmed|prone|blinded)/i.test(t)))) { score += pts; why.push(label); } });
+  // "Your AC becomes 22" only helps when that's higher than what you have.
+  const set = /(?:AC|Armor Class) (?:becomes|equals) (\d+)/i.exec(t), i = why.indexOf("higher AC");
+  if (i >= 0 && set && +set[1] <= num(state.ac)) { score -= 5; why.splice(i, 1); }
+  return { score, why };
+}
+// A form is worth what it unlocks: its speed, and every ability and attack that's "only while in" it.
+function estimateForm(a) {
+  const n = String(a.name || "").trim(), linked = state.abilities.filter(x => x !== a && x.onlyIn === n), pts = new Map(), add = (label, v) => pts.set(label, Math.max(pts.get(label) || 0, v));
+  [a, ...linked].forEach(x => { const b = estimateBuff(x.desc); b.why.forEach(w => add(w, BUFFS.find(q => q[2] === w)[1])); });
+  if (/\b(?:fly|hover)/i.test(a.formSpeed || "")) add("flight", 3); else if (num(String(a.formSpeed || "").replace(/^\D+/, "")) > num(state.speed)) add("more speed", 2);
+  if (state.weapons.some(w => w.onlyIn === n) || linked.some(x => x.type !== "Passive" && estimateDamage(x.desc, {}) > 0)) add("new attacks", 4);
+  const why = [...pts].sort((x, y) => y[1] - x[1]);
+  return { score: why.reduce((s, x) => s + x[1], 0), why: why.map(x => x[0]) };
+}
+// Attacks in one Attack action, read from the Extra Attack features on the sheet.
+const attackCount = () => state.abilities.reduce((n, a) => { const k = String(a.name || ""); return Math.max(n, /three extra attacks|extra attack \(3\)/i.test(k) ? 4 : /two extra attacks|extra attack \(2\)/i.test(k) ? 3 : /extra attack/i.test(k) ? 2 : 1); }, 1);
+// Ranks the options for each kind and shows one: the best, or the one the player switched to (state.tips, by name).
+// Returns Map(entry -> {why, kind, at, names}).
+function suggestFor(entries, role) {
+  const holds = a => /^\s*concentration\b/i.test(a.desc || "");   // a form that needs concentration
+  const out = new Map(), busy = !!state.concentration || activeFormAbilities().some(holds), max = num(state.hpMax), hurt = max > 0 && num(state.hpCur) < max * .75;
+  const usable = entries.filter(e => !e.out && e.slot !== "Reaction" && !/minute|hour/i.test(String((e.src && e.key[0] === "s" && e.src.time) || "")));
+  const breaks = e => busy && (e.key[0] === "s" ? e.src.conc : holds(e.src));   // would end what you're concentrating on
+  const mod = state.spellAbility ? abMod(state.spellAbility) : 0;
+  const caster = !!state.spellAbility && profBonus() + mod + num(state.spellBonus) >= 3 + Math.max(-9, ...state.weapons.map(w => num(calcWeapon(w).atk.replace("−", "-"))));
+  const slotOf = e => { const L = num(e.src.lvl); for (let l = Math.max(1, L); l <= 9; l++) if (slotsFree(l) > 0) return l; return L; };
+  const dmg = e => {
+    if (e.key[0] === "w") { const c = calcWeapon(e.src); return avgDice(c.dmg) * .65 * attackCount(); }
+    if (e.key[0] === "s") return estimateDamage(e.src.desc, { level: num(state.level), spellLevel: num(e.src.lvl), slot: num(e.src.lvl) ? slotOf(e) : 0, mod }) * (breaks(e) ? .5 : 1);
+    if (e.src.slotCost) { let best = 0; for (let l = 1; l <= 9; l++) if (slotsFree(l) > 0) best = Math.max(best, avgDice(slotDamage(e.src.sBase, e.src.sPer, e.src.sMax, l)) * .65); return best; }
+    return estimateDamage(e.key[0] === "a" ? e.src.desc : e.src.notes, { mod });
+  };
+  const heal = e => avgDice((/^heals ([^·]+)/.exec(e.summary || "") || [])[1]);
+  const buff = e => {
+    if (state.concentration && e.src.name === state.concentration) return null;
+    if (e.src.isForm && (state.activeForms || []).includes(String(e.src.name).trim())) return null;
+    const text = e.key[0] === "i" ? e.src.notes : e.src.desc, b = e.src.isForm ? estimateForm(e.src) : estimateBuff(text); if (!b.score) return null;
+    const lasts = /\b(?:minute|hour)/i.test((e.src.dur || "") + " " + (e.key[0] === "s" ? "" : text));
+    // Weapon buffs help little when your spells hit much better than your weapons.
+    if (caster && /\bweapons?\b/i.test(text)) b.score -= 3;
+    b.score += (lasts ? 2 : 0) + (e.slot === "Bonus action" ? 1.5 : 0) + (e.key[0] === "s" ? num(e.src.lvl) * .4 : 0);
+    if (breaks(e)) b.score = 3.5 + b.score / 100;   // still in the list, but after everything that keeps your concentration
+    return b;
+  };
+  const show = (kind, score, min, why) => {
+    const list = usable.filter(e => (e.roles || []).includes(kind) && !out.has(e)).map(e => ({ e, v: score(e) })).filter(x => x.v > min).sort((a, b) => b.v - a.v);
+    if (!list.length) return;
+    const names = [...new Set(list.map(x => x.e.name))], at = Math.max(0, names.indexOf((state.tips || {})[kind])), x = list.find(q => q.e.name === names[at]);
+    out.set(x.e, { why: why(x), kind, at, names });
+  };
+  if (!role || role === "dmg") show("dmg", dmg, 0, x => `about ${Math.max(1, Math.round(x.v))} damage on average${x.e.key[0] === "w" && attackCount() > 1 ? ` with ${attackCount()} attacks` : ""}`);
+  if (role === "heal" || (!role && hurt)) show("heal", heal, 0, x => `heals about ${Math.round(x.v)}`);
+  if (!role || role === "util") show("util", e => { const b = buff(e); return b ? b.score : 0; }, 3.5, x => buff(x.e).why.slice(0, 3).join(", "));
+  return out;
+}
+// Pressing "Suggestion" moves on to the next best option, and back to the first after the last.
+function nextTip(tip) {
+  const to = (tip.at + 1) % tip.names.length; state.tips = { ...(state.tips || {}) };
+  if (to) state.tips[tip.kind] = tip.names[to]; else delete state.tips[tip.kind];
+  renderCombat(); touch();
+  const b = document.querySelector(`.cb-suggest[data-kind="${tip.kind}"]`); if (b) b.focus({ preventScroll: true });
+}
 
 /* ---------- lock ---------- */
 const LOCK_KEY = KEY + ":locked";
@@ -3388,7 +3704,7 @@ function removeChar(id) {
   return true;
 }
 function resetCharView() {
-  cbOpen.clear(); turnTab = "Action"; turnQuery = ""; $("#cbTurnSearch").value = "";
+  cbOpen.clear(); turnTab = "All"; turnQuery = ""; $("#cbTurnSearch").value = "";
   jrQuery = ""; jrTag = ""; $("#jrSearch").value = "";
   $("#srPanel").hidden = true;
   if (typeof closeLevelPanel === "function" && $("#luPanel")) closeLevelPanel();
