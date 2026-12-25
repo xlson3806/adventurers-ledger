@@ -20,6 +20,14 @@ Opening `index.html` by double-clicking won't fully work, because browsers block
 
 `spells.json`, `items.json` and `feats.json` are empty on purpose, since the text of the D&D books can't be relicensed here. You can always type entries in by hand. To make the built-in search work, fill the files using the format in [DATA.md](DATA.md).
 
+## Classes
+
+`classes.json` has all 12 core classes from the 2014 and 2024 rules, with the Player's Handbook subclasses. The 2014 list also has the Artificer and the subclasses from Xanathar's Guide to Everything and Tasha's Cauldron of Everything. The 12 core classes and one subclass each come from the free rules credited below. The Artificer and the other subclasses are short unofficial summaries written for this project, not text from the books. The free rules text was reformatted for this page, and action types, uses and recharges were added.
+
+This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
 ## Where characters are saved
 
 - **On a normal website or localhost:** in that browser only. Use Export to back up.

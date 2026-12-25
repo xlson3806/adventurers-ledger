@@ -396,6 +396,9 @@ body[data-locked] input[readonly]::placeholder, body[data-locked] textarea[reado
 .cl-warns { display: grid; gap: 6px; }
 .cl-feat .btn.cl-unsure { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-ink); }
 .ab-card.cl-unsure { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
+#clCredit summary { cursor: pointer; }
+#clCredit p { margin: 8px 0 0; max-width: 80ch; overflow-wrap: anywhere; }
+#clCredit a { color: var(--accent); }
 /* level up */
 .lu-panel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--gold); border-radius: var(--r); background: var(--card); }
 .lu-sub { max-width: 340px; }
@@ -846,6 +849,12 @@ td { padding: 4px; }
         <button class="btn small warn" type="button" id="clDel">Delete class</button>
       </div>
     </div>
+    <details class="hint" id="clCredit" hidden><summary>About the built-in classes</summary>
+      <p>All 12 core classes with the Player's Handbook subclasses, for the 2014 and 2024 rules. The 2014 list also has the Artificer and the subclasses from Xanathar's Guide to Everything and Tasha's Cauldron of Everything. The 12 core classes and one subclass each come from the free rules credited below. The Artificer and the other subclasses are short unofficial summaries, so check them against your book. Press Customize to change a class or add a subclass.</p>
+      <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
+      <p>This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
+      <p>The text was reformatted for this page, and action types, uses and recharges were added.</p>
+    </details>
     <div class="lu-panel" id="luPanel" hidden></div>
     <div class="cl-editor" id="clEditor" hidden>
       <div id="clPasteStep" class="page" style="gap:8px">
@@ -1965,7 +1974,7 @@ const UNSURE_RE = /^\s*(\?+|unsure|unknown|unclear)\s*$/i;
 function normFeature(f) {
   if (!f || typeof f !== "object") return null;
   const name = String(f.name || "").trim(); if (!name) return null;
-  const out = { name, desc: String(f.desc || "").trim().slice(0, 1200), type: normType(f.type), uses: normUses(f.uses), reset: normReset(f.reset) };
+  const out = { name, desc: String(f.desc || "").trim().slice(0, 4000), type: normType(f.type), uses: normUses(f.uses), reset: normReset(f.reset) };
   const sub = String(f.subclass || "").trim();
   if (f.unsure === true || UNSURE_RE.test(sub)) out.unsure = true; else if (sub) out.subclass = sub;
   return out;
@@ -3484,8 +3493,19 @@ $("#jrAdd").onclick = () => {
 /* Each class is "…:class:<id>" here and "class_<id>" in your account; the list lives in the index as `classes`. */
 const CK = id => KEY + ":class:" + id, CAT = id => KEY + ":class:" + id + ":at";
 function listClasses() { return Object.entries(index.classes || {}).filter(([, c]) => !c.deleted).map(([id, c]) => ({ id, name: c.name || "" })); }
-function getClass(id) { const d = id ? LS.get(CK(id)) : null; return d ? normalizeClassDef(d) : null; }
+// Built-in classes ("classes.json"): free System Reference Document text plus our own short subclass summaries. They ship with the page, so they are
+// never saved to the account or deleted; editing one makes your own copy.
+let builtins = {}, builtinsPromise = null;
+const isBuiltin = id => /^(srd|tce)20(14|24)/.test(String(id || ""));
+function loadBuiltins() {
+  if (!builtinsPromise) builtinsPromise = fetch("classes.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(list => { list.forEach(d => { builtins[d.id] = { ...normalizeClassDef(d), edition: String(d.edition || "") }; }); renderClassBox(); renderCounters(); })
+    .catch(e => { builtinsPromise = null; throw e; });
+  return builtinsPromise;
+}
+function getClass(id) { if (isBuiltin(id)) return builtins[id] || null; const d = id ? LS.get(CK(id)) : null; return d ? normalizeClassDef(d) : null; }
 async function ensureClass(id, force) {
+  if (isBuiltin(id)) { try { await loadBuiltins(); } catch (e) {} return getClass(id); }
   if (!id || (!force && LS.get(CK(id))) || !col) return getClass(id);
   try { const s = await col.doc("class_" + id).get(); if (s.exists) { LS.set(CK(id), (s.data() || {}).def); LS.set(CAT(id), n0((index.classes[id] || {}).at)); } } catch (e) {}
   return getClass(id);
@@ -3517,10 +3537,12 @@ function renderClassBox() {
   const classes = listClasses();
   pick.textContent = "";
   const opt = (v, t) => { const o = el("option", null, t); o.value = v; return o; };
-  pick.append(opt("", classes.length ? "No class linked" : "No classes yet"));
-  classes.forEach(c => pick.append(opt(c.id, c.name)));
+  pick.append(opt("", "No class linked"));
+  const group = (label, list) => { if (!list.length) return; const g = el("optgroup"); g.label = label; list.forEach(c => g.append(opt(c.id, c.name))); pick.append(g); };
+  group("Your classes", classes);
+  ["2024", "2014"].forEach(y => group(y + " rules", Object.values(builtins).filter(c => c.edition === y)));
   pick.append(opt("__add", "+ Add a class…"));
-  pick.value = classes.some(c => c.id === state.classId) ? state.classId : "";
+  pick.value = classes.some(c => c.id === state.classId) || builtins[state.classId] ? state.classId : "";
   const def = getClass(state.classId);
   if (state.classId && !def) ensureClass(state.classId).then(d => { if (d) renderClassBox(); });
   const sub = $("#clSub"); sub.textContent = "";
@@ -3528,8 +3550,10 @@ function renderClassBox() {
   (def ? def.subclasses : []).forEach(s => sub.append(opt(s.name, s.name)));
   sub.value = def && def.subclasses.some(s => s.name === state.subclassName) ? state.subclassName : "";
   sub.disabled = !def || !def.subclasses.length;
-  $("#clEdit").hidden = $("#clDel").hidden = !def;
-  $("#clSummary").textContent = def ? `d${def.hitDie} hit die${def.spellAbility ? " · casts with " + ABN[def.spellAbility] : ""}${def.counters.length ? " · tracks " + def.counters.join(", ") : ""}` : "Link a class to get level-up help. Homebrew works: paste the class page and Claude reads it.";
+  $("#clEdit").hidden = !def; $("#clDel").hidden = !def || isBuiltin(state.classId);
+  $("#clEdit").textContent = isBuiltin(state.classId) ? "Customize" : "Edit class";
+  $("#clCredit").hidden = !Object.keys(builtins).length;
+  $("#clSummary").textContent = def ? `d${def.hitDie} hit die${def.spellAbility ? " · casts with " + ABN[def.spellAbility] : ""}${def.counters.length ? " · tracks " + def.counters.join(", ") : ""}` : "Pick a class to get level-up help. Homebrew works too: paste the class page and Claude reads it.";
   if (typeof renderLevelUpButton === "function") renderLevelUpButton();
 }
 $("#clPick").addEventListener("change", e => {
@@ -3549,7 +3573,7 @@ async function linkClass(id) {
   if (!def) {
     const pick = $("#clPick"); if (pick) pick.disabled = true;
     try { def = await ensureClass(id); } finally { if (pick) pick.disabled = false; }
-    if (!def) { toast("Couldn't load that class from your account. Try again in a moment."); renderClassBox(); return; }
+    if (!def) { toast("Couldn't load that class. Try again in a moment."); renderClassBox(); return; }
   }
   state.classId = id; state.cls = def.name;
   if (!def.subclasses.some(s => s.name === state.subclassName)) state.subclassName = "";
@@ -3569,7 +3593,9 @@ $("#clEdit").onclick = () => { const def = getClass(state.classId); if (def) ope
 function clStatus(t) { $("#clStatus").textContent = t || ""; }
 function openClassEditor(def) {
   $("#clEditor").hidden = false; clOpenLevel = null;
-  if (def) { clDraft = JSON.parse(JSON.stringify(def)); $("#clPasteStep").hidden = true; renderClassReview(); }
+  if (def) { clDraft = JSON.parse(JSON.stringify(def)); delete clDraft.edition;
+    if (isBuiltin(def.id)) { clDraft.id = newId(); clDraft.name = def.name + ", my version"; }   // the built-in stays as it is
+    $("#clPasteStep").hidden = true; renderClassReview(); }
   else { clDraft = null; clearClassFile(); $("#clPasteStep").hidden = false; $("#clReview").hidden = true; $("#clPaste").value = ""; clStatus(""); $("#clSplit").hidden = true; prepClaudeButton(); }
   $("#clEditor").scrollIntoView({ block: "start", behavior: "smooth" });
 }
@@ -4089,7 +4115,7 @@ function newCharacter() { const id = createChar(); switchTo(id); closeCharMenu()
 $("#btnNew").onclick = newCharacter;
 function renderAll() { fill(document); paintSkills(); renderWeapons(); renderSlots(); renderSpells(); renderItems(); renderFeats(); renderAbilities(); compute(); renderCombat(); renderJournal(); renderClassBox(); applyLock(); renderCharMenu(); }
 
-bootLocal(); buildAbilities(); buildPickerFilters(); buildGear(); buildItemPickerFilters(); renderAll(); showTab(); connect();
+bootLocal(); buildAbilities(); buildPickerFilters(); buildGear(); buildItemPickerFilters(); renderAll(); showTab(); connect(); loadBuiltins().catch(() => {});
 </script>
 
 </body></html>

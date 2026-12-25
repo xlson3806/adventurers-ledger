@@ -89,7 +89,7 @@ After a few minutes, check that `https://THEIR-USERNAME.github.io/adventurers-le
 
 ### Claude artifact
 
-1. Publish these files together as a **new** artifact in the user's account: `index.html`, `spells.json`, `items.json`, `feats.json`, `pdf.min.js`, `pdf.worker.min.js`. Use the title "Adventurer's Ledger". Follow your artifact tool's own instructions.
+1. Publish these files together as a **new** artifact in the user's account: `index.html`, `spells.json`, `items.json`, `feats.json`, `classes.json`, `pdf.min.js`, `pdf.worker.min.js`. Use the title "Adventurer's Ledger". Follow your artifact tool's own instructions.
 2. Declare these capabilities on it:
 
    ```json
