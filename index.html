@@ -1070,6 +1070,7 @@ td { padding: 4px; }
       <div class="stat"><span class="lbl">Prepared</span><output class="num" data-out="prepCount">0</output></div>
     </div>
     <div class="spell-tools heal-bonus">
+      <label class="f"><input id="f-spellBonus" data-bind="spellBonus" type="number" class="num" placeholder="0"><span>Bonus to spellcasting ability</span></label>
       <label class="f"><input id="f-healBonus" data-bind="healBonus" type="number" class="num" placeholder="0"><span>Bonus to healing spells</span></label>
       <label class="chip"><input type="checkbox" id="f-healBonusLvl" data-bind="healBonusLvl"> plus the spell's level</label>
       <span class="hint">For features like Disciple of Life (2 plus the spell's level). Added to the healing the Combat page shows for spells of 1st level and up.</span>
@@ -1205,7 +1206,7 @@ function defaults() {
     conditions: [], exhaustion: "", concentration: "", feats: [], abilities: [], activeForms: [],
     resist: "", immune: "", vuln: "", condImmune: "",
     classId: "", subclassName: "", counters: {},
-    combatRole: "", healBonus: "", healBonusLvl: false
+    combatRole: "", healBonus: "", healBonusLvl: false, spellBonus: ""
   };
 }
 function merge(d, s) {
@@ -1753,8 +1754,8 @@ function compute() {
 
   // spells
   const sa = state.spellAbility;
-  out("dc", sa ? 8 + pb + mod(sa) : "–");
-  out("satk", sa ? fmt(pb + mod(sa)) : "–");
+  out("dc", sa ? 8 + pb + mod(sa) + num(state.spellBonus) : "–");
+  out("satk", sa ? fmt(pb + mod(sa) + num(state.spellBonus)) : "–");
   out("prepCount", state.spells.filter(s => num(s.lvl) > 0 && s.prep).length);
   for (let l = 1; l <= 9; l++) {
     const el = document.querySelector(`[data-slotinfo="${l}"]`); if (!el) continue;
@@ -2492,6 +2493,7 @@ function spellDesc(s) {
 /* ---------- actions & abilities ---------- */
 const AB_TYPES = ["Action", "Bonus action", "Reaction", "Free / once per turn", "Passive"];
 const AB_RESETS = ["", "Short rest", "Long rest", "Dawn"];
+const AB_FROM = ["Class", "Subclass", "Race / species", "Background", "Feat", "Item", "Other"];
 const abMax = a => Math.max(0, Math.min(20, /^\s*pb\s*$/i.test(String(a.uses || "")) ? profBonus() : Math.floor(num(a.uses))));
 const abLeft = a => abMax(a) - (a.used || []).slice(0, abMax(a)).filter(Boolean).length;
 function renderAbilities() {
@@ -2517,7 +2519,12 @@ function renderAbilities() {
         <label class="f"><input id="ab${i}m" class="num" data-bind="abilities.${i}.uses" data-rerender="abilities" placeholder="No limit" title="A number, or PB for your proficiency bonus"><span>Uses (number or PB)</span></label>
         <label class="f"><select id="ab${i}r" data-bind="abilities.${i}.reset">${AB_RESETS.map(r => `<option value="${r}">${r || "Never"}</option>`).join("")}</select><span>Recharges on</span></label>
       </div>
-      <div class="chips"><label class="chip"><input type="checkbox" id="ab${i}sc" data-bind="abilities.${i}.slotCost" data-rerender="abilities"> Spends a spell slot</label><label class="chip"><input type="checkbox" id="ab${i}fm" data-bind="abilities.${i}.isForm" data-rerender="abilities"> This is a form</label></div>
+      <div class="meta slot-meta">
+        <label class="f"><select id="ab${i}fr" data-bind="abilities.${i}.from"><option value="">Not set</option>${AB_FROM.map(f => `<option>${f}</option>`).join("")}</select><span>Where it's from</span></label>
+        <label class="f"><input id="ab${i}fn" data-bind="abilities.${i}.fromName" placeholder="e.g. Cleric, Goliath, Ring of Protection"><span>Name (optional)</span></label>
+      </div>
+      <div class="chips"><label class="chip"><input type="checkbox" id="ab${i}sc" data-bind="abilities.${i}.slotCost" data-rerender="abilities"> Spends a spell slot</label><label class="chip"><input type="checkbox" id="ab${i}fm" data-bind="abilities.${i}.isForm" data-rerender="abilities"> This is a form</label>${isCdName(a) ? "" : `<label class="chip"><input type="checkbox" id="ab${i}cd" data-bind="abilities.${i}.cdCost" data-rerender="abilities"> Uses Channel Divinity</label>`}</div>
+      ${a.cdCost && !isCdName(a) ? (cdPool() >= 0 ? `<div class="ab-uses"><span class="lbl">Channel Divinity left</span><div class="pips">${cdPips(cdPool())}</div></div>` : `<span class="hint">Add an ability named Channel Divinity with a number of uses, and this will draw from it.</span>`) : ""}
       ${a.isForm ? `<div class="meta slot-meta"><label class="f"><input id="ab${i}fs" data-bind="abilities.${i}.formSpeed" placeholder="fly 60"><span>Extra speed while in form</span></label></div>`
         : forms.length ? `<div class="meta slot-meta"><label class="f">${onlyInSelect(`abilities.${i}.onlyIn`, `ab${i}oi`, forms, "abilities")}<span>Only while in</span></label></div>` : ""}
       ${a.slotCost ? `<div class="meta slot-meta">
@@ -2531,6 +2538,16 @@ function renderAbilities() {
       <div class="chips role-pick" data-roles="abilities.${i}"></div>
     </article>`).join("");
   fill(box); paintRolePicks(box); applyLock();
+}
+// Abilities marked "Uses Channel Divinity" all draw on one pool: the uses of the ability named Channel Divinity.
+const isCdName = a => featureKey(a.name) === "channeldivinity";
+const cdPool = () => state.abilities.findIndex(a => isCdName(a) && abMax(a) > 0);
+const cdPips = p => Array.from({ length: abMax(state.abilities[p]) }, (_, j) => `<button type="button" class="pip${(state.abilities[p].used || [])[j] ? " spent" : ""}" data-abpip="${p}:${j}" aria-label="Channel Divinity ${j + 1} ${(state.abilities[p].used || [])[j] ? "spent" : "available"}"></button>`).join("");
+// Spends one Channel Divinity, plus one of the ability's own uses if it has a limit.
+function useCd(i) {
+  const a = state.abilities[i], p = cdPool(); if (!a || p < 0 || abLeft(state.abilities[p]) <= 0) return false;
+  if (abMax(a)) { if (abLeft(a) <= 0) return false; a.used = a.used || []; for (let k = 0; k < abMax(a); k++) if (!a.used[k]) { a.used[k] = true; break; } }
+  useAbility(p); return true;
 }
 function useAbility(i, j) {
   const a = state.abilities[i]; if (!a) return;
@@ -2589,6 +2606,12 @@ $("#srOk").onclick = () => {
     toast(`Short rest: +${num(state.hpCur) - before} HP, ${left - n} hit dice left. Short-rest abilities restored.`);
   } else toast("Short rest: short-rest abilities restored");
   restAbilities(["Short rest"]); $("#srPanel").hidden = true;
+  // Channel Divinity recharges fully on a long rest, and one use comes back on a short rest.
+  const cd = state.abilities[cdPool()];
+  if (cd && cd.reset === "Long rest") {
+    const k = (cd.used || []).slice(0, abMax(cd)).lastIndexOf(true);
+    if (k >= 0) { cd.used[k] = false; toast($("#toast").textContent.replace(/\.?$/, ".") + " Regained 1 Channel Divinity."); }
+  }
   fill(document); compute(); renderAbilities(); renderCombat(); touch();
 };
 
@@ -2748,7 +2771,8 @@ function activeFormAbilities() { return state.abilities.filter(a => a.isForm && 
 const moreOpen = new Set();   // turn tabs whose "More" drawer is open (this visit only)
 function startForm(i) {
   const a = state.abilities[i]; const n = String((a && a.name) || "").trim(); if (!n) return;
-  if (abMax(a)) { if (abLeft(a) <= 0) return; useAbility(i); }
+  if (a.cdCost && cdPool() >= 0) { if (!useCd(i)) return; }
+  else if (abMax(a)) { if (abLeft(a) <= 0) return; useAbility(i); }
   state.activeForms = [...(state.activeForms || []).filter(f => f !== n), n];
   compute(); renderCombat(); touch(); toast(n + ": transformed");
 }
@@ -2808,6 +2832,11 @@ function renderCombat() {
     }
     g.append(pips); sl.append(g);
   }
+  const cd = cdPool(), cdLeft = cd < 0 ? 0 : abLeft(state.abilities[cd]);
+  if (cd >= 0 && state.abilities.some(a => a.cdCost)) {
+    const g = el("div", "cb-slot"), pips = el("div", "pips"); pips.innerHTML = cdPips(cd);
+    g.append(el("span", "lbl", "Channel Divinity"), pips); sl.append(g);
+  }
   // turn view: everything usable this turn, sorted into Action / Bonus action / Reaction / Other
   const entries = [], always = [];
   const tagEls = s => { const out = []; if (s.conc) { const t = el("span", "pk-tag", "C"); t.title = "Concentration"; out.push(t); } if (s.ritual) { const t = el("span", "pk-tag r", "R"); t.title = "Ritual"; out.push(t); } return out; };
@@ -2837,22 +2866,33 @@ function renderCombat() {
     const slot = turnSlot("ability", a);
     const e = { key: "a" + i, src: a, fav: !!a.fav, form: !!a.onlyIn, slot, name: a.name, sub: abMax(a) && a.reset ? "Recharges on " + a.reset.toLowerCase() : (a.type === "Free / once per turn" ? "Once per turn" : "Ability"),
       roles: entryRoles("ability", a, a.desc), summary: withHeal(effectSummary(a.desc), healFor(a.desc)), text: a.desc || "No description.", btns: [] };
-    if (a.src) e.sub = "From " + a.src + " · " + e.sub;
+    const what = a.fromName || a.src;
+    const origin = a.from ? a.from + (what ? ": " + what : "") : what ? "From " + what : "";
+    if (origin) e.sub = origin + " · " + e.sub;
     const isActiveForm = a.isForm && af.includes(String(a.name).trim());
     if (abMax(a)) {
       const pips = el("div", "pips");
       for (let j = 0; j < abMax(a); j++) { const p = el("button", "pip" + ((a.used || [])[j] ? " spent" : "")); p.type = "button"; p.dataset.abpip = i + ":" + j; p.setAttribute("aria-label", "Use " + (j + 1)); pips.append(p); }
       e.btns.push(pips);
-      if (!a.isForm) {
+      if (!a.isForm && !(a.cdCost && cd >= 0 && !isCdName(a))) {
         const u = el("button", "btn small primary", "Use"); u.type = "button"; u.disabled = abLeft(a) <= 0;
         u.onclick = () => { useAbility(i); toast("Used " + a.name + ". " + abLeft(a) + " left."); };
+        e.btns.push(u);
+      }
+    }
+    const usesCd = a.cdCost && !isCdName(a) && cd >= 0;
+    if (usesCd) {
+      e.sub = `Uses Channel Divinity (${cdLeft} left) · ` + e.sub;
+      if (!a.isForm) {
+        const u = el("button", "btn small primary", "Use"); u.type = "button"; u.disabled = cdLeft <= 0 || (abMax(a) > 0 && abLeft(a) <= 0);
+        u.onclick = () => { if (useCd(i)) toast(`Used ${a.name}. ${abLeft(state.abilities[cd])} Channel Divinity left.`); };
         e.btns.push(u);
       }
     }
     if (a.isForm) {
       // Transforming spends a use (if it has uses) and turns the form on.
       const t = el("button", "btn small primary", isActiveForm ? "Active" : "Transform"); t.type = "button";
-      t.disabled = isActiveForm || (abMax(a) > 0 && abLeft(a) <= 0);
+      t.disabled = isActiveForm || (abMax(a) > 0 && abLeft(a) <= 0) || (usesCd && cdLeft <= 0);
       t.onclick = () => startForm(i);
       e.btns.push(t);
     }
@@ -2875,6 +2915,7 @@ function renderCombat() {
     let anySlot = false; for (let l = 1; l <= 9; l++) if (slotsFree(l) > 0) anySlot = true;
     if (abMax(a) && abLeft(a) <= 0 && !isActiveForm) { e.out = true; e.why = a.reset ? "Used up until " + a.reset.toLowerCase() : "Used up"; }
     else if (a.slotCost && !anySlot) { e.out = true; e.why = "No slots left"; }
+    else if (usesCd && cdLeft <= 0 && !isActiveForm) { e.out = true; e.why = "No Channel Divinity left"; }
     if (slot) entries.push(e); else always.push(e);
   });
   state.items.forEach((it, i) => {
