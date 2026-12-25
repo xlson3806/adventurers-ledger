@@ -317,6 +317,16 @@ body[data-locked] input[readonly]::placeholder, body[data-locked] textarea[reado
 .cb-sum { font-size: 14px; color: var(--ink); }
 .cb-divider { margin-top: 10px; padding: 4px 2px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
 .cb-turn .cb-row.used-up { opacity: .5; }
+.turn-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.turn-bar.on { padding: 12px; border-radius: var(--r); background: var(--paper); }
+.tb-head { display: grid; min-width: 130px; }
+.turn-bar .chips { flex: 1 1 260px; }
+.tb-use { flex: 1 1 84px; display: grid; gap: 1px; padding: 6px 12px; text-align: left; font-weight: 500; border: 1.5px solid var(--accent); border-radius: var(--r); background: var(--accent-soft); cursor: pointer; }
+.tb-state { font-size: 12px; font-weight: 400; color: var(--accent); }
+.tb-use.used, .tb-use.idle { border-color: var(--line); background: transparent; color: var(--muted); }
+.tb-use.used .tb-state, .tb-use.idle .tb-state { color: var(--muted); }
+.tb-use.idle { cursor: default; }
+.tb-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cb-turn .cb-row.suggested { margin-bottom: 8px; padding: 12px; border: 1.5px solid var(--gold); border-radius: var(--r); background: color-mix(in srgb, var(--gold) 7%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 14%, transparent); }
 .cb-suggest { border: 1.5px solid var(--gold); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 500; color: var(--gold-ink); white-space: nowrap; }
 .cb-suggest-n { margin-left: 6px; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -822,6 +832,7 @@ td { padding: 4px; }
         </div>
         <div class="sr-row"><button class="btn primary" type="button" id="srOk">Finish short rest</button><button class="btn" type="button" id="srCancel">Cancel</button></div>
       </div>
+      <div class="turn-bar" id="cbTurnBar" role="group" aria-label="Turn tracker"></div>
       <div class="cb-tabs" id="cbTurnTabs" role="tablist" aria-label="Action type"></div>
       <div class="chips cb-roles" id="cbRoles" role="group" aria-label="Show what it's for"></div>
       <input class="cb-search" id="cbTurnSearch" type="search" placeholder="Search this tab" aria-label="Search this tab">
@@ -1837,7 +1848,7 @@ $("#cbTemp").onclick = () => {
 $("#btnRest").onclick = $("#cbLongRest").onclick = () => {
   const snap = JSON.stringify(state); $("#srPanel").hidden = true;
   if (state.hpMax !== "") state.hpCur = state.hpMax;
-  state.hpTemp = ""; state.dsS = [false,false,false]; state.dsF = [false,false,false]; state.concentration = ""; state.activeForms = [];
+  state.hpTemp = ""; state.dsS = [false,false,false]; state.dsF = [false,false,false]; state.concentration = ""; state.activeForms = []; state.turn = { on: false };
   { const hd = parseHitDice(state.hitDice, state.level); state.hitDiceLeft = String(longRestHitDiceLeft(hd.count, state.hitDiceLeft === "" ? hd.count : state.hitDiceLeft)); }
   restAbilities(["Short rest", "Long rest", "Dawn"]); renderAbilities(); renderCombat();
   for (let l = 1; l <= 9; l++) state.slots[l].used = [];
@@ -2882,7 +2893,7 @@ $("#srOk").onclick = () => {
     if (num(state.hpCur) > 0) { state.dsS = [false,false,false]; state.dsF = [false,false,false]; }
     toast(`Short rest: +${num(state.hpCur) - before} HP, ${left - n} hit dice left. Short-rest abilities restored.`);
   } else toast("Short rest: short-rest abilities restored");
-  restAbilities(["Short rest"]); $("#srPanel").hidden = true;
+  restAbilities(["Short rest"]); $("#srPanel").hidden = true; state.turn = { on: false };
   // Channel Divinity recharges fully on a long rest, and one use comes back on a short rest.
   const cd = state.abilities[cdPool()];
   if (cd && cd.reset === "Long rest") {
@@ -3194,6 +3205,10 @@ function renderCombat() {
       e.sub = (a.type === "Free / once per turn" ? "On hit · " : "") + "spends a spell slot";
       e.slotRow = box;
     }
+    // No limit on uses: still a button, so it can spend your action and play its effect.
+    if (slot && !a.slotCost && !e.btns.some(b => b.tagName === "BUTTON")) {
+      const u = el("button", "btn small", "Use"); u.type = "button"; u.onclick = () => { FX.play(abilityFx(a), 1); toast("Used " + a.name); }; e.btns.push(u);
+    }
     // Used up: no uses left, or it needs a spell slot and none are free.
     let anySlot = false; for (let l = 1; l <= 9; l++) if (slotsFree(l) > 0) anySlot = true;
     if (abMax(a) && abLeft(a) <= 0 && !isActiveForm) { e.out = true; e.why = a.reset ? "Used up until " + a.reset.toLowerCase() : "Used up"; }
@@ -3212,8 +3227,18 @@ function renderCombat() {
   });
   state.feats.forEach((f, i) => { if ((f.name || "").trim()) always.push({ key: "f" + i, name: f.name, sub: "Feat", summary: "", text: f.desc || "No description.", btns: [] }); });
 
+  renderTurnBar();
+  // Using something spends the action, bonus action or reaction it takes; what you can't use now has its buttons off.
+  entries.forEach(e => {
+    e.block = e.out ? "" : turnBlock(e);
+    [...(e.btns || []), ...(e.slotRow ? e.slotRow.children : [])].filter(b => b.tagName === "BUTTON").forEach(b => {
+      if (e.block) { b.disabled = true; b.title = e.block; return; }
+      const use = b.onclick; if (!use || !inCombat()) return;
+      b.onclick = () => { spendTurn(e); use(); renderCombat(); touch(); };
+    });
+  });
   const makeRow = (e, tip) => {
-    const row = el("div", "cb-row" + (tip ? " suggested" : "") + (e.out ? " used-up" : "") + (e.slot && e.src ? " has-star" : ""));
+    const row = el("div", "cb-row" + (tip ? " suggested" : "") + (e.out || e.block ? " used-up" : "") + (e.slot && e.src ? " has-star" : ""));
     if (e.slot && e.src) {
       // Stars are a table preference, so they stay usable on a locked sheet.
       const st = el("button", "cb-star", e.fav ? "★" : "☆"); st.type = "button";
@@ -3225,7 +3250,7 @@ function renderCombat() {
     const nm = el("b", null, e.name); (e.tags || []).forEach(t => nm.append(t));
     (e.roles || []).forEach(r => { if (r !== "util") nm.append(el("span", "role-tag " + r, ROLE_NAMES[r])); });
     if (e.form && e.src.onlyIn) { const t = el("span", "pk-tag", e.src.onlyIn); t.title = "Only while in " + e.src.onlyIn; nm.append(t); }
-    main.append(nm, el("span", "hint", (e.out && e.why ? e.why + " · " : "") + (turnTab === "All" && e.slot ? e.slot + " · " : "") + e.sub));
+    main.append(nm, el("span", "hint", (e.out && e.why ? e.why + " · " : e.block ? e.block + " · " : "") + (turnTab === "All" && e.slot ? e.slot + " · " : "") + e.sub));
     if (e.summary) main.append(el("span", "cb-sum hl-text", e.summary));
     row.append(main);
     if (tip) main.append(el("span", "cb-why", "Why: " + tip.why));
@@ -3252,7 +3277,7 @@ function renderCombat() {
   const inRole = e => !role || (e.roles || []).includes(role);
   const rl = $("#cbRoles"); rl.textContent = "";
   ["", ...ROLES].forEach(r => {
-    const n = entries.filter(e => here(e, turnTab) && !e.out && (!r || (e.roles || []).includes(r))).length;
+    const n = entries.filter(e => here(e, turnTab) && !e.out && !e.block && (!r || (e.roles || []).includes(r))).length;
     const b = el("button", "cond" + (r === role ? " on-tag" : "")); b.type = "button"; b.setAttribute("aria-pressed", String(r === role));
     b.append(r ? ROLE_NAMES[r] : "Any kind", el("span", "cb-count", String(n)));
     b.onclick = () => { if (state.combatRole === r) return; state.combatRole = r; touch(); renderCombat(); };
@@ -3260,7 +3285,7 @@ function renderCombat() {
   });
   const tabs = $("#cbTurnTabs"); tabs.textContent = "";
   TURN_TABS.forEach(t => {
-    const n = entries.filter(e => here(e, t) && !e.out && inRole(e)).length;
+    const n = entries.filter(e => here(e, t) && !e.out && !e.block && inRole(e)).length;
     const b = el("button", "cb-tab"); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(t === turnTab));
     b.append(t + " ", el("span", "cb-count", String(n)));
     b.onclick = () => { turnTab = t; renderCombat(); };
@@ -3268,13 +3293,14 @@ function renderCombat() {
   });
   const tl = $("#cbTurnList"); tl.textContent = "";
   const q = turnQuery.trim().toLowerCase();
-  const inTab = entries.filter(e => here(e, turnTab) && inRole(e));
-  const tips = turnTab === "All" && !q ? suggestFor(inTab, role) : new Map();
   const matcher = e => [e.name, e.summary, e.sub].join(" ").toLowerCase().includes(q);
+  const listed = entries.filter(e => here(e, turnTab) && inRole(e)), inTab = listed.filter(e => !e.block), blocked = listed.filter(e => e.block && (!q || matcher(e)));
+  const tips = turnTab === "All" && !q ? suggestFor(inTab, role) : new Map();
   // Starred first, then form actions, then the rest behind "More" (only when something is starred). Used up sinks to the bottom.
   const L = layoutTurnTab(inTab.filter(e => !tips.has(e)), q, matcher);
   tips.forEach((tip, e) => tl.append(makeRow(e, tip)));
-  if (!inTab.length && role) {
+  if (!inTab.length && blocked.length) tl.append(el("div", "empty", state.turn.off ? "Nothing to use until your turn." : "Nothing left to use here this turn."));
+  else if (!inTab.length && role) {
     const m = el("div", "empty", `No ${ROLE_NAMES[role].toLowerCase()} ${turnTab === "All" ? "options" : turnTab === "Other" ? "options under Other" : turnTab.toLowerCase() + "s"}. `);
     const all = el("button", "btn small", "Show all"); all.type = "button"; all.onclick = () => { state.combatRole = ""; touch(); renderCombat(); };
     m.append(all); tl.append(m);
@@ -3290,6 +3316,7 @@ function renderCombat() {
     if (open) L.more.forEach(e => tl.append(makeRow(e)));
   } else L.more.forEach(e => tl.append(makeRow(e)));
   if (L.spent.length) { tl.append(el("div", "cb-divider", `Used up (${L.spent.length})`)); L.spent.forEach(e => tl.append(makeRow(e))); }
+  if (blocked.length) { tl.append(el("div", "cb-divider", `Not right now (${blocked.length})`)); blocked.forEach(e => tl.append(makeRow(e))); }
   const ao = $("#cbAlwaysOn"); ao.textContent = "";
   $("#cbAlwaysOnBox").hidden = !always.length;
   always.forEach(e => ao.append(makeRow(e)));
@@ -3364,7 +3391,7 @@ const attackCount = () => state.abilities.reduce((n, a) => { const k = String(a.
 function suggestFor(entries, role) {
   const holds = a => /^\s*concentration\b/i.test(a.desc || "");   // a form that needs concentration
   const out = new Map(), busy = !!state.concentration || activeFormAbilities().some(holds), max = num(state.hpMax), hurt = max > 0 && num(state.hpCur) < max * .75;
-  const usable = entries.filter(e => !e.out && e.slot !== "Reaction" && !/minute|hour/i.test(String((e.src && e.key[0] === "s" && e.src.time) || "")));
+  const usable = entries.filter(e => !e.out && (e.slot !== "Reaction" || (inCombat() && state.turn.off)) && !/minute|hour/i.test(String((e.src && e.key[0] === "s" && e.src.time) || "")));
   const breaks = e => busy && (e.key[0] === "s" ? e.src.conc : holds(e.src));   // would end what you're concentrating on
   const mod = state.spellAbility ? abMod(state.spellAbility) : 0;
   const caster = !!state.spellAbility && profBonus() + mod + num(state.spellBonus) >= 3 + Math.max(-9, ...state.weapons.map(w => num(calcWeapon(w).atk.replace("−", "-"))));
@@ -3404,6 +3431,55 @@ function nextTip(tip) {
   if (to) state.tips[tip.kind] = tip.names[to]; else delete state.tips[tip.kind];
   renderCombat(); touch();
   const b = document.querySelector(`.cb-suggest[data-kind="${tip.kind}"]`); if (b) b.focus({ preventScroll: true });
+}
+
+/* ---------- turn tracker ---------- */
+/* state.turn: {on, off, a, b, r, atk, round}. on = in combat; off = your turn is over; a/b/r = action, bonus action and
+   reaction used; atk = attacks left from the Attack action. Nothing is limited while no combat is running. */
+const TURN_USES = [["a", "Action"], ["b", "Bonus action"], ["r", "Reaction"]];
+const inCombat = () => !!(state.turn && state.turn.on);
+// Why an entry can't be used right now, or "".
+function turnBlock(e) {
+  const t = state.turn; if (!t || !t.on || !e.slot) return "";
+  if (e.slot === "Reaction") return t.r ? "Reaction used until your next turn" : "";
+  if (t.off) return "Not your turn";
+  if (e.slot === "Action") return t.a && !(e.key[0] === "w" && t.atk > 0) ? "Action already used" : "";
+  return e.slot === "Bonus action" && t.b ? "Bonus action already used" : "";
+}
+function spendTurn(e) {
+  const t = state.turn; if (!t || !t.on) return;
+  if (e.slot === "Reaction") t.r = true;
+  else if (e.slot === "Bonus action") t.b = true;
+  else if (e.slot === "Action") {
+    if (e.key[0] === "w" && t.a && t.atk > 0) t.atk--;
+    else { t.a = true; t.atk = e.key[0] === "w" ? attackCount() - 1 : 0; }
+  } else if (/^action surge\b/i.test(e.name)) { t.a = false; t.atk = 0; }   // a second action this turn
+}
+function setTurn(next, msg) { state.turn = next; renderCombat(); touch(); if (msg) toast(msg); }
+function renderTurnBar() {
+  const box = $("#cbTurnBar"); box.textContent = ""; const t = state.turn;
+  const btn = (cls, text, on) => { const b = el("button", "btn " + cls, text); b.type = "button"; b.onclick = on; return b; };
+  box.classList.toggle("on", inCombat());
+  if (!inCombat()) {
+    box.append(btn("primary", "Start combat", () => setTurn({ on: true, off: false, a: false, b: false, r: false, atk: 0, round: 1 }, "Round 1: your turn")),
+      el("span", "hint", "Keeps track of your action, bonus action and reaction each turn."));
+    return;
+  }
+  const head = el("div", "tb-head"); head.append(el("b", null, t.off ? "Waiting for your turn" : "Your turn"), el("span", "hint", "Round " + (t.round || 1)));
+  const uses = el("div", "chips");
+  TURN_USES.forEach(([k, name]) => {
+    const used = !!t[k], idle = t.off && k !== "r", more = k === "a" && used && t.atk > 0 && !t.off;
+    const b = el("button", "tb-use" + (used ? " used" : "") + (idle ? " idle" : ""), name); b.type = "button"; b.disabled = idle;
+    b.append(el("span", "tb-state", more ? `${t.atk} attack${t.atk === 1 ? "" : "s"} left` : idle ? "next turn" : used ? "used" : "ready"));
+    b.setAttribute("aria-pressed", String(used)); b.title = used ? "Press to get it back" : "Press to mark it as used";
+    b.onclick = () => { t[k] = !used; if (k === "a") t.atk = 0; renderCombat(); touch(); };
+    uses.append(b);
+  });
+  const acts = el("div", "tb-acts");
+  acts.append(t.off ? btn("primary", "Start my turn", () => setTurn({ ...t, off: false, a: false, b: false, r: false, atk: 0, round: (t.round || 1) + 1 }, `Round ${(t.round || 1) + 1}: your turn`))
+    : btn("primary", "End turn", () => setTurn({ ...t, off: true, atk: 0 }, t.r ? "Turn over. Your reaction is used until your next turn." : "Turn over. You still have your reaction.")),
+    btn("small", "End combat", () => setTurn({ on: false }, "Combat over")));
+  box.append(head, uses, acts);
 }
 
 /* ---------- lock ---------- */
