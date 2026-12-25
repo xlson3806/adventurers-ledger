@@ -1,0 +1,11 @@
+# Adventurer's Ledger
+
+A D&D 5e character sheet. If the user wants to install, run or publish it, follow SETUP-WITH-CLAUDE.md.
+
+- The whole app is `index.html`. There is no build step, package manager or test suite.
+- `spells.json`, `items.json` and `feats.json` are fetched when the user opens each picker. Formats are in DATA.md.
+- `pdf.min.js` and `pdf.worker.min.js` are unmodified PDF.js. Don't edit them.
+- Run it with `python -m http.server 8000`, never from `file://`.
+- Characters live in localStorage, and also in the artifact `db` when published on Claude. Keep existing storage keys and field names working, or convert old data, so saved characters still load.
+- `window.claude` features (`user`, `db`, `sample`, `downloads`) must stay optional, because they don't exist outside Claude artifacts.
+- In a fork, push only to the user's own `origin`. Never push or open a pull request to `upstream` unless the user asks for that.
