@@ -1,0 +1,2164 @@
+{
+ "classes": {
+  "Barbarian": {
+   "sv": [
+    "str",
+    "con"
+   ],
+   "sn": 2,
+   "sk": [
+    "animal",
+    "athletics",
+    "intimidation",
+    "nature",
+    "perception",
+    "survival"
+   ],
+   "ar": "Light and medium armor, shields",
+   "wp": "Simple and martial weapons",
+   "tl": "",
+   "pri": [
+    "str",
+    "con"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "Greataxe",
+      "?martial melee"
+     ],
+     [
+      "2 Handaxe",
+      "?simple"
+     ],
+     [
+      "Explorer's Pack + 4 Javelin"
+     ]
+    ],
+    "2024": [
+     [
+      "Greataxe + 4 Handaxe + Explorer's Pack + 15 GP",
+      "75 GP"
+     ]
+    ]
+   }
+  },
+  "Bard": {
+   "sv": [
+    "dex",
+    "cha"
+   ],
+   "sn": 3,
+   "sk": [],
+   "ar": "Light armor",
+   "wp": "Simple weapons, hand crossbows, longswords, rapiers, shortswords",
+   "tl": "Three musical instruments",
+   "pri": [
+    "cha",
+    "dex"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "Rapier",
+      "Longsword",
+      "?simple"
+     ],
+     [
+      "Diplomat's Pack",
+      "Entertainer's Pack"
+     ],
+     [
+      "Lute",
+      "Musical instrument"
+     ],
+     [
+      "Leather Armor + Dagger"
+     ]
+    ],
+    "2024": [
+     [
+      "Leather Armor + 2 Dagger + Musical instrument + Entertainer's Pack + 19 GP",
+      "90 GP"
+     ]
+    ]
+   },
+   "wp24": "Simple weapons"
+  },
+  "Cleric": {
+   "sv": [
+    "wis",
+    "cha"
+   ],
+   "sn": 2,
+   "sk": [
+    "history",
+    "insight",
+    "medicine",
+    "persuasion",
+    "religion"
+   ],
+   "ar": "Light and medium armor, shields",
+   "wp": "Simple weapons",
+   "tl": "",
+   "pri": [
+    "wis",
+    "con"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "Mace",
+      "Warhammer"
+     ],
+     [
+      "Scale Mail",
+      "Leather Armor",
+      "Chain Mail"
+     ],
+     [
+      "Light Crossbow + 20 Bolts",
+      "?simple"
+     ],
+     [
+      "Priest's Pack",
+      "Explorer's Pack"
+     ],
+     [
+      "Shield + Holy symbol"
+     ]
+    ],
+    "2024": [
+     [
+      "Chain Shirt + Shield + Mace + Holy symbol + Priest's Pack + 7 GP",
+      "110 GP"
+     ]
+    ]
+   }
+  },
+  "Druid": {
+   "sv": [
+    "int",
+    "wis"
+   ],
+   "sn": 2,
+   "sk": [
+    "arcana",
+    "animal",
+    "insight",
+    "medicine",
+    "nature",
+    "perception",
+    "religion",
+    "survival"
+   ],
+   "ar": "Light and medium armor, shields (none made of metal)",
+   "wp": "Clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, spears",
+   "tl": "Herbalism kit",
+   "pri": [
+    "wis",
+    "con"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "Shield",
+      "?simple"
+     ],
+     [
+      "Scimitar",
+      "?simple melee"
+     ],
+     [
+      "Leather Armor + Explorer's Pack + Druidic focus"
+     ]
+    ],
+    "2024": [
+     [
+      "Leather Armor + Shield + Sickle + Quarterstaff + Explorer's Pack + Herbalism Kit + 9 GP",
+      "50 GP"
+     ]
+    ]
+   },
+   "ar24": "Light armor, shields",
+   "wp24": "Simple weapons"
+  },
+  "Fighter": {
+   "sv": [
+    "str",
+    "con"
+   ],
+   "sn": 2,
+   "sk": [
+    "acrobatics",
+    "animal",
+    "athletics",
+    "history",
+    "insight",
+    "intimidation",
+    "perception",
+    "survival"
+   ],
+   "ar": "All armor, shields",
+   "wp": "Simple and martial weapons",
+   "tl": "",
+   "pri": [
+    "str",
+    "con"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "Chain Mail",
+      "Leather Armor + Longbow + 20 Arrows"
+     ],
+     [
+      "?martial + Shield",
+      "?martial + ?martial"
+     ],
+     [
+      "Light Crossbow + 20 Bolts",
+      "2 Handaxe"
+     ],
+     [
+      "Dungeoneer's Pack",
+      "Explorer's Pack"
+     ]
+    ],
+    "2024": [
+     [
+      "Chain Mail + Greatsword + Flail + 8 Javelin + Dungeoneer's Pack + 4 GP",
+      "Studded Leather Armor + Scimitar + Shortsword + Longbow + 20 Arrows + Quiver + Dungeoneer's Pack + 11 GP",
+      "155 GP"
+     ]
+    ]
+   },
+   "sk24": [
+    "acrobatics",
+    "animal",
+    "athletics",
+    "history",
+    "insight",
+    "intimidation",
+    "persuasion",
+    "perception",
+    "survival"
+   ]
+  },
+  "Monk": {
+   "sv": [
+    "str",
+    "dex"
+   ],
+   "sn": 2,
+   "sk": [
+    "acrobatics",
+    "athletics",
+    "history",
+    "insight",
+    "religion",
+    "stealth"
+   ],
+   "ar": "",
+   "wp": "Simple weapons, shortswords",
+   "tl": "One type of artisan's tools or musical instrument",
+   "pri": [
+    "dex",
+    "wis"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "Shortsword",
+      "?simple"
+     ],
+     [
+      "Dungeoneer's Pack",
+      "Explorer's Pack"
+     ],
+     [
+      "10 Dart"
+     ]
+    ],
+    "2024": [
+     [
+      "Spear + 5 Dagger + Artisan's tools or instrument + Explorer's Pack + 11 GP",
+      "50 GP"
+     ]
+    ]
+   },
+   "wp24": "Simple weapons, martial weapons with the Light property"
+  },
+  "Paladin": {
+   "sv": [
+    "wis",
+    "cha"
+   ],
+   "sn": 2,
+   "sk": [
+    "athletics",
+    "insight",
+    "intimidation",
+    "medicine",
+    "persuasion",
+    "religion"
+   ],
+   "ar": "All armor, shields",
+   "wp": "Simple and martial weapons",
+   "tl": "",
+   "pri": [
+    "str",
+    "cha"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "?martial + Shield",
+      "?martial + ?martial"
+     ],
+     [
+      "5 Javelin",
+      "?simple melee"
+     ],
+     [
+      "Priest's Pack",
+      "Explorer's Pack"
+     ],
+     [
+      "Chain Mail + Holy symbol"
+     ]
+    ],
+    "2024": [
+     [
+      "Chain Mail + Shield + Longsword + 6 Javelin + Holy symbol + Priest's Pack + 9 GP",
+      "150 GP"
+     ]
+    ]
+   }
+  },
+  "Ranger": {
+   "sv": [
+    "str",
+    "dex"
+   ],
+   "sn": 3,
+   "sk": [
+    "animal",
+    "athletics",
+    "insight",
+    "investigation",
+    "nature",
+    "perception",
+    "stealth",
+    "survival"
+   ],
+   "ar": "Light and medium armor, shields",
+   "wp": "Simple and martial weapons",
+   "tl": "",
+   "pri": [
+    "dex",
+    "wis"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "Scale Mail",
+      "Leather Armor"
+     ],
+     [
+      "2 Shortsword",
+      "?simple melee + ?simple melee"
+     ],
+     [
+      "Dungeoneer's Pack",
+      "Explorer's Pack"
+     ],
+     [
+      "Longbow + 20 Arrows + Quiver"
+     ]
+    ],
+    "2024": [
+     [
+      "Studded Leather Armor + Scimitar + Shortsword + Longbow + 20 Arrows + Quiver + Druidic focus + Explorer's Pack + 7 GP",
+      "150 GP"
+     ]
+    ]
+   }
+  },
+  "Rogue": {
+   "sv": [
+    "dex",
+    "int"
+   ],
+   "sn": 4,
+   "sk": [
+    "acrobatics",
+    "athletics",
+    "deception",
+    "insight",
+    "intimidation",
+    "investigation",
+    "perception",
+    "performance",
+    "persuasion",
+    "sleight",
+    "stealth"
+   ],
+   "ar": "Light armor",
+   "wp": "Simple weapons, hand crossbows, longswords, rapiers, shortswords",
+   "tl": "Thieves' tools",
+   "pri": [
+    "dex",
+    "con"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "Rapier",
+      "Shortsword"
+     ],
+     [
+      "Shortbow + 20 Arrows + Quiver",
+      "Shortsword"
+     ],
+     [
+      "Burglar's Pack",
+      "Dungeoneer's Pack",
+      "Explorer's Pack"
+     ],
+     [
+      "Leather Armor + 2 Dagger + Thieves' Tools"
+     ]
+    ],
+    "2024": [
+     [
+      "Leather Armor + 2 Dagger + Shortsword + Shortbow + 20 Arrows + Quiver + Thieves' Tools + Burglar's Pack + 8 GP",
+      "100 GP"
+     ]
+    ]
+   },
+   "wp24": "Simple weapons, martial weapons with the Finesse or Light property",
+   "sk24": [
+    "acrobatics",
+    "athletics",
+    "deception",
+    "insight",
+    "intimidation",
+    "investigation",
+    "perception",
+    "persuasion",
+    "sleight",
+    "stealth"
+   ]
+  },
+  "Sorcerer": {
+   "sv": [
+    "con",
+    "cha"
+   ],
+   "sn": 2,
+   "sk": [
+    "arcana",
+    "deception",
+    "insight",
+    "intimidation",
+    "persuasion",
+    "religion"
+   ],
+   "ar": "",
+   "wp": "Daggers, darts, slings, quarterstaffs, light crossbows",
+   "tl": "",
+   "pri": [
+    "cha",
+    "con"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "Light Crossbow + 20 Bolts",
+      "?simple"
+     ],
+     [
+      "Component Pouch",
+      "Arcane focus"
+     ],
+     [
+      "Dungeoneer's Pack",
+      "Explorer's Pack"
+     ],
+     [
+      "2 Dagger"
+     ]
+    ],
+    "2024": [
+     [
+      "Spear + 2 Dagger + Arcane focus + Dungeoneer's Pack + 28 GP",
+      "50 GP"
+     ]
+    ]
+   },
+   "wp24": "Simple weapons"
+  },
+  "Warlock": {
+   "sv": [
+    "wis",
+    "cha"
+   ],
+   "sn": 2,
+   "sk": [
+    "arcana",
+    "deception",
+    "history",
+    "intimidation",
+    "investigation",
+    "nature",
+    "religion"
+   ],
+   "ar": "Light armor",
+   "wp": "Simple weapons",
+   "tl": "",
+   "pri": [
+    "cha",
+    "con"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "Light Crossbow + 20 Bolts",
+      "?simple"
+     ],
+     [
+      "Component Pouch",
+      "Arcane focus"
+     ],
+     [
+      "Scholar's Pack",
+      "Dungeoneer's Pack"
+     ],
+     [
+      "Leather Armor + ?simple + 2 Dagger"
+     ]
+    ],
+    "2024": [
+     [
+      "Leather Armor + Sickle + 2 Dagger + Arcane focus + Book + Scholar's Pack + 15 GP",
+      "100 GP"
+     ]
+    ]
+   }
+  },
+  "Wizard": {
+   "sv": [
+    "int",
+    "wis"
+   ],
+   "sn": 2,
+   "sk": [
+    "arcana",
+    "history",
+    "insight",
+    "investigation",
+    "medicine",
+    "religion"
+   ],
+   "ar": "",
+   "wp": "Daggers, darts, slings, quarterstaffs, light crossbows",
+   "tl": "",
+   "pri": [
+    "int",
+    "con"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "Quarterstaff",
+      "Dagger"
+     ],
+     [
+      "Component Pouch",
+      "Arcane focus"
+     ],
+     [
+      "Scholar's Pack",
+      "Explorer's Pack"
+     ],
+     [
+      "Spellbook"
+     ]
+    ],
+    "2024": [
+     [
+      "2 Dagger + Quarterstaff + Robe + Spellbook + Scholar's Pack + 5 GP",
+      "55 GP"
+     ]
+    ]
+   },
+   "wp24": "Simple weapons",
+   "sk24": [
+    "arcana",
+    "history",
+    "insight",
+    "investigation",
+    "medicine",
+    "nature",
+    "religion"
+   ]
+  },
+  "Artificer": {
+   "sv": [
+    "con",
+    "int"
+   ],
+   "sn": 2,
+   "sk": [
+    "arcana",
+    "history",
+    "investigation",
+    "medicine",
+    "nature",
+    "perception",
+    "sleight"
+   ],
+   "ar": "Light and medium armor, shields",
+   "wp": "Simple weapons",
+   "tl": "Thieves' tools, tinker's tools, one type of artisan's tools",
+   "pri": [
+    "int",
+    "con"
+   ],
+   "gear": {
+    "2014": [
+     [
+      "?simple + ?simple"
+     ],
+     [
+      "Light Crossbow + 20 Bolts"
+     ],
+     [
+      "Studded Leather Armor",
+      "Scale Mail"
+     ],
+     [
+      "Thieves' Tools + Dungeoneer's Pack"
+     ]
+    ]
+   }
+  }
+ },
+ "packs": {
+  "Burglar's Pack": "Backpack, bag of 1,000 ball bearings, 10 ft of string, bell, 5 candles, crowbar, hammer, 10 pitons, hooded lantern, 2 flasks of oil, 5 days of rations, tinderbox, waterskin, 50 ft of hempen rope.",
+  "Diplomat's Pack": "Chest, 2 map or scroll cases, fine clothes, bottle of ink, ink pen, lamp, 2 flasks of oil, 5 sheets of paper, vial of perfume, sealing wax, soap.",
+  "Dungeoneer's Pack": "Backpack, crowbar, hammer, 10 pitons, 10 torches, tinderbox, 10 days of rations, waterskin, 50 ft of hempen rope.",
+  "Entertainer's Pack": "Backpack, bedroll, 2 costumes, 5 candles, 5 days of rations, waterskin, disguise kit.",
+  "Explorer's Pack": "Backpack, bedroll, mess kit, tinderbox, 10 torches, 10 days of rations, waterskin, 50 ft of hempen rope.",
+  "Priest's Pack": "Backpack, blanket, 10 candles, tinderbox, alms box, 2 blocks of incense, censer, vestments, 2 days of rations, waterskin.",
+  "Scholar's Pack": "Backpack, book of lore, bottle of ink, ink pen, 10 sheets of parchment, little bag of sand, small knife."
+ },
+ "species": [
+  {
+   "n": "Dragonborn",
+   "b": "SRD 5.1",
+   "z": "Medium",
+   "sp": 30,
+   "asi": {
+    "str": 2,
+    "cha": 1
+   },
+   "lang": "Common, Draconic",
+   "t": [
+    [
+     "Draconic Ancestry",
+     "You have draconic ancestry. Choose one type of dragon from the Draconic Ancestry table. Your breath weapon and damage resistance are determined by the dragon type, as shown in the table."
+    ],
+    [
+     "Breath Weapon",
+     "You can use your action to exhale destructive energy. Your draconic ancestry determines the size, shape, and damage type of the exhalation.\nWhen you use your breath weapon, each creature in the area of the exhalation must make a saving throw, the type of which is determined by your draconic ancestry. The DC for this saving throw equals 8 + your Constitution modifier + your proficiency bonus. A creature takes 2d6 damage on a failed save, and half as much damage on a successful one. The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level."
+    ],
+    [
+     "Damage Resistance",
+     "You have resistance to the damage type associated with your draconic ancestry."
+    ]
+   ],
+   "ch": {
+    "t": "Draconic Ancestry",
+    "o": [
+     {
+      "n": "Black",
+      "x": "Breath weapon: 5 by 30 ft line, Dexterity save, acid damage. Resistance to acid damage.",
+      "res": "acid"
+     },
+     {
+      "n": "Blue",
+      "x": "Breath weapon: 5 by 30 ft line, Dexterity save, lightning damage. Resistance to lightning damage.",
+      "res": "lightning"
+     },
+     {
+      "n": "Brass",
+      "x": "Breath weapon: 5 by 30 ft line, Dexterity save, fire damage. Resistance to fire damage.",
+      "res": "fire"
+     },
+     {
+      "n": "Bronze",
+      "x": "Breath weapon: 5 by 30 ft line, Dexterity save, lightning damage. Resistance to lightning damage.",
+      "res": "lightning"
+     },
+     {
+      "n": "Copper",
+      "x": "Breath weapon: 5 by 30 ft line, Dexterity save, acid damage. Resistance to acid damage.",
+      "res": "acid"
+     },
+     {
+      "n": "Gold",
+      "x": "Breath weapon: 15 ft cone, Dexterity save, fire damage. Resistance to fire damage.",
+      "res": "fire"
+     },
+     {
+      "n": "Green",
+      "x": "Breath weapon: 15 ft cone, Constitution save, poison damage. Resistance to poison damage.",
+      "res": "poison"
+     },
+     {
+      "n": "Red",
+      "x": "Breath weapon: 15 ft cone, Dexterity save, fire damage. Resistance to fire damage.",
+      "res": "fire"
+     },
+     {
+      "n": "Silver",
+      "x": "Breath weapon: 15 ft cone, Constitution save, cold damage. Resistance to cold damage.",
+      "res": "cold"
+     },
+     {
+      "n": "White",
+      "x": "Breath weapon: 15 ft cone, Constitution save, cold damage. Resistance to cold damage.",
+      "res": "cold"
+     }
+    ]
+   }
+  },
+  {
+   "n": "Hill Dwarf",
+   "b": "SRD 5.1",
+   "asi": {
+    "con": 2,
+    "wis": 1
+   },
+   "hp": 1,
+   "t": [
+    [
+     "Darkvision",
+     "Accustomed to life underground, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray."
+    ],
+    [
+     "Dwarven Resilience",
+     "You have advantage on saving throws against poison, and you have resistance against poison damage."
+    ],
+    [
+     "Dwarven Combat Training",
+     "You have proficiency with the battleaxe, handaxe, light hammer, and warhammer."
+    ],
+    [
+     "Tool Proficiency",
+     "You gain proficiency with the artisan's tools of your choice: smith's tools, brewer's supplies, or mason's tools."
+    ],
+    [
+     "Stonecunning",
+     "Whenever you make an Intelligence (History) check related to the origin of stonework, you are considered proficient in the History skill and add double your proficiency bonus to the check, instead of your normal proficiency bonus."
+    ],
+    [
+     "Dwarven Toughness",
+     "Your hit point maximum increases by 1, and it increases by 1 every time you gain a level."
+    ]
+   ],
+   "z": "Medium",
+   "sp": 25,
+   "wp": "Battleaxes, handaxes, light hammers, warhammers",
+   "tl": "One of: smith's tools, brewer's supplies, mason's tools",
+   "lang": "Common, Dwarvish",
+   "res": "Poison"
+  },
+  {
+   "n": "Mountain Dwarf",
+   "b": "PHB (summary)",
+   "asi": {
+    "con": 2,
+    "str": 2
+   },
+   "ar": "Light and medium armor",
+   "t": [
+    [
+     "Darkvision",
+     "Accustomed to life underground, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray."
+    ],
+    [
+     "Dwarven Resilience",
+     "You have advantage on saving throws against poison, and you have resistance against poison damage."
+    ],
+    [
+     "Dwarven Combat Training",
+     "You have proficiency with the battleaxe, handaxe, light hammer, and warhammer."
+    ],
+    [
+     "Tool Proficiency",
+     "You gain proficiency with the artisan's tools of your choice: smith's tools, brewer's supplies, or mason's tools."
+    ],
+    [
+     "Stonecunning",
+     "Whenever you make an Intelligence (History) check related to the origin of stonework, you are considered proficient in the History skill and add double your proficiency bonus to the check, instead of your normal proficiency bonus."
+    ],
+    [
+     "Dwarven Armor Training",
+     "You are proficient with light and medium armor."
+    ]
+   ],
+   "z": "Medium",
+   "sp": 25,
+   "wp": "Battleaxes, handaxes, light hammers, warhammers",
+   "tl": "One of: smith's tools, brewer's supplies, mason's tools",
+   "lang": "Common, Dwarvish",
+   "res": "Poison"
+  },
+  {
+   "n": "High Elf",
+   "b": "SRD 5.1",
+   "sp": 30,
+   "asi": {
+    "dex": 2,
+    "int": 1
+   },
+   "wp": "Longswords, shortswords, shortbows, longbows",
+   "ln": 1,
+   "t": [
+    [
+     "Darkvision",
+     "Accustomed to twilit forests and the night sky, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray."
+    ],
+    [
+     "Keen Senses",
+     "You have proficiency in the Perception skill."
+    ],
+    [
+     "Fey Ancestry",
+     "You have advantage on saving throws against being charmed, and magic can't put you to sleep."
+    ],
+    [
+     "Trance",
+     "Elves don't need to sleep. Instead, they meditate deeply, remaining semiconscious, for 4 hours a day. (The Common word for such meditation is “trance.”) While meditating, you can dream after a fashion; such dreams are actually mental exercises that have become reflexive through years of practice. After resting in this way, you gain the same benefit that a human does from 8 hours of sleep."
+    ],
+    [
+     "Elf Weapon Training",
+     "You have proficiency with the longsword, shortsword, shortbow, and longbow."
+    ],
+    [
+     "Cantrip",
+     "You know one cantrip of your choice from the wizard spell list. Intelligence is your spellcasting ability for it."
+    ]
+   ],
+   "z": "Medium",
+   "lang": "Common, Elvish",
+   "sk": [
+    "perception"
+   ]
+  },
+  {
+   "n": "Wood Elf",
+   "b": "PHB (summary)",
+   "sp": 35,
+   "asi": {
+    "dex": 2,
+    "wis": 1
+   },
+   "wp": "Longswords, shortswords, shortbows, longbows",
+   "t": [
+    [
+     "Darkvision",
+     "Accustomed to twilit forests and the night sky, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray."
+    ],
+    [
+     "Keen Senses",
+     "You have proficiency in the Perception skill."
+    ],
+    [
+     "Fey Ancestry",
+     "You have advantage on saving throws against being charmed, and magic can't put you to sleep."
+    ],
+    [
+     "Trance",
+     "Elves don't need to sleep. Instead, they meditate deeply, remaining semiconscious, for 4 hours a day. (The Common word for such meditation is “trance.”) While meditating, you can dream after a fashion; such dreams are actually mental exercises that have become reflexive through years of practice. After resting in this way, you gain the same benefit that a human does from 8 hours of sleep."
+    ],
+    [
+     "Fleet of Foot",
+     "Your walking speed is 35 ft."
+    ],
+    [
+     "Mask of the Wild",
+     "You can try to hide when only lightly obscured by foliage, heavy rain, falling snow, mist and other natural things."
+    ]
+   ],
+   "z": "Medium",
+   "lang": "Common, Elvish",
+   "sk": [
+    "perception"
+   ]
+  },
+  {
+   "n": "Drow (Dark Elf)",
+   "b": "PHB (summary)",
+   "sp": 30,
+   "asi": {
+    "dex": 2,
+    "cha": 1
+   },
+   "wp": "Rapiers, shortswords, hand crossbows",
+   "t": [
+    [
+     "Keen Senses",
+     "You have proficiency in the Perception skill."
+    ],
+    [
+     "Fey Ancestry",
+     "You have advantage on saving throws against being charmed, and magic can't put you to sleep."
+    ],
+    [
+     "Trance",
+     "Elves don't need to sleep. Instead, they meditate deeply, remaining semiconscious, for 4 hours a day. (The Common word for such meditation is “trance.”) While meditating, you can dream after a fashion; such dreams are actually mental exercises that have become reflexive through years of practice. After resting in this way, you gain the same benefit that a human does from 8 hours of sleep."
+    ],
+    [
+     "Superior Darkvision",
+     "You see in darkness out to 120 ft."
+    ],
+    [
+     "Sunlight Sensitivity",
+     "In direct sunlight, or when your target is in it, you have disadvantage on attack rolls and on Perception checks that rely on sight."
+    ],
+    [
+     "Drow Magic",
+     "You know dancing lights. From 3rd level you can cast faerie fire once per long rest, and from 5th level darkness once per long rest. Charisma is your ability for them."
+    ]
+   ],
+   "z": "Medium",
+   "lang": "Common, Elvish",
+   "sk": [
+    "perception"
+   ]
+  },
+  {
+   "n": "Lightfoot Halfling",
+   "b": "SRD 5.1",
+   "z": "Small",
+   "sp": 25,
+   "asi": {
+    "dex": 2,
+    "cha": 1
+   },
+   "lang": "Common, Halfling",
+   "t": [
+    [
+     "Lucky",
+     "When you roll a 1 on the d20 for an attack roll, ability check, or saving throw, you can reroll the die and must use the new roll."
+    ],
+    [
+     "Brave",
+     "You have advantage on saving throws against being frightened."
+    ],
+    [
+     "Halfling Nimbleness",
+     "You can move through the space of any creature that is of a size larger than yours."
+    ],
+    [
+     "Naturally Stealthy",
+     "You can attempt to hide even when you are obscured only by a creature that is at least one size larger than you."
+    ]
+   ]
+  },
+  {
+   "n": "Stout Halfling",
+   "b": "PHB (summary)",
+   "z": "Small",
+   "sp": 25,
+   "asi": {
+    "dex": 2,
+    "con": 1
+   },
+   "lang": "Common, Halfling",
+   "res": "Poison",
+   "t": [
+    [
+     "Lucky",
+     "When you roll a 1 on the d20 for an attack roll, ability check, or saving throw, you can reroll the die and must use the new roll."
+    ],
+    [
+     "Brave",
+     "You have advantage on saving throws against being frightened."
+    ],
+    [
+     "Halfling Nimbleness",
+     "You can move through the space of any creature that is of a size larger than yours."
+    ],
+    [
+     "Stout Resilience",
+     "You have advantage on saves against poison and resistance to poison damage."
+    ]
+   ]
+  },
+  {
+   "n": "Human",
+   "b": "SRD 5.1",
+   "z": "Medium",
+   "sp": 30,
+   "asi": {
+    "str": 1,
+    "dex": 1,
+    "con": 1,
+    "int": 1,
+    "wis": 1,
+    "cha": 1
+   },
+   "lang": "Common",
+   "ln": 1,
+   "t": []
+  },
+  {
+   "n": "Variant Human",
+   "b": "PHB (summary)",
+   "z": "Medium",
+   "sp": 30,
+   "pick": [
+    2,
+    1
+   ],
+   "lang": "Common",
+   "ln": 1,
+   "skn": 1,
+   "feat": "any",
+   "t": []
+  },
+  {
+   "n": "Half-Elf",
+   "b": "SRD 5.1",
+   "z": "Medium",
+   "sp": 30,
+   "asi": {
+    "cha": 2
+   },
+   "pick": [
+    2,
+    1
+   ],
+   "lang": "Common, Elvish",
+   "ln": 1,
+   "skn": 2,
+   "t": [
+    [
+     "Darkvision",
+     "Thanks to your elf blood, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray."
+    ],
+    [
+     "Fey Ancestry",
+     "You have advantage on saving throws against being charmed, and magic can't put you to sleep."
+    ]
+   ]
+  },
+  {
+   "n": "Half-Orc",
+   "b": "SRD 5.1",
+   "z": "Medium",
+   "sp": 30,
+   "asi": {
+    "str": 2,
+    "con": 1
+   },
+   "lang": "Common, Orc",
+   "sk": [
+    "intimidation"
+   ],
+   "t": [
+    [
+     "Darkvision",
+     "Thanks to your orc blood, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray."
+    ],
+    [
+     "Menacing",
+     "You gain proficiency in the Intimidation skill."
+    ],
+    [
+     "Relentless Endurance",
+     "When you are reduced to 0 hit points but not killed outright, you can drop to 1 hit point instead. You can't use this feature again until you finish a long rest."
+    ],
+    [
+     "Savage Attacks",
+     "When you score a critical hit with a melee weapon attack, you can roll one of the weapon's damage dice one additional time and add it to the extra damage of the critical hit."
+    ]
+   ]
+  },
+  {
+   "n": "Forest Gnome",
+   "b": "PHB (summary)",
+   "z": "Small",
+   "sp": 25,
+   "asi": {
+    "int": 2,
+    "dex": 1
+   },
+   "lang": "Common, Gnomish",
+   "t": [
+    [
+     "Darkvision",
+     "Accustomed to life underground, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray."
+    ],
+    [
+     "Gnome Cunning",
+     "You have advantage on all Intelligence, Wisdom, and Charisma saving throws against magic."
+    ],
+    [
+     "Natural Illusionist",
+     "You know minor illusion. Intelligence is your ability for it."
+    ],
+    [
+     "Speak with Small Beasts",
+     "You can share simple ideas with Small or smaller beasts."
+    ]
+   ]
+  },
+  {
+   "n": "Rock Gnome",
+   "b": "SRD 5.1",
+   "z": "Small",
+   "sp": 25,
+   "asi": {
+    "int": 2,
+    "con": 1
+   },
+   "lang": "Common, Gnomish",
+   "tl": "Tinker's tools",
+   "t": [
+    [
+     "Darkvision",
+     "Accustomed to life underground, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray."
+    ],
+    [
+     "Gnome Cunning",
+     "You have advantage on all Intelligence, Wisdom, and Charisma saving throws against magic."
+    ],
+    [
+     "Artificer's Lore",
+     "Whenever you make an Intelligence (History) check related to magic items, alchemical objects, or technological devices, you can add twice your proficiency bonus, instead of any proficiency bonus you normally apply."
+    ],
+    [
+     "Tinker",
+     "You have proficiency with artisan's tools (tinker's tools). Using those tools, you can spend 1 hour and 10 gp worth of materials to construct a Tiny clockwork device (AC 5, 1 hp). The device ceases to function after 24 hours (unless you spend 1 hour repairing it to keep the device functioning), or when you use your action to dismantle it; at that time, you can reclaim the materials used to create it. You can have up to three such devices active at a time.\n\nWhen you create a device, choose one of the following options:\n* Clockwork Toy. This toy is a clockwork animal, monster, or person, such as a frog, mouse, bird, dragon, or soldier. When placed on the ground, the toy moves 5 feet across the ground on each of your turns in a random direction. It makes noises as appropriate to the creature it represents.\n* Fire Starter. The device produces a miniature flame, which you can use to light a candle, torch, or campfire. Using the device requires your action.\n* Music Box. When opened, this music box plays a single song at a moderate volume. The box stops playing when it reaches the song's end or when it is closed."
+    ]
+   ]
+  },
+  {
+   "n": "Tiefling",
+   "b": "SRD 5.1",
+   "z": "Medium",
+   "sp": 30,
+   "asi": {
+    "int": 1,
+    "cha": 2
+   },
+   "lang": "Common, Infernal",
+   "res": "Fire",
+   "t": [
+    [
+     "Darkvision",
+     "Thanks to your infernal heritage, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray."
+    ],
+    [
+     "Hellish Resistance",
+     "You have resistance to fire damage."
+    ],
+    [
+     "Infernal Legacy",
+     "You know the thaumaturgy cantrip. When you reach 3rd level, you can cast the hellish rebuke spell as a 2nd-level spell once with this trait and regain the ability to do so when you finish a long rest. When you reach 5th level, you can cast the darkness spell once with this trait and regain the ability to do so when you finish a long rest. Charisma is your spellcasting ability for these spells."
+    ]
+   ]
+  },
+  {
+   "n": "Aasimar",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "z": [
+    "Medium",
+    "Small"
+   ],
+   "sp": 30,
+   "res": "Necrotic, radiant",
+   "t": [
+    [
+     "Celestial Resistance",
+     "You resist necrotic and radiant damage."
+    ],
+    [
+     "Darkvision",
+     "60 ft."
+    ],
+    [
+     "Healing Hands",
+     "As a Magic action, touch a creature and roll d4s equal to your proficiency bonus. It regains that many hit points. Once per long rest."
+    ],
+    [
+     "Light Bearer",
+     "You know the Light cantrip. Charisma is your ability for it."
+    ],
+    [
+     "Celestial Revelation",
+     "From level 3, once per long rest, you can transform for 1 minute as a bonus action (glowing wings with a fly speed, searing light, or a frightening shroud). Once on each of your turns while transformed, you deal extra damage equal to your proficiency bonus to one target."
+    ]
+   ]
+  },
+  {
+   "n": "Dragonborn",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "z": "Medium",
+   "sp": 30,
+   "t": [
+    [
+     "Draconic Ancestry",
+     "Your lineage stems from a dragon progenitor. Choose the kind of dragon from the Draconic Ancestors table. Your choice affects your Breath Weapon and Damage Resistance traits as well as your appearance.\n\nTable: Draconic Ancestors\n\nDragon · Damage Type\nBlack · Acid\nBlue · Lightning\nBrass · Fire\nBronze · Lightning\nCopper · Acid\nGold · Fire\nGreen · Poison\nRed · Fire\nSilver · Cold\nWhite · Cold"
+    ],
+    [
+     "Breath Weapon",
+     "When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in either a 15-foot Cone or a 30-foot Line that is 5 feet wide (choose the shape each time). Each creature in that area must make a Dexterity saving throw (DC 8 plus your Constitution modifier and Proficiency Bonus). On a failed save, a creature takes 1d10 damage of the type determined by your Draconic Ancestry trait. On a successful save, a creature takes half as much damage. This damage increases by 1d10 when you reach character levels 5 (2d10), 11 (3d10), and 17 (4d10).\n\nYou can use this Breath Weapon a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+    ],
+    [
+     "Damage Resistance",
+     "You have Resistance to the damage type determined by your Draconic Ancestry trait."
+    ],
+    [
+     "Darkvision",
+     "You have Darkvision with a range of 60 feet"
+    ],
+    [
+     "Draconic Flight",
+     "When you reach character level 5, you can channel draconic magic to give yourself temporary flight. As a Bonus Action, you sprout spectral wings on your back that last for 10 minutes or until you retract the wings (no action required) or have the Incapacitated condition. During that time, you have a Fly Speed equal to your Speed. Your wings appear to be made of the same energy as your Breath Weapon. Once you use this trait, you can't use it again until you finish a Long Rest."
+    ]
+   ],
+   "ch": {
+    "t": "Draconic Ancestry",
+    "o": [
+     {
+      "n": "Black",
+      "x": "Breath weapon and resistance: acid.",
+      "res": "acid"
+     },
+     {
+      "n": "Blue",
+      "x": "Breath weapon and resistance: lightning.",
+      "res": "lightning"
+     },
+     {
+      "n": "Brass",
+      "x": "Breath weapon and resistance: fire.",
+      "res": "fire"
+     },
+     {
+      "n": "Bronze",
+      "x": "Breath weapon and resistance: lightning.",
+      "res": "lightning"
+     },
+     {
+      "n": "Copper",
+      "x": "Breath weapon and resistance: acid.",
+      "res": "acid"
+     },
+     {
+      "n": "Gold",
+      "x": "Breath weapon and resistance: fire.",
+      "res": "fire"
+     },
+     {
+      "n": "Green",
+      "x": "Breath weapon and resistance: poison.",
+      "res": "poison"
+     },
+     {
+      "n": "Red",
+      "x": "Breath weapon and resistance: fire.",
+      "res": "fire"
+     },
+     {
+      "n": "Silver",
+      "x": "Breath weapon and resistance: cold.",
+      "res": "cold"
+     },
+     {
+      "n": "White",
+      "x": "Breath weapon and resistance: cold.",
+      "res": "cold"
+     }
+    ]
+   }
+  },
+  {
+   "n": "Dwarf",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "z": "Medium",
+   "sp": 30,
+   "hp": 1,
+   "res": "Poison",
+   "t": [
+    [
+     "Darkvision",
+     "You have Darkvision with a range of 120 feet."
+    ],
+    [
+     "Dwarven Resilience",
+     "You have Resistance to Poison damage. You also have Advantage on saving throws you make to avoid or end the Poisoned condition."
+    ],
+    [
+     "Dwarven Toughness",
+     "Your Hit Point maximum increases by 1, and it increases by 1 again whenever you gain a level."
+    ],
+    [
+     "Stonecunning",
+     "As a Bonus Action, you gain Tremorsense with a range of 60 feet for 10 minutes. You must be on a stone surface or touching a stone surface to use this Tremorsense. The stone can be natural or worked.\n\nYou can use this Bonus Action a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+    ]
+   ]
+  },
+  {
+   "n": "Elf",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "z": "Medium",
+   "sp": 30,
+   "skn": 1,
+   "skf": [
+    "insight",
+    "perception",
+    "survival"
+   ],
+   "t": [
+    [
+     "Darkvision",
+     "You have Darkvision with a range of 60 feet."
+    ],
+    [
+     "Elven Lineage",
+     "You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage.\n\nWhen you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level.\n\nTable: Elven Lineages\n\nLineage · Level 1 · Level 3 · Level 5\nDrow · The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip. · Faerie Fire · Darkness\nHigh Elf · You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list. · Detect Magic · Misty Step\nWood Elf · Your Speed increases to 35 feet. You also know the Druidcraft cantrip. · Longstrider · Pass without Trace\n\nIntelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage)."
+    ],
+    [
+     "Fey Ancestry",
+     "You have Advantage on saving throws you make to avoid or end the Charmed condition."
+    ],
+    [
+     "Keen Senses",
+     "You have proficiency in the Insight, Perception, or Survival skill."
+    ],
+    [
+     "Trance",
+     "You don't need to sleep, and magic can't put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness."
+    ]
+   ],
+   "ch": {
+    "t": "Elven Lineage",
+    "o": [
+     {
+      "n": "Drow",
+      "x": "Darkvision 120 ft and the Dancing Lights cantrip. Faerie Fire at level 3, Darkness at level 5."
+     },
+     {
+      "n": "High Elf",
+      "x": "The Prestidigitation cantrip, which you can swap for another Wizard cantrip after a long rest. Detect Magic at level 3, Misty Step at level 5."
+     },
+     {
+      "n": "Wood Elf",
+      "x": "Speed 35 ft and the Druidcraft cantrip. Longstrider at level 3, Pass without Trace at level 5.",
+      "sp": 35
+     }
+    ]
+   }
+  },
+  {
+   "n": "Gnome",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "z": "Small",
+   "sp": 30,
+   "t": [
+    [
+     "Darkvision",
+     "You have Darkvision with a range of 60 feet."
+    ],
+    [
+     "Gnomish Cunning",
+     "You have Advantage on Intelligence, Wisdom, and Charisma saving throws."
+    ],
+    [
+     "Gnomish Lineage",
+     "You are part of a lineage that grants you supernatural abilities. Choose one of the following options; whichever one you choose, Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage):\n\nForest Gnome. You know the Minor Illusion cantrip. You also always have the Speak with Animals spell prepared. You can cast it without a spell slot a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest. You can also use any spell slots you have to cast the spell.\n\nRock Gnome. You know the Mending and Prestidigitation cantrips. In addition, you can spend 10 minutes casting Prestidigitation to create a Tiny clockwork device (AC 5, 1 HP), such as a toy, fire starter, or music box. When you create the device, you determine its function by choosing one effect from Prestidigitation; the device produces that effect whenever you or another creature takes a Bonus Action to activate it with a touch. If the chosen effect has options within it, you choose one of those options for the device when you create it. For example, if you choose the spell's ignite-extinguish effect, you determine whether the device ignites or extinguishes fire; the device doesn't do both. You can have three such devices in existence at a time, and each falls apart 8 hours after its creation or when you dismantle it with a touch as a Utilize action."
+    ]
+   ],
+   "ch": {
+    "t": "Gnomish Lineage",
+    "o": [
+     {
+      "n": "Forest Gnome",
+      "x": "The Minor Illusion cantrip, and Speak with Animals without a slot a number of times equal to your proficiency bonus per long rest."
+     },
+     {
+      "n": "Rock Gnome",
+      "x": "The Mending and Prestidigitation cantrips, and tiny clockwork devices."
+     }
+    ]
+   }
+  },
+  {
+   "n": "Goliath",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "z": "Medium",
+   "sp": 35,
+   "t": [
+    [
+     "Giant Ancestry",
+     "You are descended from Giants. Choose one of the following benefits—a supernatural boon from your ancestry; you can use the chosen benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest:\n\n- Cloud's Jaunt (Cloud Giant). As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see.\n- Fire's Burn (Fire Giant). When you hit a target with an attack roll and deal damage to it, you can also deal 1d10 Fire damage to that target.\n- Frost's Chill (Frost Giant). When you hit a target with an attack roll and deal damage to it, you can also deal 1d6 Cold damage to that target and reduce its Speed by 10 feet until the start of your next turn.\n- Hill's Tumble (Hill Giant). When you hit a Large or smaller creature with an attack roll and deal damage to it, you can give that target the Prone condition.\n- Stone's Endurance (Stone Giant). When you take damage, you can take a Reaction to roll 1d12. Add your Constitution modifier to the number rolled and reduce the damage by that total.\n- Storm's Thunder (Storm Giant). When you take damage from a creature within 60 feet of you, you can take a Reaction to deal 1d8 Thunder damage to that creature."
+    ],
+    [
+     "Large Form",
+     "Starting at character level 5, you can change your size to Large as a Bonus Action if you're in a big enough space. This transformation lasts for 10 minutes or until you end it (no action required). For that duration, you have Advantage on Strength checks, and your Speed increases by 10 feet. Once you use this trait, you can't use it again until you finish a Long Rest."
+    ],
+    [
+     "Powerful Build",
+     "You have Advantage on any ability check you make to end the Grappled condition. You also count as one size larger when determining your carrying capacity."
+    ]
+   ],
+   "ch": {
+    "t": "Giant Ancestry",
+    "o": [
+     {
+      "n": "Cloud's Jaunt",
+      "x": "Bonus action: teleport up to 30 ft."
+     },
+     {
+      "n": "Fire's Burn",
+      "x": "Deal 1d10 extra fire damage on a hit."
+     },
+     {
+      "n": "Frost's Chill",
+      "x": "Deal 1d6 extra cold damage on a hit and slow the target by 10 ft."
+     },
+     {
+      "n": "Hill's Tumble",
+      "x": "Knock a Large or smaller creature prone on a hit."
+     },
+     {
+      "n": "Stone's Endurance",
+      "x": "Reaction: reduce damage by 1d12 + your Constitution modifier."
+     },
+     {
+      "n": "Storm's Thunder",
+      "x": "Reaction: deal 1d8 thunder damage to a creature within 60 ft that damaged you."
+     }
+    ]
+   }
+  },
+  {
+   "n": "Halfling",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "z": "Small",
+   "sp": 30,
+   "t": [
+    [
+     "Brave",
+     "You have Advantage on saving throws you make to avoid or end the Frightened condition."
+    ],
+    [
+     "Halfling Nimbleness",
+     "You can move through the space of any creature that is a size larger than you, but you can't stop in the same space."
+    ],
+    [
+     "Luck",
+     "When you roll a 1 on the d20 of a D20 Test, you can reroll the die, and you must use the new roll."
+    ],
+    [
+     "Naturally Stealthy",
+     "You can take the Hide action even when you are obscured only by a creature that is at least one size larger than you."
+    ]
+   ]
+  },
+  {
+   "n": "Human",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "z": [
+    "Medium",
+    "Small"
+   ],
+   "sp": 30,
+   "skn": 1,
+   "feat": "Origin",
+   "t": [
+    [
+     "Resourceful",
+     "You gain Heroic Inspiration whenever you finish a Long Rest."
+    ],
+    [
+     "Versatile",
+     "You gain an Origin feat of your choice (see \"Feats\"). Skilled is recommended."
+    ]
+   ]
+  },
+  {
+   "n": "Orc",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "z": "Medium",
+   "sp": 30,
+   "t": [
+    [
+     "Adrenaline Rush",
+     "You can take the Dash action as a Bonus Action. When you do so, you gain a number of Temporary Hit Points equal to your Proficiency Bonus.\n\nYou can use this trait a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Short or Long Rest."
+    ],
+    [
+     "Darkvision",
+     "You have Darkvision with a range of 120 feet."
+    ],
+    [
+     "Relentless Endurance",
+     "When you are reduced to 0 Hit Points but not killed outright, you can drop to 1 Hit Point instead. Once you use this trait, you can't do so again until you finish a Long Rest."
+    ]
+   ]
+  },
+  {
+   "n": "Tiefling",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "z": [
+    "Medium",
+    "Small"
+   ],
+   "sp": 30,
+   "t": [
+    [
+     "Darkvision",
+     "You have Darkvision with a range of 60 feet."
+    ],
+    [
+     "Fiendish Legacy",
+     "You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy.\n\nWhen you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level.\n\nIntelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the legacy).\n\nTable: Fiendish Legacies\n\nLegacy · Level 1 · Level 3 · Level 5\nAbyssal · You have Resistance to Poison damage. You also know the Poison Spray cantrip. · Ray of Sickness · Hold Person\nChthonic · You have Resistance to Necrotic damage. You also know the Chill Touch cantrip. · False Life · Ray of Enfeeblement\nInfernal · You have Resistance to Fire damage. You also know the Fire Bolt cantrip. · Hellish Rebuke · Darkness"
+    ],
+    [
+     "Otherworldly Presence",
+     "You know the Thaumaturgy cantrip. When you cast it with this trait, the spell uses the same spellcasting ability you use for your Fiendish Legacy trait."
+    ]
+   ],
+   "ch": {
+    "t": "Fiendish Legacy",
+    "o": [
+     {
+      "n": "Abyssal",
+      "x": "Poison resistance and the Poison Spray cantrip. Ray of Sickness at level 3, Hold Person at level 5.",
+      "res": "poison"
+     },
+     {
+      "n": "Chthonic",
+      "x": "Necrotic resistance and the Chill Touch cantrip. False Life at level 3, Ray of Enfeeblement at level 5.",
+      "res": "necrotic"
+     },
+     {
+      "n": "Infernal",
+      "x": "Fire resistance and the Fire Bolt cantrip. Hellish Rebuke at level 3, Darkness at level 5.",
+      "res": "fire"
+     }
+    ]
+   }
+  }
+ ],
+ "backgrounds": [
+  {
+   "n": "Acolyte",
+   "b": "SRD 5.1",
+   "sk": [
+    "insight",
+    "religion"
+   ],
+   "gear": [
+    [
+     "Holy symbol + Prayer book + 5 Incense stick + Vestments + Clothes, Common + Pouch + 15 GP"
+    ]
+   ],
+   "ft": [
+    "Shelter of the Faithful",
+    "As an acolyte, you command the respect of those who share your faith, and you can perform the religious ceremonies of your deity. You and your adventuring companions can expect to receive free healing and care at a temple, shrine, or other established presence of your faith, though you must provide any material components needed for spells. Those who share your religion will support you (but only you) at a modest lifestyle.\n\nYou might also have ties to a specific temple dedicated to your chosen deity or pantheon, and you have a residence there. This could be the temple where you used to serve, if you remain on good terms with it, or a temple where you have found a new home. While near your temple, you can call upon the priests for assistance, provided the assistance you ask for is not hazardous and you remain in good standing with your temple."
+   ],
+   "ln": 2
+  },
+  {
+   "n": "Charlatan",
+   "b": "PHB (summary)",
+   "sk": [
+    "deception",
+    "sleight"
+   ],
+   "gear": [
+    [
+     "Clothes, Fine + Disguise Kit + Con tools of your choice + Pouch + 15 GP"
+    ]
+   ],
+   "ft": [
+    "False Identity",
+    "You have a second identity with papers, contacts and disguises, and you can forge documents if you have seen an example."
+   ],
+   "tl": "Disguise kit, forgery kit"
+  },
+  {
+   "n": "Criminal",
+   "b": "PHB (summary)",
+   "sk": [
+    "deception",
+    "stealth"
+   ],
+   "gear": [
+    [
+     "Crowbar + Clothes, Common + Pouch + 15 GP"
+    ]
+   ],
+   "ft": [
+    "Criminal Contact",
+    "You have a reliable contact in a criminal network and know how to get messages to and from them, even far away."
+   ],
+   "tl": "One gaming set, thieves' tools"
+  },
+  {
+   "n": "Entertainer",
+   "b": "PHB (summary)",
+   "sk": [
+    "acrobatics",
+    "performance"
+   ],
+   "gear": [
+    [
+     "Musical instrument + Favor of an admirer + Clothes, Costume + Pouch + 15 GP"
+    ]
+   ],
+   "ft": [
+    "By Popular Demand",
+    "You can always find a place to perform, and you get free modest or comfortable lodging and food there as long as you perform each night."
+   ],
+   "tl": "Disguise kit, one musical instrument"
+  },
+  {
+   "n": "Folk Hero",
+   "b": "PHB (summary)",
+   "sk": [
+    "animal",
+    "survival"
+   ],
+   "gear": [
+    [
+     "Artisan's tools + Shovel + Pot, Iron + Clothes, Common + Pouch + 10 GP"
+    ]
+   ],
+   "ft": [
+    "Rustic Hospitality",
+    "Common people give you a place to rest and hide you from the law or others searching for you, but not at the risk of their lives."
+   ],
+   "tl": "One type of artisan's tools, land vehicles"
+  },
+  {
+   "n": "Guild Artisan",
+   "b": "PHB (summary)",
+   "sk": [
+    "insight",
+    "persuasion"
+   ],
+   "gear": [
+    [
+     "Artisan's tools + Letter of introduction + Clothes, Traveler's + Pouch + 15 GP"
+    ]
+   ],
+   "ft": [
+    "Guild Membership",
+    "Your guild gives you lodging, food and legal and political help, in return for dues of 5 gp a month."
+   ],
+   "tl": "One type of artisan's tools",
+   "ln": 1
+  },
+  {
+   "n": "Hermit",
+   "b": "PHB (summary)",
+   "sk": [
+    "medicine",
+    "religion"
+   ],
+   "gear": [
+    [
+     "Case, Map or Scroll + Blanket + Clothes, Common + Herbalism Kit + 5 GP"
+    ]
+   ],
+   "ft": [
+    "Discovery",
+    "In your seclusion you learned something rare and powerful. Work out with your DM what it is."
+   ],
+   "tl": "Herbalism kit",
+   "ln": 1
+  },
+  {
+   "n": "Noble",
+   "b": "PHB (summary)",
+   "sk": [
+    "history",
+    "persuasion"
+   ],
+   "gear": [
+    [
+     "Clothes, Fine + Signet Ring + Scroll of pedigree + Purse + 25 GP"
+    ]
+   ],
+   "ft": [
+    "Position of Privilege",
+    "People assume the best of you. You are welcome in high society, and common people try to accommodate you."
+   ],
+   "tl": "One gaming set",
+   "ln": 1
+  },
+  {
+   "n": "Outlander",
+   "b": "PHB (summary)",
+   "sk": [
+    "athletics",
+    "survival"
+   ],
+   "gear": [
+    [
+     "Staff + Hunting Trap + Animal trophy + Clothes, Traveler's + Pouch + 10 GP"
+    ]
+   ],
+   "ft": [
+    "Wanderer",
+    "You remember maps and terrain very well, and you can find food and water each day for yourself and up to five others where the land offers it."
+   ],
+   "tl": "One musical instrument",
+   "ln": 1
+  },
+  {
+   "n": "Sage",
+   "b": "PHB (summary)",
+   "sk": [
+    "arcana",
+    "history"
+   ],
+   "gear": [
+    [
+     "Ink (1 ounce bottle) + Quill + Small knife + Letter from a dead colleague + Clothes, Common + Pouch + 10 GP"
+    ]
+   ],
+   "ft": [
+    "Researcher",
+    "When you don't know a piece of lore, you often know where or from whom you can learn it."
+   ],
+   "ln": 2
+  },
+  {
+   "n": "Sailor",
+   "b": "PHB (summary)",
+   "sk": [
+    "athletics",
+    "perception"
+   ],
+   "gear": [
+    [
+     "Club + Rope, Silk (50 feet) + Lucky charm + Clothes, Common + Pouch + 10 GP"
+    ]
+   ],
+   "ft": [
+    "Ship's Passage",
+    "You can get free passage on a sailing ship for you and your companions, in return for helping the crew."
+   ],
+   "tl": "Navigator's tools, water vehicles"
+  },
+  {
+   "n": "Soldier",
+   "b": "PHB (summary)",
+   "sk": [
+    "athletics",
+    "intimidation"
+   ],
+   "gear": [
+    [
+     "Insignia of rank + Trophy from a fallen enemy + Gaming set + Clothes, Common + Pouch + 10 GP"
+    ]
+   ],
+   "ft": [
+    "Military Rank",
+    "Soldiers of your former army still respect your rank. You can use your influence with them and get into friendly camps and forts."
+   ],
+   "tl": "One gaming set, land vehicles"
+  },
+  {
+   "n": "Urchin",
+   "b": "PHB (summary)",
+   "sk": [
+    "sleight",
+    "stealth"
+   ],
+   "gear": [
+    [
+     "Small knife + Map of your home city + Pet mouse + Token of your parents + Clothes, Common + Pouch + 10 GP"
+    ]
+   ],
+   "ft": [
+    "City Secrets",
+    "Out of combat, you and companions you lead travel between two places in a city twice as fast as normal."
+   ],
+   "tl": "Disguise kit, thieves' tools"
+  },
+  {
+   "n": "Acolyte",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "ab": [
+    "int",
+    "wis",
+    "cha"
+   ],
+   "feat": "Magic Initiate (Cleric)",
+   "sk": [
+    "insight",
+    "religion"
+   ],
+   "tl": "Calligrapher's supplies",
+   "gear": [
+    [
+     "Calligrapher's Supplies (10 GP) + Book + Holy symbol + 10 Parchment + Robe + 8 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Artisan",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "ab": [
+    "str",
+    "dex",
+    "int"
+   ],
+   "feat": "Crafter",
+   "sk": [
+    "investigation",
+    "persuasion"
+   ],
+   "tl": "One kind of artisan's tools",
+   "gear": [
+    [
+     "Artisan's tools + 2 Pouch + Clothes, Traveler's + 32 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Charlatan",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "ab": [
+    "dex",
+    "con",
+    "cha"
+   ],
+   "feat": "Skilled",
+   "sk": [
+    "deception",
+    "sleight"
+   ],
+   "tl": "Forgery kit",
+   "gear": [
+    [
+     "Forgery Kit + Costume + Clothes, Fine + 15 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Criminal",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "ab": [
+    "dex",
+    "con",
+    "int"
+   ],
+   "feat": "Alert",
+   "sk": [
+    "sleight",
+    "stealth"
+   ],
+   "tl": "Thieves' tools",
+   "gear": [
+    [
+     "2 Dagger + Thieves' Tools + Crowbar + 2 Pouch + Clothes, Traveler's + 16 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Entertainer",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "ab": [
+    "str",
+    "dex",
+    "cha"
+   ],
+   "feat": "Musician",
+   "sk": [
+    "acrobatics",
+    "performance"
+   ],
+   "tl": "One kind of musical instrument",
+   "gear": [
+    [
+     "Musical instrument + 2 Costume + Mirror + Perfume + Clothes, Traveler's + 11 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Farmer",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "ab": [
+    "str",
+    "con",
+    "wis"
+   ],
+   "feat": "Tough",
+   "sk": [
+    "animal",
+    "nature"
+   ],
+   "tl": "Carpenter's tools",
+   "gear": [
+    [
+     "Sickle + Carpenter's Tools (8 GP) + Healer's Kit + Pot, Iron + Shovel + Clothes, Traveler's + 30 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Guard",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "ab": [
+    "str",
+    "int",
+    "wis"
+   ],
+   "feat": "Alert",
+   "sk": [
+    "athletics",
+    "perception"
+   ],
+   "tl": "One kind of gaming set",
+   "gear": [
+    [
+     "Spear + Light Crossbow + 20 Bolts + Gaming set + Lantern, Hooded + Manacles + Quiver + Clothes, Traveler's + 12 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Guide",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "ab": [
+    "dex",
+    "con",
+    "wis"
+   ],
+   "feat": "Magic Initiate (Druid)",
+   "sk": [
+    "stealth",
+    "survival"
+   ],
+   "tl": "Cartographer's tools",
+   "gear": [
+    [
+     "Shortbow + 20 Arrows + Cartographer's Tools (15 GP) + Bedroll + Quiver + Tent + Clothes, Traveler's + 3 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Hermit",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "ab": [
+    "con",
+    "wis",
+    "cha"
+   ],
+   "feat": "Healer",
+   "sk": [
+    "medicine",
+    "religion"
+   ],
+   "tl": "Herbalism kit",
+   "gear": [
+    [
+     "Quarterstaff + Herbalism Kit + Bedroll + Book + Lamp + 3 Oil + Clothes, Traveler's + 16 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Merchant",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "ab": [
+    "con",
+    "int",
+    "cha"
+   ],
+   "feat": "Lucky",
+   "sk": [
+    "animal",
+    "persuasion"
+   ],
+   "tl": "Navigator's tools",
+   "gear": [
+    [
+     "Navigator's Tools + 2 Pouch + Clothes, Traveler's + 22 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Noble",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "ab": [
+    "str",
+    "int",
+    "cha"
+   ],
+   "feat": "Skilled",
+   "sk": [
+    "history",
+    "persuasion"
+   ],
+   "tl": "One kind of gaming set",
+   "gear": [
+    [
+     "Gaming set + Clothes, Fine + Perfume + 29 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Sage",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "ab": [
+    "con",
+    "int",
+    "wis"
+   ],
+   "feat": "Magic Initiate (Wizard)",
+   "sk": [
+    "arcana",
+    "history"
+   ],
+   "tl": "Calligrapher's supplies",
+   "gear": [
+    [
+     "Quarterstaff + Calligrapher's Supplies (10 GP) + Book + 8 Parchment + Robe + 8 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Sailor",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "ab": [
+    "str",
+    "dex",
+    "wis"
+   ],
+   "feat": "Tavern Brawler",
+   "sk": [
+    "acrobatics",
+    "perception"
+   ],
+   "tl": "Navigator's tools",
+   "gear": [
+    [
+     "Dagger + Navigator's Tools + Rope + Clothes, Traveler's + 20 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Scribe",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "ab": [
+    "dex",
+    "int",
+    "wis"
+   ],
+   "feat": "Skilled",
+   "sk": [
+    "investigation",
+    "perception"
+   ],
+   "tl": "Calligrapher's supplies",
+   "gear": [
+    [
+     "Calligrapher's Supplies (10 GP) + Clothes, Fine + Lamp + 3 Oil + 12 Parchment + 23 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Soldier",
+   "b": "SRD 5.2",
+   "e": "2024",
+   "ab": [
+    "str",
+    "dex",
+    "con"
+   ],
+   "feat": "Savage Attacker",
+   "sk": [
+    "athletics",
+    "intimidation"
+   ],
+   "tl": "One kind of gaming set",
+   "gear": [
+    [
+     "Spear + Shortbow + 20 Arrows + Gaming set + Healer's Kit + Quiver + Clothes, Traveler's + 14 GP",
+     "50 GP"
+    ]
+   ]
+  },
+  {
+   "n": "Wayfarer",
+   "b": "2024 PHB (summary)",
+   "e": "2024",
+   "ab": [
+    "dex",
+    "wis",
+    "cha"
+   ],
+   "feat": "Lucky",
+   "sk": [
+    "insight",
+    "stealth"
+   ],
+   "tl": "Thieves' tools",
+   "gear": [
+    [
+     "2 Dagger + Thieves' Tools + Gaming set + Bedroll + 2 Pouch + Clothes, Traveler's + 16 GP",
+     "50 GP"
+    ]
+   ]
+  }
+ ]
+}

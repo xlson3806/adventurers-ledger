@@ -95,6 +95,17 @@ Formulas go in `{}` and add up whole numbers and these names: `L` slot level, `C
 
 A feat without `e` whose source is listed in `FEAT_2024` in `index.html` also counts as 2024.
 
+## guide.json
+
+What the new character guide needs. It has four parts:
+
+- `classes`: by class name. `sv` saves, `sk` skill ids to pick from (empty means any) and `sn` how many, `ar` / `wp` / `tl` armor, weapon and tool proficiencies, `pri` the main abilities, and `gear` for each edition. `ar24`, `wp24` and `sk24` replace the value in the 2024 rules.
+- `species`: `n` name, `b` source, `e` `"2024"` for the 2024 rules, `z` size (a list means a choice), `sp` speed, `asi` ability increases, `pick` `[how many scores, by how much]`, `sk` skills, `skn` skills to pick (from `skf` if given), `lang` and `ln` languages, `feat`, `hp` extra hit points at level 1, `res` resistances, `t` traits as `[name, text]`, and `ch` a choice such as a lineage.
+- `backgrounds`: `n`, `b`, `e`, `sk`, `tl`, `ln`, `gear`, plus `ft` (2014 feature) or `ab` and `feat` (2024).
+- `packs`: what is inside each gear pack.
+
+`gear` is a list of choices, and each choice is a list of options such as `"2 Handaxe + ?martial + 15 GP"`. A `?` asks for a weapon of that kind. Names must match `items.json` or `items-2024.json`; a name that doesn't match is added as a plain item.
+
 ## classes-homebrew.json
 
 An object with two lists. The page works without this file.

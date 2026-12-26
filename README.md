@@ -26,6 +26,8 @@ Opening `index.html` by double-clicking won't fully work, because browsers block
 
 `creatures.json` has 722 creatures for the Combat page: 656 from the free rules, and 66 short unofficial summaries of summoned spirits and class companions.
 
+`guide.json` has the species, backgrounds and starting gear for the new character guide. The free rules credited below cover the class basics, most species and five backgrounds. The rest are short unofficial summaries.
+
 ## Classes
 
 `classes.json` has all 12 core classes from the 2014 and 2024 rules, with the Player's Handbook subclasses. The 2014 list also has the Artificer and the subclasses from Xanathar's Guide to Everything and Tasha's Cauldron of Everything. The 12 core classes and one subclass each come from the free rules credited below. The Artificer and the other subclasses are short unofficial summaries written for this project, not text from the books. The free rules text was reformatted for this page, and action types, uses and recharges were added.

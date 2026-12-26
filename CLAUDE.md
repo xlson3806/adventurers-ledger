@@ -11,6 +11,7 @@ A D&D 5e character sheet. If the user wants to install, run or publish it, follo
 - `classes.json` holds the built-in 2014 and 2024 classes from the SRD. It loads at startup; the ids start with `srd2014`, `srd2024` or `tce2014` and must not change, because characters link to them. The 12 core classes and the first subclass of each are SRD text; the Artificer and the other subclasses are short summaries in our own words. Never paste book text into it.
 - A class feature with `choice` makes the level-up panel ask. `count` is the total picked by that level, and options come from the class's `lists` or the choice's own `options`. The picks are saved on the ability as `picks`. Never overwrite text a player wrote on their sheet.
 - `creatures.json` holds the creature list for the Combat page: SRD creatures, plus our own summaries of summoned spirits and class companions, whose numbers use `{…}` formulas (see DATA.md). A card on a sheet (`state.creatures`) is a copy, so changing the list never changes a character.
+- `guide.json` holds what the new character guide needs: class basics, species, backgrounds and gear packs. Gear names must match the item lists, and the same text rule applies.
 - Multiclassing: `classId`, `subclassName` and `cls` are the first class. Other classes are in `state.multi` as `{id, name, sub, level}`, and `state.level` is the total. Use `classList()` for all of them.
 - `pdf.min.js` and `pdf.worker.min.js` are unmodified PDF.js. Don't edit them.
 - Run it with `python -m http.server 8000`, never from `file://`.

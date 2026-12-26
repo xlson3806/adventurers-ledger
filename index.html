@@ -421,6 +421,19 @@ button.cb-suggest:active { transform: scale(.96); }
 /* level up */
 .lu-panel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--gold); border-radius: var(--r); background: var(--card); }
 .lu-sub { max-width: 340px; }
+body[data-guide] main > .page { display: none; }
+#guide { display: grid; gap: 14px; } #guide[hidden] { display: none; } #guide .box-head .x { margin-left: 0; }
+.gd-steps { flex-wrap: wrap; } .gd-steps .cb-tab[aria-current="step"] { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); } .gd-steps .cb-tab[data-done="true"]::after { content: " ✓"; color: var(--accent); } .gd-title:focus { outline: none; }
+.gd-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; } .gd-row .f { flex: 1 1 200px; max-width: 420px; }
+.gd-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.gd-card { display: grid; gap: 2px; align-content: start; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); cursor: pointer; }
+.gd-card[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.gd-info { border: 1px solid var(--line-soft); border-radius: var(--r); padding: 10px 14px; background: var(--card); white-space: pre-wrap; }
+.gd-ab { display: grid; gap: 6px; max-width: 460px; } .gd-abil { display: grid; grid-template-columns: 1fr 80px 34px 74px; gap: 10px; align-items: center; } .gd-abil select, .gd-abil input { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); padding: 5px 8px; width: 100%; } .gd-tot { font-weight: 700; text-align: right; }
+.gd-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 10px; }
+.gd-gear { border: 1px solid var(--line-soft); border-radius: var(--r); padding: 8px 12px; margin: 0; display: grid; gap: 6px; min-width: 0; } .gd-gear .f { max-width: 320px; }
+.gd-nav { align-items: center; }
+@media (max-width: 480px) { .gd-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gd-abil { grid-template-columns: 1fr 72px 26px 66px; } }
 .cr-name { flex: 1; min-width: 0; display: grid; } .cr-name b { font-size: 17px; overflow-wrap: anywhere; }
 .cr-ac { text-align: center; display: grid; } .cr-ac b { font-size: 20px; line-height: 1; }
 .cr-hp { display: grid; gap: 4px; } .cr-hp b { font-size: 20px; }
@@ -824,6 +837,7 @@ td { padding: 4px; }
   <textarea id="importText" placeholder="Paste exported character text here" aria-label="Exported character text"></textarea>
   <div class="spell-tools"><button class="btn primary" type="button" id="importPaste">Import pasted text</button></div>
 </div>
+<div class="box" id="guide" hidden></div>
 <!-- ===================== COMBAT ===================== -->
 <section class="page" id="page-combat" data-page="combat" hidden>
   <div class="cb-head">
@@ -4142,7 +4156,7 @@ function showTab() {
   if (t === "combat") renderCombat();
   document.querySelectorAll("[data-tab]").forEach(a => { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
 }
-window.addEventListener("hashchange", () => { showTab(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { hideGuide(); showTab(); window.scrollTo(0, 0); });
 
 /* ---------- saving: one record per character ---------- */
 /* Storage: this browser keeps every character under "dnd5e-ledger-v1:char:<id>" plus a list ("…:index").
@@ -4437,7 +4451,7 @@ function closeCharMenu() { $("#charMenu").hidden = true; $("#charMenuBtn").setAt
 $("#charMenuBtn").onclick = () => $("#charMenu").hidden ? openCharMenu() : closeCharMenu();
 document.addEventListener("click", e => { if (!$("#charMenu").hidden && !e.target.closest(".char-menu")) closeCharMenu(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#charMenu").hidden) { closeCharMenu(); $("#charMenuBtn").focus(); } });
-$("#cmNew").onclick = () => newCharacter();
+$("#cmNew").onclick = () => openGuide();
 $("#cmDup").onclick = () => { const id = duplicateChar(activeId); if (id) { switchTo(id); closeCharMenu(); toast("Made a copy: " + state.name); } };
 let delArmed = null;
 function disarmDelete() { clearTimeout(delArmed); delArmed = null; const b = $("#cmDel"); if (b) b.textContent = "Delete"; }
@@ -5546,6 +5560,236 @@ function offerCreature(sp, slot) {
   t.append(" ", b); clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 12000);
 }
 
+/* ---------- new character guide ---------- */
+let guideDb = null, guidePromise = null, gd = null;
+const GD_STEPS = ["Class", "Species", "Background", "Ability scores", "Skills", "Gear", "Finish"];
+const GD_ARRAY = [15, 14, 13, 12, 10, 8], GD_COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+function loadGuide() {
+  const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  if (!guidePromise) guidePromise = Promise.all([get("guide.json"), loadBuiltins(), loadItemDb().catch(() => []), loadFeats().catch(() => [])]).then(([g]) => (guideDb = g)).catch(e => { guidePromise = null; throw e; });
+  return guidePromise;
+}
+/*<pure:guide>*/
+const gdAdd = (o, k, n) => { if (k) o[k] = (o[k] || 0) + n; };
+// The increases from the species (2014) or background (2024), and how many choices are still open.
+function gdBonus(g, sp, bg) {
+  const out = {}, need = [];
+  if (g.ed === "2024") {
+    if (!bg) return { out, need };
+    if (g.spread === "111") (bg.ab || []).forEach(a => gdAdd(out, a, 1));
+    else { gdAdd(out, g.plus2, 2); gdAdd(out, g.plus1, 1); if (!g.plus2 || !g.plus1) need.push("where your +2 and +1 go"); }
+    return { out, need };
+  }
+  if (!sp) return { out, need };
+  if (g.anywhere) { gdAdd(out, g.plus2, 2); gdAdd(out, g.plus1, 1); if (!g.plus2 || !g.plus1) need.push("where your +2 and +1 go"); return { out, need }; }
+  Object.entries(sp.asi || {}).forEach(([a, n]) => gdAdd(out, a, n));
+  if (sp.pick) { const p = [...new Set(g.pickAb.filter(a => a && !(sp.asi || {})[a]))].slice(0, sp.pick[0]); p.forEach(a => gdAdd(out, a, sp.pick[1])); if (p.length < sp.pick[0]) need.push(`${sp.pick[0]} scores to raise by ${sp.pick[1]}`); }
+  return { out, need };
+}
+// "2 Handaxe + ?martial + 15 GP" -> parts
+function gdParts(text) {
+  return String(text).split(" + ").map(t => { const m = /^(\d+) (.+)$/.exec(t); return { q: m ? +m[1] : 1, n: m ? m[2] : t }; });
+}
+// Suggested scores: the class's main ability first, then Constitution, then Dexterity and Wisdom.
+function gdSuggest(values, pri) {
+  const order = [...new Set([...(pri || []), "con", "dex", "wis", "str", "cha", "int"])], sorted = [...values].sort((a, b) => b - a);
+  return Object.fromEntries(order.map((a, i) => [a, sorted[i]]));
+}
+function traitAbility(name, text) {
+  const t = String(text || ""), type = /\bas a bonus action\b|\bbonus action to\b/i.test(t) ? "Bonus action" : /\breaction\b/i.test(t) ? "Reaction" : /\b(?:use your action|as an action|magic action|attack action)\b/i.test(t) ? "Action" : "Passive";
+  const pb = /number of times equal to your proficiency bonus/i.test(t), once = /can't (?:use (?:it|this feature|this trait)|do so) again until|once per long rest/i.test(t) && type !== "Passive" || /drop to 1 hit point/i.test(t);
+  return { name, type, uses: pb ? "PB" : once ? "1" : "", reset: pb || once ? (/short or long rest/i.test(t) ? "Short rest" : "Long rest") : "", used: [], desc: t };
+}
+/*</pure:guide>*/
+const gdDef = () => gd.cls ? getClass(gd.cls) : null;
+const gdInfo = () => { const d = gdDef(); return (d && guideDb.classes[baseClassName(d.name)]) || null; };
+const gdSp = () => guideDb.species.find(s => s.n === gd.sp && spellEd(s) === gd.ed);
+const gdBg = () => guideDb.backgrounds.find(b => b.n === gd.bg && spellEd(b) === gd.ed);
+const gdSkillName = k => (SKILLS.find(s => s[0] === k) || [k, k])[1];
+// Fixed skills, and the ones still to pick: from the class list and from the species.
+function gdSkills() {
+  const i = gdInfo(), sp = gdSp(), bg = gdBg(), fixed = [...new Set([...((bg && bg.sk) || []), ...((sp && sp.sk) || [])])], twice = ((bg && bg.sk) || []).filter(k => ((sp && sp.sk) || []).includes(k)).length;
+  const list = i ? (gd.ed === "2024" && i.sk24) || i.sk : [], own = i ? i.sn : 0;
+  return { fixed, list: list.length ? list : SKILLS.map(s => s[0]), n: own, extra: ((sp && sp.skn) || 0) + twice, extraList: sp && sp.skf ? sp.skf : SKILLS.map(s => s[0]) };
+}
+function gdGearSlots() {
+  const i = gdInfo(), bg = gdBg(), out = [];
+  ((i && i.gear[gd.ed]) || []).forEach((alts, k) => out.push({ id: "c" + k, from: "class", alts }));
+  ((bg && bg.gear) || []).forEach((alts, k) => out.push({ id: "b" + k, from: "background", alts }));
+  return out;
+}
+const gdWeapons = kind => { const w = kind.slice(1).toLowerCase().split(" "); return GEAR.weapons.filter(x => w.every(k => x.g.toLowerCase().includes(k)) && x.d); };
+function gdMissing() {
+  const need = [], sp = gdSp(), bg = gdBg(), s = gdSkills(), add = (step, t) => need.push({ step, t });
+  if (!gdDef()) add(0, "a class"); if (!sp) add(1, "a species"); else if (sp.ch && !gd.spCh) add(1, sp.ch.t.toLowerCase());
+  if (sp && sp.feat && !gd.feat) add(1, "a feat"); if (!bg) add(2, "a background");
+  gdBonus(gd, sp, bg).need.forEach(t => add(3, t));
+  if (ABIL.some(a => !(num(gd.base[a]) > 0))) add(3, "your ability scores");
+  if (gd.method === "buy" && gdSpent() > 27) add(3, "fewer points (you're over 27)");
+  const c = gd.skills.filter(k => s.list.includes(k) && !s.fixed.includes(k)).length; if (c < s.n) add(4, `${s.n - c} more class skill${s.n - c > 1 ? "s" : ""}`);
+  const x = gd.skillsX.filter(k => s.extraList.includes(k) && !s.fixed.includes(k) && !gd.skills.includes(k)).length; if (x < s.extra) add(4, `${s.extra - x} more skill${s.extra - x > 1 ? "s" : ""} from your species or background`);
+  return need;
+}
+const gdSpent = () => ABIL.reduce((s, a) => s + (GD_COST[num(gd.base[a])] === undefined ? 99 : GD_COST[num(gd.base[a])]), 0);
+async function openGuide() {
+  closeCharMenu(); const box = $("#guide");
+  if (gd && guideDb) { box.hidden = false; document.body.toggleAttribute("data-guide", true); renderGuide(); window.scrollTo(0, 0); return; }
+  gd = { step: 0, ed: "2024", name: "", cls: "", sp: "", spCh: "", size: "", feat: "", bg: "", spread: "21", plus2: "", plus1: "", anywhere: false, pickAb: [], method: "array", base: gdSuggest(GD_ARRAY), rolled: null, touched: false, skills: [], skillsX: [], gear: {}, gearW: {} };
+  const e = charEdition(); if (e) gd.ed = e;
+  box.hidden = false; document.body.toggleAttribute("data-guide", true); box.textContent = "Loading the guide…"; window.scrollTo(0, 0);
+  try { await loadGuide(); renderGuide(); } catch (e) { closeGuide(); toast("The guide didn't load, so here's a blank sheet."); newCharacter(); }
+}
+// Going to another page hides the guide but keeps the choices, so "New character" carries on from there.
+function hideGuide() { if (gd && !$("#guide").hidden) { $("#guide").hidden = true; document.body.toggleAttribute("data-guide", false); toast("Your new character is kept. Press New character to carry on."); } }
+function closeGuide() { $("#guide").hidden = true; $("#guide").textContent = ""; document.body.toggleAttribute("data-guide", false); gd = null; }
+function renderGuide(keep) {
+  const box = $("#guide"), y = window.scrollY, foc = document.activeElement && document.activeElement.id; box.textContent = "";
+  const btn = (t, cls, on) => { const b = el("button", "btn" + (cls ? " " + cls : ""), t); b.type = "button"; b.onclick = on; return b; };
+  const go = n => { gd.step = n; renderGuide(); window.scrollTo(0, 0); const h = $("#gdTitle"); if (h) h.focus({ preventScroll: true }); };
+  const head = el("div", "box-head"); head.append(el("h3", null, "New character")); const bl = btn("Start with a blank sheet", "small", () => { closeGuide(); newCharacter(); }), x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close the guide"); x.onclick = closeGuide; head.append(bl, x); box.append(head);
+  const need = gdMissing(), tabs = el("div", "cb-tabs gd-steps"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Steps");
+  GD_STEPS.forEach((t, i) => { const b = el("button", "cb-tab", `${i + 1}. ${t}`); b.type = "button"; if (i === gd.step) b.setAttribute("aria-current", "step"); b.dataset.done = String(i < 6 && !need.some(n => n.step === i)); b.onclick = () => go(i); tabs.append(b); }); box.append(tabs);
+  const h = el("h3", "gd-title", ["Rules and class", "Species", "Background", "Ability scores", "Skills", "Starting gear", "Check and create"][gd.step]); h.id = "gdTitle"; h.tabIndex = -1; box.append(h);
+  const body = el("div", "page gd-body"); body.style.gap = "12px"; box.append(body);
+  const f = (label, node) => { const l = el("label", "f"); l.append(node, el("span", null, label)); return l; };
+  const select = (id, opts, val, on) => { const s = el("select"); s.id = id; opts.forEach(([v, t, d]) => { const o = el("option", null, t); o.value = v; if (d) o.disabled = true; s.append(o); }); s.value = val; s.onchange = () => { on(s.value); renderGuide(true); }; return s; };
+  // A list of choices: name, one line, and the details once picked.
+  const cards = (name, list, cur, on, more) => {
+    const g = el("div", "gd-cards"); g.setAttribute("role", "radiogroup");
+    list.forEach(o => { const b = el("button", "gd-card"); b.type = "button"; b.id = `gd-${name}-${norm(o.v).replace(/ /g, "-")}`; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(cur === o.v)); b.append(el("b", null, o.t), el("span", "hint", o.sub || "")); b.onclick = () => { on(o.v); renderGuide(true); }; g.append(b); });
+    body.append(g); if (more) body.append(more);
+  };
+  const info = pairs => { const d = el("div", "cr-block gd-info"); pairs.filter(p => p && p[1]).forEach(([k, v]) => { const p = el("div"); p.append(el("b", null, k + (/[.:]$/.test(k) ? " " : ": ")), v); d.append(p); }); return d; };
+  const sp = gdSp(), bg = gdBg(), def = gdDef(), ci = gdInfo();
+
+  if (gd.step === 0) {
+    const nm = el("input"); nm.id = "gdName"; nm.value = gd.name; nm.placeholder = "You can fill this in later"; nm.oninput = () => { gd.name = nm.value; };
+    const row = el("div", "gd-row"); row.append(f("Character name", nm), f("Rules", select("gdEd", [["2024", "2024 rules (newest)"], ["2014", "2014 rules"]], gd.ed, v => { Object.assign(gd, { ed: v, cls: "", sp: "", spCh: "", bg: "", feat: "", plus2: "", plus1: "", pickAb: [], skills: [], skillsX: [], gear: {}, gearW: {} }); }))); body.append(row);
+    if (gd.ed === "2014") body.append(el("p", "hint", "Ask your DM which rules your group uses. In doubt, everyone at the table should use the same ones."));
+    else body.append(el("p", "hint", "Ask your DM which rules your group uses, and pick the same."));
+    const BLURB = { Artificer: "Inventor who puts magic into objects", Barbarian: "Tough warrior who fights in a rage", Bard: "Performer with magic and many skills", Cleric: "Priest who heals, protects and smites", Druid: "Nature mage who turns into animals", Fighter: "Master of weapons and armor, easy to start with", Monk: "Fast martial artist", Paladin: "Armored holy warrior with some magic", Ranger: "Hunter and scout with some magic", Rogue: "Sneaky expert with one big hit", Sorcerer: "Born with magic, bends spells", Warlock: "Magic from a pact with a powerful being", Wizard: "Learned mage with the most spells" };
+    const all = [...Object.values(builtins).filter(c => c.edition === gd.ed), ...Object.values(builtins).filter(c => c.edition === "homebrew")].map(c => ({ v: c.id, t: baseClassName(c.name), sub: BLURB[baseClassName(c.name)] || "Not official, ask your DM" })).concat(listClasses().map(c => ({ v: c.id, t: c.name, sub: "From your library" })));
+    cards("class", all, gd.cls, v => { gd.cls = v; gd.skills = []; gd.gear = {}; gd.gearW = {}; if (!gd.touched) { const i = gdInfo(); gd.base = gdSuggest(gd.rolled || GD_ARRAY, i && i.pri); } if (!getClass(v)) ensureClass(v).then(() => gd && renderGuide(true)); },
+      def ? info([["Hit die", "d" + def.hitDie], ["Casts with", def.spellAbility && ABN[def.spellAbility]], ["Good at saves", ci && ci.sv.map(a => ABN[a]).join(" and ")], ["Armor", ci && ((gd.ed === "2024" && ci.ar24) || ci.ar || "None")], ["Weapons", ci && ((gd.ed === "2024" && ci.wp24) || ci.wp)], ["Tools", ci && ci.tl], ["At level 1", (def.levels["1"].features || []).filter(x => !x.subclass).map(x => x.name).join(", ")]]) : null);
+  }
+  if (gd.step === 1) {
+    const list = guideDb.species.filter(s => spellEd(s) === gd.ed);
+    const ab = s => s.pick && !s.asi ? `+${s.pick[1]} to ${s.pick[0]} scores` : Object.keys(s.asi || {}).length === 6 ? "+1 to every score" : [...Object.entries(s.asi || {}).map(([a, n]) => `${ABN[a]} +${n}`), s.pick ? `+1 to ${s.pick[0]} more` : ""].filter(Boolean).join(", ");
+    cards("species", list.map(s => ({ v: s.n, t: s.n, sub: gd.ed === "2014" ? ab(s) : s.t.map(t => t[0]).filter(n => !/Darkvision/.test(n)).slice(0, 3).join(", ") })), gd.sp, v => { gd.sp = v; gd.spCh = ""; gd.feat = ""; gd.pickAb = []; gd.skillsX = []; const s = gdSp(); gd.size = Array.isArray(s.z) ? s.z[0] : s.z; });
+    if (sp) {
+      const row = el("div", "gd-row");
+      if (Array.isArray(sp.z)) row.append(f("Size", select("gdSize", sp.z.map(z => [z, z]), gd.size, v => { gd.size = v; })));
+      if (sp.ch) row.append(f(sp.ch.t, select("gdSpCh", [["", "Choose…"], ...sp.ch.o.map(o => [o.n, o.n])], gd.spCh, v => { gd.spCh = v; })));
+      if (sp.feat) row.append(f(gd.ed === "2024" ? "Origin feat" : "Feat", select("gdFeat", [["", "Choose…"], ...featDb.filter(x => spellEd(x) === gd.ed && (sp.feat !== "Origin" || x.c === "Origin")).map(x => [x.n, x.n + (x.p ? ` (needs: ${x.p})` : "")])], gd.feat, v => { gd.feat = v; })));
+      if (row.childElementCount) body.append(row);
+      const o = sp.ch && sp.ch.o.find(x => x.n === gd.spCh), ft = gd.feat && featDb.find(x => x.n === gd.feat && spellEd(x) === gd.ed);
+      body.append(info([o && [o.n, o.x], ft && [ft.n + " (feat)", ft.x], ["Size", gd.size], ["Speed", `${(o && o.sp) || sp.sp} ft`], ["Languages", sp.lang && sp.lang + (sp.ln ? ` and ${sp.ln} more` : "")], ["Weapons", sp.wp], ["Armor", sp.ar], ["Tools", sp.tl], ...sp.t.map(t => [t[0] + ".", t[1]]), ["From", bookLabel(sp)]]));
+    }
+  }
+  if (gd.step === 2) {
+    cards("bg", guideDb.backgrounds.filter(b => spellEd(b) === gd.ed).map(b => ({ v: b.n, t: b.n, sub: b.sk.map(gdSkillName).join(", ") + (b.ab ? " · " + b.ab.map(a => a.toUpperCase()).join(", ") : "") })), gd.bg, v => { gd.bg = v; gd.gear = Object.fromEntries(Object.entries(gd.gear).filter(([k]) => k[0] !== "b")); gd.skills = []; gd.skillsX = []; const b = gdBg(), pri = (gdInfo() || {}).pri || []; if (b.ab) { const o = [...pri.filter(a => b.ab.includes(a)), ...b.ab.filter(a => !pri.includes(a))]; gd.plus2 = o[0]; gd.plus1 = o[1]; } });
+    if (bg) { const ft = bg.feat && featDb.find(x => x.n === bg.feat.replace(/ \(.*/, "") && spellEd(x) === "2024"); body.append(info([["Skills", bg.sk.map(gdSkillName).join(", ")], ["Raises", bg.ab && bg.ab.map(a => ABN[a]).join(", ")], ["Tools", bg.tl], ["Languages", bg.ln && `${bg.ln} of your choice`], bg.feat && ["Feat: " + bg.feat + ".", ft ? ft.x : ""], bg.ft && [bg.ft[0] + ".", bg.ft[1]], ["From", bookLabel(bg)]])); }
+    body.append(el("p", "hint", "A background is what you did before adventuring. You can rename it on your sheet."));
+  }
+  if (gd.step === 3) {
+    const bonus = gdBonus(gd, sp, bg).out, row = el("div", "gd-row"), pri = (ci && ci.pri) || [];
+    const assign = vals => { gd.base = gdSuggest(vals, pri); };
+    row.append(f("How to set your scores", select("gdMethod", [["array", "Standard set: 15, 14, 13, 12, 10, 8"], ["buy", "Point buy: 27 points"], ["roll", "Roll 4d6, drop the lowest"], ["type", "Type them in"]], gd.method, v => { gd.method = v; gd.touched = false; if (v === "array") assign(GD_ARRAY); if (v === "buy") assign([15, 15, 13, 10, 10, 10].map((n, i) => [15, 14, 13, 12, 10, 8][i])); if (v === "roll") { if (gd.rolled) assign(gd.rolled); else gd.base = {}; } })));
+    body.append(row);
+    if (gd.method === "roll") { const r = btn(gd.rolled ? "Roll again" : "Roll six scores", "small primary", () => { gd.rolled = ABIL.map(() => { const d = [0, 0, 0, 0].map(() => rollDie(6)).sort((a, b) => a - b); return d[1] + d[2] + d[3]; }); assign(gd.rolled); renderGuide(true); }); row.append(r); if (gd.rolled) body.append(el("p", "hint", "You rolled " + [...gd.rolled].sort((a, b) => b - a).join(", ") + ". Change who gets what below.")); }
+    if (gd.method === "buy") { const s = gdSpent(); body.append(el("p", s > 27 ? "cr-warn" : "hint", s > 27 ? `${s} points used: ${s - 27} too many.` : `${s} of 27 points used. Scores go from 8 to 15, and 14 and 15 cost double.`)); }
+    if (pri.length) body.append(el("p", "hint", `${baseClassName(def.name)}s want high ${pri.map(a => ABN[a]).join(" and ")}.`));
+    const pool = gd.method === "roll" ? gd.rolled || [] : GD_ARRAY, tb = el("div", "gd-ab");
+    ABIL.forEach(a => {
+      const c = el("div", "gd-abil"), v = num(gd.base[a]), tot = v ? v + (bonus[a] || 0) : 0; c.append(el("b", null, ABN[a])); let inp;
+      if (gd.method === "array" || gd.method === "roll") {
+        // Taking a score that someone else has swaps the two.
+        inp = select("gdA" + a, [...new Set(pool)].sort((x, y) => y - x).map(n => [String(n), String(n)]), String(v || ""), nv => { const o = ABIL.find(k => k !== a && num(gd.base[k]) === +nv), count = pool.filter(n => n === +nv).length, used = ABIL.filter(k => k !== a && num(gd.base[k]) === +nv).length; if (o && used >= count) gd.base[o] = v; gd.base[a] = +nv; gd.touched = true; });
+      } else { inp = el("input", "num"); inp.id = "gdA" + a; inp.type = "number"; inp.min = gd.method === "buy" ? "8" : "3"; inp.max = gd.method === "buy" ? "15" : "20"; inp.value = v || ""; inp.onchange = () => { gd.base[a] = Math.max(+inp.min, Math.min(+inp.max, Math.floor(num(inp.value)) || +inp.min)); gd.touched = true; renderGuide(true); }; }
+      inp.setAttribute("aria-label", ABN[a] + " base score"); c.append(inp, el("span", "hint", bonus[a] ? `+${bonus[a]}` : ""), el("span", "gd-tot", tot ? `${tot} (${fmt(Math.floor((tot - 10) / 2))})` : "–")); tb.append(c);
+    }); body.append(tb);
+    const from = gd.ed === "2024" ? (bg ? bg.ab : []) : ABIL, two = () => { const r = el("div", "gd-row"), o = not => [["", "Choose…"], ...from.filter(a => a !== not).map(a => [a, ABN[a]])]; r.append(f("+2 to", select("gdP2", o(gd.plus1), gd.plus2, v => { gd.plus2 = v; })), f("+1 to", select("gdP1", o(gd.plus2), gd.plus1, v => { gd.plus1 = v; }))); return r; };
+    if (gd.ed === "2024") { if (bg) { body.append(f("Increases from your background", select("gdSpread", [["21", "+2 to one, +1 to another"], ["111", "+1 to all three: " + bg.ab.map(a => ABN[a]).join(", ")]], gd.spread, v => { gd.spread = v; }))); if (gd.spread === "21") body.append(two()); } else body.append(el("p", "hint", "Your background raises some scores too. Pick one in step 3.")); }
+    else if (sp) {
+      const l = el("label", "chip"), c = el("input"); c.type = "checkbox"; c.id = "gdAny"; c.checked = gd.anywhere; c.onchange = () => { gd.anywhere = c.checked; renderGuide(true); }; l.append(c, " Put my species increases anywhere (+2 and +1, an optional rule)"); body.append(l);
+      if (gd.anywhere) body.append(two());
+      else if (sp.pick) { const r = el("div", "gd-row"); for (let i = 0; i < sp.pick[0]; i++) r.append(f(`+${sp.pick[1]} to`, select("gdPk" + i, [["", "Choose…"], ...ABIL.filter(a => !(sp.asi || {})[a] && !gd.pickAb.some((x, j) => x === a && j !== i)).map(a => [a, ABN[a]])], gd.pickAb[i] || "", v => { gd.pickAb[i] = v; }))); body.append(r); }
+    } else body.append(el("p", "hint", "Your species raises some scores too. Pick one in step 2."));
+  }
+  if (gd.step === 4) {
+    const s = gdSkills(); body.append(el("p", null, s.fixed.length ? "You already have: " + s.fixed.map(gdSkillName).join(", ") + "." : "Pick a species and background first to see the skills they give."));
+    const group = (id, title, list, n, key, others) => {
+      if (!n) return; const cur = gd[key].filter(k => list.includes(k) && !s.fixed.includes(k) && !others.includes(k)); gd[key] = cur; body.append(el("b", null, `${title}: ${cur.length} of ${n} chosen`));
+      const g = el("div", "gd-skills"); list.forEach(k => { const has = s.fixed.includes(k) || others.includes(k), on = cur.includes(k), l = el("label", "lu-opt" + (has ? " off" : "")), c = el("input"); c.type = "checkbox"; c.id = `gd${id}-${k}`; c.checked = on; c.disabled = has || (!on && cur.length >= n); c.onchange = () => { gd[key] = c.checked ? [...cur, k] : cur.filter(x => x !== k); renderGuide(true); }; l.append(c, el("span", null, gdSkillName(k) + (has ? " (you have it)" : ""))); g.append(l); }); body.append(g);
+    };
+    if (!ci) body.append(el("p", "hint", def ? "The guide doesn't know this class's skills. Tick them on your sheet afterwards." : "Pick a class first."));
+    group("s", "From your class", s.list, s.n, "skills", gd.skillsX); group("x", "From your species or background", s.extraList, s.extra, "skillsX", gd.skills);
+  }
+  if (gd.step === 5) {
+    const slots = gdGearSlots(); if (!slots.length) body.append(el("p", "hint", "Pick a class and a background first."));
+    slots.forEach(sl => {
+      const fs = el("fieldset", "gd-gear"); fs.append(el("legend", "hint", "From your " + sl.from)); const cur = gd.gear[sl.id] || 0;
+      sl.alts.forEach((alt, i) => {
+        const l = el("label", "lu-opt"), r = el("input"); r.type = "radio"; r.name = "gd-" + sl.id; r.id = `gd-${sl.id}-${i}`; r.checked = cur === i; if (sl.alts.length === 1) r.hidden = true; r.onchange = () => { gd.gear[sl.id] = i; renderGuide(true); };
+        l.append(r, el("span", null, gdParts(alt).map(p => p.n[0] === "?" ? `any ${p.n.slice(1)} weapon` : p.n === "GP" ? `${p.q} gp` : (p.q > 1 ? p.q + " × " : "") + p.n.replace(/ \(.*\)$/, "").replace(/^([^,]+), (.+)$/, (_, a, b) => b + " " + a.toLowerCase())).join(", "))); fs.append(l);
+        if (cur === i) gdParts(alt).forEach((p, k) => { if (p.n[0] !== "?") return; const key = `${sl.id}.${i}.${k}`, ws = gdWeapons(p.n); if (!gd.gearW[key]) gd.gearW[key] = ws[0].n; fs.append(f(`Which ${p.n.slice(1)} weapon`, select("gdw" + key.replace(/\./g, "_"), ws.map(w => [w.n, `${w.n} (${w.d} ${w.t})`]), gd.gearW[key], v => { gd.gearW[key] = v; }))); });
+      }); body.append(fs);
+    });
+  }
+  if (gd.step === 6) {
+    if (need.length) { const n = el("div", "lu-note"); n.append(el("b", null, "Still to choose")); const ul = el("ul", "lu-lines"); need.forEach(m => { const li = el("li"), b = el("button", "btn small", GD_STEPS[m.step]); b.type = "button"; b.onclick = () => go(m.step); li.append(m.t + " ", b); ul.append(li); }); n.append(ul); body.append(n); }
+    const sheet = need.length ? null : gdSheet();
+    if (sheet) body.append(info([["Name", gd.name || "Not named yet"], ["Class", def.name], ["Species", sheet.race], ["Background", sheet.background], ["Scores", ABIL.map(a => `${a.toUpperCase()} ${sheet[a]}`).join(", ")], ["Hit points", sheet.hpMax], ["Armor class", sheet.ac], ["Skills", Object.keys(sheet.skills).map(gdSkillName).join(", ")], ["Attacks", sheet.weapons.map(w => w.name).join(", ")]]));
+    body.append(el("p", "hint", "Next, the level-up panel asks for your class choices" + (def && def.spellAbility ? ", and then you pick your spells on the Spells page." : ".")));
+    const c = btn("Create character", "primary", finishGuide); c.id = "gdCreate"; c.disabled = need.length > 0; body.append(c);
+  }
+  const nav = el("div", "spell-tools gd-nav"); if (gd.step) nav.append(btn("Back", "", () => go(gd.step - 1))); if (gd.step < 6) nav.append(btn("Next: " + GD_STEPS[gd.step + 1], "primary", () => go(gd.step + 1)));
+  if (gd.step < 6) { const here = need.filter(n => n.step === gd.step); if (here.length) nav.append(el("span", "hint", "Still to choose: " + here.map(n => n.t).join(", "))); }
+  box.append(nav); if (keep) { window.scrollTo(0, y); const n = foc && document.getElementById(foc); if (n) n.focus({ preventScroll: true }); }
+}
+// The finished choices as a sheet. Class features come afterwards from the catch-up panel.
+function gdSheet() {
+  const s = defaults(), sp = gdSp(), bg = gdBg(), def = gdDef(), ci = gdInfo(), y24 = gd.ed === "2024", o = sp.ch && sp.ch.o.find(x => x.n === gd.spCh), bonus = gdBonus(gd, sp, bg).out;
+  s.name = gd.name.trim(); s.level = "1"; s.race = sp.n + (o && /Elf|Gnome|Drow/.test(o.n) ? ` (${o.n})` : ""); s.background = bg.n;
+  ABIL.forEach(a => { s[a] = String(Math.min(20, num(gd.base[a]) + (bonus[a] || 0))); }); const m = a => Math.floor((num(s[a]) - 10) / 2);
+  (ci ? ci.sv : []).forEach(a => { s.saves[a] = true; });
+  const sk = gdSkills(); [...sk.fixed, ...gd.skills, ...gd.skillsX].forEach(k => { s.skills[k] = 1; });
+  s.speed = String((o && o.sp) || sp.sp); s.hitDice = "1d" + def.hitDie; s.hitDiceLeft = "1"; s.hpMax = s.hpCur = String(Math.max(1, def.hitDie + m("con")) + (sp.hp || 0));
+  const more = (sp.ln || 0) + (bg.ln || 0) + (y24 ? 2 : 0); s.languages = (sp.lang || "Common") + (more ? `, ${more} more to choose` : "");
+  const join = (...x) => [...new Set(x.filter(Boolean))].join("; ");
+  s.armorProf = join(ci && ((y24 && ci.ar24) || ci.ar), sp.ar); s.weaponProf = join(ci && ((y24 && ci.wp24) || ci.wp), sp.wp); s.toolProf = join(ci && ci.tl, bg.tl, sp.tl);
+  s.resist = [...new Set([sp.res, o && o.res].filter(Boolean))].join(", ").toLowerCase(); s.spellAbility = def.spellAbility || ""; s.spellClass = def.spellAbility ? baseClassName(def.name) : "";
+  sp.t.forEach(t => { const pickHere = o && t[0] === sp.ch.t; const a = traitAbility(t[0], t[1]);
+    // A trait with a choice shows the choice, but keeps the uses its rules text gives.
+    if (pickHere) Object.assign(a, { desc: `${o.n}: ${o.x}` + (a.uses === "PB" ? " Uses: your proficiency bonus per long rest." : ""), type: /^(?:Bonus action|Reaction):/.test(o.x) ? o.x.split(":")[0] : /\bon a hit\b/.test(o.x) ? "Free / once per turn" : "Passive" }, sp.n === "Gnome" ? { uses: "", reset: "" } : {});
+    s.abilities.push({ ...a, src: sp.n }); });
+  if (bg.ft) s.abilities.push({ ...traitAbility(bg.ft[0], bg.ft[1]), type: "Passive", uses: "", reset: "", src: bg.n });
+  [gd.feat && sp.feat ? [gd.feat, sp.n] : null, bg.feat ? [bg.feat, bg.n] : null].filter(Boolean).forEach(([n, src]) => { const d = featDb.find(x => x.n === n.replace(/ \(.*/, "") && spellEd(x) === gd.ed); s.feats.push({ name: n, src, meta: d ? featMeta(d) : "", desc: (d && d.x) || "" }); if (d && d.n === "Tough") { s.hpMax = s.hpCur = String(num(s.hpMax) + 2); } });
+  // gear
+  const pool = itemDb.filter(i => !i.m && spellEd(i) === gd.ed), key = n => norm(n).split(" ").sort().join(" ");
+  const put = (n, q) => {
+    if (n === "GP") { s.coins.gp = String(num(s.coins.gp) + q); return; }
+    if (n === "Arrows" || n === "Bolts") { const one = pool.find(i => i.n === (y24 ? `${n} (20)` : n === "Arrows" ? "Arrow (bow)" : "Crossbow Bolt")); if (one) { s.items.push({ ...itemFromDb(one), qty: String(y24 ? Math.ceil(q / 20) : q) }); return; } }
+    const w = GEAR.weapons.find(x => key(x.n) === key(n)), a = GEAR.armor.find(x => norm(x.n) === norm(n)), db = pool.find(i => i.n === n) || pool.find(i => key(i.n) === key(n));
+    const it = db ? itemFromDb(db) : w ? weaponItem(w) : { name: n, qty: "1", wt: "", val: "", type: "Gear", found: "", magic: false, attuned: false, equipped: false, notes: guideDb.packs[n] || "" };
+    it.qty = String(q); if (w || a) it.equipped = true;
+    const same = s.items.find(x => x.name === it.name); if (same) same.qty = String(num(same.qty) + q); else s.items.push(it);
+    if (w && !s.weapons.some(x => x.name === w.n)) { const wd = db && db.wd ? db.wd : w; s.weapons.push({ ...attackFromDb({ n: w.n, wd }) }); }
+    if (a) { if (a.g === "Shield") { s.shieldKey = "Shield"; s.shield = "Shield"; } else if (!s.armorKey) { s.armorKey = a.n; s.armor = a.n; } }
+  };
+  gdGearSlots().forEach(sl => { const i = Math.min(gd.gear[sl.id] || 0, sl.alts.length - 1); gdParts(sl.alts[i]).forEach((p, k) => { const kinds = p.n[0] === "?" && gdWeapons(p.n); put(kinds ? gd.gearW[`${sl.id}.${i}.${k}`] || kinds[0].n : p.n, p.q); }); });
+  // armor class, with the two classes that fight without armor
+  const was = state; state = s; try { s.ac = String(armorClass().total); } finally { state = was; }
+  if (!s.armorKey) { const c = baseClassName(def.name); if (c === "Barbarian") s.ac = String(num(s.ac) + m("con")); if (c === "Monk" && !s.shieldKey) s.ac = String(num(s.ac) + m("wis")); }
+  return s;
+}
+function finishGuide() {
+  if (gdMissing().length) return;
+  const sheet = gdSheet(), cls = gd.cls, casts = !!(gdDef() || {}).spellAbility; closeGuide();
+  const id = createChar(sheet); switchTo(id); location.hash = "#character";
+  linkClass(cls).then(() => toast(`${sheet.name || "Your character"} is ready. Make your class choices here` + (casts ? ", then add spells on the Spells page." : ".")));
+}
+
 /* ---------- export / import / new ---------- */
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600 + msg.length * 25); }
 $("#btnExport").onclick = async () => {
@@ -5587,7 +5831,7 @@ function maybeDeviceNote() {
 }
 $("#deviceNoteOk").onclick = () => { $("#deviceNote").hidden = true; try { localStorage.setItem(NOTE_KEY, "1"); } catch (e) {} };
 function newCharacter() { const id = createChar(); switchTo(id); closeCharMenu(); location.hash = "#character"; $("#f-name").focus(); toast("New character. Give them a name."); }
-$("#btnNew").onclick = newCharacter;
+$("#btnNew").onclick = openGuide;
 function renderAll() { fill(document); paintSkills(); renderWeapons(); renderSlots(); renderSpells(); renderItems(); renderFeats(); renderAbilities(); compute(); renderCombat(); renderJournal(); renderClassBox(); applyLock(); renderCharMenu(); }
 
 bootLocal(); buildAbilities(); buildPickerFilters(); buildGear(); buildItemPickerFilters(); paintDiceOn(); renderAll(); showTab(); connect(); loadBuiltins().catch(() => {});
