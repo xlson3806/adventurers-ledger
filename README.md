@@ -1,6 +1,6 @@
 # Adventurer's Ledger
 
-A D&D 5e character sheet that runs in the browser: character, combat, spells, inventory, feats, a journal and custom classes. Plain HTML, CSS and JavaScript, with no build step.
+A D&D 5e character sheet that runs in the browser: character, combat, spells, inventory, feats, a journal, custom classes and a dice roller. Plain HTML, CSS and JavaScript, with no build step.
 
 Fork it and make it yours. Changes in a fork never affect this repo.
 

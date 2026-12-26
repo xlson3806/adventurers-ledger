@@ -495,6 +495,42 @@ button.cb-suggest:active { transform: scale(.96); }
 }
 @media (prefers-reduced-motion: reduce) { .hpbar i { transition: none; } }
 
+/* ---------- dice ---------- */
+.dice-open { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 15; box-shadow: 0 6px 18px -6px rgb(0 0 0 / .45); }
+.dice { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 16; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 100px); overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 10px; box-shadow: 0 1px 2px rgb(0 0 0 / .15), 0 14px 34px -10px rgb(0 0 0 / .5); }
+.dice-head { display: flex; align-items: center; gap: 8px; }
+.dice-head h3 { flex: 1; min-width: 0; margin: 0; }
+.dice-res { display: flex; align-items: center; gap: 14px; }
+.dice-total { font-size: 44px; line-height: 1; font-weight: 800; min-width: 56px; text-align: center; }
+.dice-total.good, .dice-note.good { color: var(--accent); }
+.dice-total.bad, .dice-note.bad { color: var(--danger); }
+.dice-info { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.dice-acts, .dice-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.dice-acts .btn { white-space: normal; text-align: left; }
+.dice-rem { color: var(--gold-ink); }
+.dice-more { display: none; gap: 10px; border-top: 1px solid var(--line-soft); padding-top: 10px; }
+.dice[data-all] .dice-more { display: grid; }
+.dice-form { display: flex; gap: 6px; }
+.dice-form input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); padding: 5px 8px; }
+.dice-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 4px 0; border-bottom: 1px dotted var(--line-soft); }
+.dice-row .hint { grid-column: 1; overflow-wrap: anywhere; }
+.dice-row b { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 18px; }
+.cb-rolls { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; grid-column: 1 / -1; flex-basis: 100%; }
+button.cb-save, button.cb-skill { font: inherit; color: inherit; text-align: left; width: 100%; }
+button.cb-skill { font-size: 14px; background: none; border-width: 0 0 1px; }
+body:not([data-dice]) button.cb-save, body:not([data-dice]) button.cb-skill { pointer-events: none; }
+body:not([data-dice]) .dice-only { display: none !important; }
+body[data-dice] [data-roll] { cursor: pointer; }
+body[data-dice] [data-roll]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  body[data-dice] span[data-roll]:hover, body[data-dice] output[data-roll]:hover, body[data-dice] b[data-roll]:hover, body[data-dice] button.cb-skill:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  body[data-dice] button.cb-save:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+}
+body[data-dice] main { padding-bottom: 84px; }
+/* A message mustn't cover the result, so it moves to the top on narrow screens. */
+@media (max-width: 900px) { body[data-dice-open] .toast { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); } }
+@media print { .dice, .dice-open { display: none; } }
+
 /* ---------- finish pass ---------- */
 :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --r: 5px; --r-sm: 3px; }
 ::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); }
@@ -737,6 +773,7 @@ td { padding: 4px; }
         </div>
         <div class="cm-actions">
           <button class="btn small" id="btnFx" type="button" title="Animations when you use a spell, attack or ability">Effects: on</button>
+          <button class="btn small" id="btnDice" type="button" title="Roll dice by pressing the numbers on the sheet">Dice: on</button>
         </div>
         <div class="cm-actions edit-only">
           <button class="btn small" id="btnExport" type="button">Export</button>
@@ -795,15 +832,16 @@ td { padding: 4px; }
         <span class="lbl">Death saves</span>
         <label>Successes <span class="ticks"><input type="checkbox" id="cds0" data-bind="dsS.0" aria-label="Success 1"><input type="checkbox" id="cds1" data-bind="dsS.1" aria-label="Success 2"><input type="checkbox" id="cds2" data-bind="dsS.2" aria-label="Success 3"></span></label>
         <label class="fail">Failures <span class="ticks"><input type="checkbox" id="cdf0" data-bind="dsF.0" aria-label="Failure 1"><input type="checkbox" id="cdf1" data-bind="dsF.1" aria-label="Failure 2"><input type="checkbox" id="cdf2" data-bind="dsF.2" aria-label="Failure 3"></span></label>
+        <button class="btn small dice-only" type="button" data-roll="death">Roll death save</button>
       </div>
     </div>
     <div class="cb-stats">
       <div class="stat shield"><span class="lbl">Armor class</span><b class="num" data-out="acNow">10</b></div>
-      <div class="stat"><span class="lbl">Initiative</span><b class="num" data-out="init">+0</b></div>
+      <div class="stat"><span class="lbl">Initiative</span><b class="num" data-out="init" data-roll="init" title="Roll initiative">+0</b></div>
       <div class="stat"><span class="lbl">Speed</span><b class="num" data-out="speedNow">30 ft</b></div>
       <div class="stat"><span class="lbl">Proficiency</span><b class="num" data-out="pb">+2</b></div>
       <div class="stat"><span class="lbl">Spell save DC</span><b class="num" data-out="dc">–</b></div>
-      <div class="stat"><span class="lbl">Spell attack</span><b class="num" data-out="satk">–</b></div>
+      <div class="stat"><span class="lbl">Spell attack</span><b class="num" data-out="satk" data-roll="satk" title="Roll a spell attack">–</b></div>
       <div class="stat"><span class="lbl">Passive Perception</span><b class="num" data-out="pp">10</b></div>
       <label class="stat insp"><span class="lbl">Inspiration</span><input type="checkbox" id="cbInsp" data-bind="inspiration"></label>
     </div>
@@ -813,6 +851,7 @@ td { padding: 4px; }
 
   <div class="cb-conc" id="cbConc" hidden>
     <span>Concentrating on <b id="cbConcName"></b></span>
+    <button class="btn small dice-only" type="button" id="cbConcRoll" hidden>Roll</button>
     <button class="btn small" type="button" id="cbConcEnd">End concentration</button>
   </div>
   <div id="cbForm" class="page" style="gap:8px" hidden></div>
@@ -830,6 +869,7 @@ td { padding: 4px; }
         <div class="sr-row">
           <label><span class="lbl">Hit dice to spend</span><input id="srDice" type="number" min="0" inputmode="numeric" class="num"></label>
           <label><span class="lbl">Total rolled</span><input id="srRoll" type="number" min="0" inputmode="numeric" class="num" placeholder="0"></label>
+          <button class="btn small dice-only" type="button" id="srDo">Roll</button>
           <span class="hint" id="srHint"></span>
         </div>
         <div class="sr-row"><button class="btn primary" type="button" id="srOk">Finish short rest</button><button class="btn" type="button" id="srCancel">Cancel</button></div>
@@ -954,7 +994,7 @@ td { padding: 4px; }
         <h3>Combat</h3>
         <div class="combat-top">
           <label class="stat shield"><span class="lbl">Armor class</span><input id="f-ac" data-bind="ac" type="number" class="num"></label>
-          <div class="stat"><span class="lbl">Initiative</span><output class="num" data-out="init">+0</output>
+          <div class="stat"><span class="lbl">Initiative</span><output class="num" data-out="init" data-roll="init" title="Roll initiative">+0</output>
             <label class="hint">bonus <input id="f-initMisc" data-bind="initMisc" type="number" class="num" style="width:40px;font-size:13px;border-bottom:1px solid var(--line)"></label></div>
           <label class="stat"><span class="lbl">Speed (ft)</span><input id="f-speed" data-bind="speed" type="number" class="num"></label>
         </div>
@@ -1221,6 +1261,19 @@ td { padding: 4px; }
   <div class="jr-list" id="jrList"></div>
 </section>
 </main>
+<button class="btn primary dice-open" type="button" id="diceOpen" hidden>Roll dice</button>
+<aside class="dice" id="dice" aria-label="Dice" hidden>
+  <div class="dice-head"><h3 id="diceTitle">Dice</h3><button class="btn small" type="button" id="diceAll" aria-pressed="false">All dice</button><button type="button" class="x" id="diceClose" aria-label="Close dice">×</button></div>
+  <div class="hint" id="diceSub" hidden></div>
+  <div class="dice-res" id="diceRes" role="status" hidden></div>
+  <div class="dice-rem hint" id="diceRem" hidden></div>
+  <div class="dice-acts" id="diceActs" hidden></div>
+  <div class="dice-more">
+    <div class="dice-quick" id="diceQuick"></div>
+    <form class="dice-form" id="diceForm"><input id="diceInput" placeholder="2d6 + 3" aria-label="Dice to roll" autocomplete="off"><button class="btn" type="submit">Roll</button></form>
+    <div id="diceLogBox" hidden><span class="lbl">Earlier rolls</span><div id="diceLog"></div></div>
+  </div>
+</aside>
 <div class="toast" id="toast" hidden></div>
 <script>{
   // Export and Import sit in the character menu: close the menu once one is chosen.
@@ -1332,14 +1385,14 @@ document.addEventListener("change", e => { if (e.target.dataset && e.target.data
 /* ---------- static builders ---------- */
 function buildAbilities() {
   $("#abilities").innerHTML = ABIL.map(a => `
-    <label class="ab"><span class="lbl">${ABN[a]}</span><span class="mod num" data-out="mod.${a}">+0</span>
+    <label class="ab"><span class="lbl">${ABN[a]}</span><span class="mod num" data-out="mod.${a}" data-roll="mod.${a}" title="Roll a check">+0</span>
     <input id="ab-${a}" data-bind="${a}" type="number" min="1" max="30" class="num" aria-label="${ABN[a]} score"></label>`).join("");
   $("#saves").innerHTML = ABIL.map(a => `
     <label class="row"><input type="checkbox" id="sv-${a}" data-bind="saves.${a}" aria-label="${ABN[a]} save proficiency">
-    <span class="val num" data-out="save.${a}">+0</span><span>${ABN[a]}</span><span></span></label>`).join("");
+    <span class="val num" data-out="save.${a}" data-roll="save.${a}" title="Roll this save">+0</span><span>${ABN[a]}</span><span></span></label>`).join("");
   $("#skills").innerHTML = SKILLS.map(([k, n, a]) => `
     <div class="row"><button type="button" class="prof-btn" data-skill="${k}" aria-label="${n} proficiency"></button>
-    <span class="val num" data-out="skill.${k}">+0</span><span>${n}</span><span class="ab-tag">${a}</span></div>`).join("");
+    <span class="val num" data-out="skill.${k}" data-roll="skill.${k}" title="Roll this skill">+0</span><span>${n}</span><span class="ab-tag">${a}</span></div>`).join("");
   $("#newSpellLvl").innerHTML = LVLNAME.map((n, i) => `<option value="${i}">${i ? n : "Cantrip"}</option>`).join("");
   $("#itemFilter").innerHTML = `<option value="">All types</option>` + ITEM_TYPES.map(t => `<option>${t}</option>`).join("") + `<option value="__magic">Magic items</option><option value="__attuned">Attuned</option>`;
 }
@@ -1874,7 +1927,10 @@ function applyDamage(amt) {
   state.hpTemp = tmp - absorbed ? String(tmp - absorbed) : ""; amt -= absorbed;
   state.hpCur = String(Math.max(0, num(state.hpCur) - amt));
   fill(document); compute(); touch();
-  if (state.concentration) toast(`Concentration check: Con save DC ${Math.max(10, Math.floor(total / 2))}`);
+  if (state.concentration) {
+    const dc = Math.min(charEdition() === "2024" ? 30 : Infinity, Math.max(10, Math.floor(total / 2)));
+    if (diceOn) diceForConcentration(dc); else toast(`Concentration check: Con save DC ${dc}`);
+  }
   return true;
 }
 function applyHeal(amt) {
@@ -2572,6 +2628,8 @@ function upScale(text) {
   const m = new RegExp(`increases? by (?:an? (?:additional|extra) )?${N}${PER}`, "i").exec(t) || new RegExp(`roll an additional ${N}${PER}`, "i").exec(t) || new RegExp(`gain ${N} additional temporary${PER}`, "i").exec(t);
   return m ? { n: +(m[1] || 0), d: +(m[2] || 0), flat: +(m[3] || 0), every: m[4] ? 2 : 1, above: +m[5] } : null;
 }
+// "Both types of damage increase by …", "the fire damage and the radiant damage increase by …"
+const upBoth = text => /\bboth\b[^.]*increases? by/i.test(text) || new RegExp(`(?:${DTYPES}) (?:damage )?and (?:the )?(?:${DTYPES}) damage (?:both )?increases? by`, "i").test(text);
 const upSteps = (up, slot) => up && slot > up.above ? Math.floor((slot - up.above) / up.every) : 0;
 function healParts(text) {
   const t = String(text || "");
@@ -2621,6 +2679,277 @@ function formatHeal(parts, ctx) {
   return bits.filter(Boolean).join(" + ").replace("+ − ", "− ");
 }
 /*</pure:v4>*/
+
+/* ---------- dice ---------- */
+/* Press a number to roll it. The panel shows the last roll and what can follow it (advantage, damage, healing).
+   Rolls never change the sheet by themselves: only the buttons on a result do. */
+/*<pure:dice>*/
+// "2d6 + 1d4 - 1" -> {dice: [{n, d, sign}], flat}. Damage words are ignored; anything else gives null.
+function parseDice(text) {
+  const t = String(text || "").toLowerCase().replace(/[−–]/g, "-").replace(new RegExp(`\\b(?:${DTYPES}|damage|healing)\\b`, "g"), "").replace(/[\s,]+/g, "");
+  if (!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(t)) return null;
+  const o = { dice: [], flat: 0 };
+  for (const m of t.matchAll(/([+-]?)(?:(\d*)d(\d+)|(\d+))/g)) {
+    const sign = m[1] === "-" ? -1 : 1;
+    if (m[3]) { const n = m[2] === "" ? 1 : +m[2], d = +m[3]; if (n > 200 || d < 2 || d > 1000) return null; if (n) o.dice.push({ n, d, sign }); }
+    else o.flat += sign * +m[4];
+  }
+  return Math.abs(o.flat) < 1e6 ? o : null;
+}
+const diceText = p => [...p.dice.map(g => [g.sign, `${g.n}d${g.d}`]), ...(p.flat || !p.dice.length ? [[p.flat < 0 ? -1 : 1, String(Math.abs(p.flat))]] : [])]
+  .map(([s, x], i) => (i ? (s < 0 ? " − " : " + ") : s < 0 ? "−" : "") + x).join("");
+// Every roll some rules text offers: [{label, parts: [{p, type}], heal, temp}].
+// ctx: {mods: {spellmod, str..cha}, slot, level (cantrips only), heal: "2d8 + 5", temp}
+function rollOptions(text, ctx) {
+  const all = String(text || ""), c = ctx || {}, mods = c.mods || {}, cut = all.search(UP_CUT), main = cut > 0 ? all.slice(0, cut) : all;
+  const MOD = "(?:\\s*(?:\\+|plus)\\s*your (spellcasting ability|strength|dexterity|constitution|intelligence|wisdom|charisma) modifier)?";
+  const DICE = "(\\d+)d(\\d+)(?:\\s*([+−-])\\s*(\\d+)(?!d|\\d))?" + MOD, hits = [];
+  const add = (m, type) => {
+    const k = m[5] ? (/^spell/i.test(m[5]) ? "spellmod" : AB_WORDS[m[5].toLowerCase()]) : "";
+    hits.push({ n: +m[1], d: +m[2], flat: (m[4] ? (m[3] === "+" ? 1 : -1) * +m[4] : 0) + (k ? n0(mods[k]) : 0), type: (type || "").toLowerCase(), at: m.index, end: m.index + m[0].length, extra: /\bextra\b/i.test(m[0]) || /\bextra\s*$/i.test(main.slice(0, m.index)) });
+  };
+  for (const m of main.matchAll(new RegExp(`${DICE}\\s+(?:(?:extra|additional|points of)\\s+)?(?:(${DTYPES})\\b|damage\\b)`, "gi"))) add(m, m[6]);
+  for (const m of main.matchAll(new RegExp(`\\bbase damage is ${DICE}`, "gi"))) add(m, "");
+  // "1d8 necrotic damage, or 1d12 if …"
+  for (const m of main.matchAll(new RegExp(`\\b(${DTYPES}) damage, or (\\d+)d(\\d+)(?=\\s+(?:if|instead)\\b)`, "gi"))) add([m[0], m[2], m[3]].reduce((o, v, i) => (o[i] = v, o), { index: m.index + 1 }), m[1]);
+  for (const m of main.matchAll(new RegExp(`(?:\\b(${DTYPES}) )?damage equal to ${DICE}`, "gi"))) add([m[0], ...m.slice(2), m[1]].reduce((o, v, i) => (o[i] = v, o), { index: m.index }), m[1]);
+  hits.sort((a, b) => a.at - b.at);
+  const swap = /\bdamage is d(\d+)s instead of d(\d+)s/i.exec(main);   // Toll the Dead
+  if (swap && hits.length === 1 && hits[0].d === +swap[2]) hits.push({ ...hits[0], d: +swap[1], at: swap.index, end: swap.index + swap[0].length });
+  // Cantrips: "5th level (2d6)" says how many dice there are now.
+  if (n0(c.level) && hits.length) {
+    let now = 0; for (const m of all.matchAll(/\b(\d+)(?:st|nd|rd|th)?(?: level)? \((\d+)d\d+/gi)) if (+m[1] <= c.level) now = +m[2];
+    if (now) { const base = hits[0].n; hits.forEach(h => { h.n = Math.max(h.n, Math.round(h.n * now / base)); }); }
+    // Booming Blade and Green-Flame Blade: nothing extra on the hit before 5th level, then everything grows together.
+    else if (/both amounts grow by 1d\d+ at 11th and 17th level/i.test(all)) {
+      const tier = [5, 11, 17].filter(x => x <= c.level).length;
+      hits.forEach(h => { h.n = tier + (h.extra ? 0 : 1); });
+    }
+  }
+  const joined = i => i > 0 && /^\s*(?:damage)?\s*,?\s*(?:and|plus)\s+(?:an? )?$/i.test(main.slice(hits[i - 1].end, hits[i].at)) && !/^\s*(?:damage )?at the (?:start|end) of/i.test(main.slice(hits[i].end));   // later damage is its own roll
+  hits.forEach((h, i) => { h.group = joined(i) ? hits[i - 1].group : i; });
+  // Higher slots: grow the part the text means, as slotEffect does.
+  const up = upScale(all), steps = upSteps(up, c.slot);
+  if (steps && hits.length) {
+    const named = new RegExp(`\\b(${DTYPES}) damage increases? by`, "i").exec(all);
+    const h = (named && hits.find(x => x.type === named[1].toLowerCase())) || hits.find(x => x.d === up.d) || (up.d ? null : hits[0]), both = upBoth(all), first = /\binitial\b[^.]*damage[^.]*increases? by/i.test(all);
+    // "3d8 radiant damage or 3d8 necrotic damage" grows either way.
+    const { n, d, group } = h || {};
+    if (h && (!up.d || up.d === d)) hits.filter(x => x === h || (both ? x.d === d : !first && x.n === n && x.d === d && x.group !== group)).forEach(x => { x.n += up.n * steps; x.flat += up.flat * steps; });
+  }
+  const out = [], groups = [];
+  hits.filter(h => h.n > 0).forEach((h, i, a) => { if (i && a[i - 1].group === h.group) groups[groups.length - 1].push(h); else groups.push([h]); });
+  groups.forEach(g => {
+    const parts = g.map(h => ({ p: { dice: [{ n: h.n, d: h.d, sign: 1 }], flat: h.flat }, type: h.type }));
+    out.push({ parts, label: parts.map(x => diceText(x.p) + (x.type ? " " + x.type : "")).join(" + ") });
+  });
+  const hp = c.heal ? parseDice(c.heal) : null;
+  if (hp) out.push({ parts: [{ p: hp, type: "" }], heal: true, temp: !!c.temp, label: diceText(hp) + (c.temp ? " temporary HP" : " healing") });
+  return out.filter((o, i) => out.findIndex(x => x.label === o.label) === i).slice(0, 5);
+}
+/*</pure:dice>*/
+const DICE_KEY = KEY + ":dice";
+let diceOn = true; try { diceOn = localStorage.getItem(DICE_KEY) !== "0"; } catch (e) {}
+// A fair 1..sides, from the browser's secure random numbers.
+function rollDie(sides) {
+  const a = new Uint32Array(1), top = Math.floor(4294967296 / sides) * sides;
+  do crypto.getRandomValues(a); while (a[0] >= top);
+  return a[0] % sides + 1;
+}
+const diceMods = () => { const m = {}; ABIL.forEach(a => { m[a] = abMod(a); }); if (state.spellAbility) m.spellmod = abMod(state.spellAbility); return m; };
+const spellAtk = () => state.spellAbility ? profBonus() + abMod(state.spellAbility) + num(state.spellBonus) : null;
+const spellDc = () => state.spellAbility ? 8 + profBonus() + abMod(state.spellAbility) + num(state.spellBonus) : null;
+const skillMod = k => { const s = SKILLS.find(x => x[0] === k); return abMod(s[2]) + (state.skills[k] || 0) * profBonus(); };
+const saveMod = a => abMod(a) + (state.saves[a] ? profBonus() : 0);
+const initMod = () => abMod("dex") + num(state.initMisc);
+// Conditions that matter for a roll. Only a reminder: the player decides. kind: "attack", "check" or "save".
+function rollReminders(kind, abil) {
+  const on = c => (state.conditions || []).includes(c), out = [], ex = Math.min(6, num(state.exhaustion)), new24 = charEdition() === "2024";
+  const dis = kind === "attack" ? ["Blinded", "Frightened", "Poisoned", "Prone", "Restrained"] : kind === "check" ? ["Frightened", "Poisoned"] : abil === "dex" ? ["Restrained"] : [];
+  dis.filter(on).forEach(c => out.push(`${c}: disadvantage`));
+  if (kind === "attack" && on("Invisible")) out.push("Invisible: advantage");
+  if (kind === "save" && (abil === "str" || abil === "dex")) ["Paralyzed", "Petrified", "Stunned", "Unconscious"].filter(on).forEach(c => out.push(`${c}: fails automatically`));
+  if (ex) { if (new24) out.push(`Exhaustion: −${ex * 2}`); else if (kind === "check" || ex >= 3) out.push("Exhaustion: disadvantage"); }
+  return out;
+}
+let dice = null, diceLog = [];   // the roll on show, and this visit's rolls
+// The result panel. d: {title, sub, res: {total, detail, label, tone, note}, acts: [{label, on, primary, quiet}]}
+function showDice(d, log) {
+  dice = d;
+  if (log && d.res) { diceLog = [{ id: d, title: d.title, label: d.res.label || "", total: d.res.total, detail: d.res.detail }, ...diceLog.filter(x => !(log === "same" && x.id === d))].slice(0, 20); }
+  paintDice(); openTray();
+}
+function openTray(all) {
+  const t = $("#dice"); if (all != null) t.toggleAttribute("data-all", all);
+  t.hidden = false; $("#diceOpen").hidden = true; document.body.toggleAttribute("data-dice-open", true); $("#diceAll").setAttribute("aria-pressed", String(t.hasAttribute("data-all")));
+}
+function closeTray() { $("#dice").hidden = true; $("#dice").removeAttribute("data-all"); $("#diceOpen").hidden = !diceOn; document.body.removeAttribute("data-dice-open"); }
+function paintDice() {
+  const d = dice, r = d && d.res;
+  $("#diceTitle").textContent = d ? d.title : "Dice"; $("#diceSub").textContent = (d && d.sub) || ""; $("#diceSub").hidden = !(d && d.sub);
+  const box = $("#diceRes"); box.textContent = ""; box.hidden = !r;
+  if (r) {
+    const n = el("b", "dice-total num" + (r.tone ? " " + r.tone : ""), String(r.total)), s = el("div", "dice-info");
+    if (r.label) s.append(el("span", "lbl", r.label));
+    s.append(el("span", "num", r.detail)); if (r.note) s.append(el("b", "dice-note" + (r.tone ? " " + r.tone : ""), r.note));
+    box.append(n, s);
+  }
+  const rem = $("#diceRem"); rem.textContent = ((d && d.reminders) || []).join(" · "); rem.hidden = !rem.textContent;
+  const acts = $("#diceActs"); acts.textContent = "";
+  ((d && d.acts) || []).forEach(a => { const b = el("button", "btn small" + (a.primary ? " primary" : ""), a.label); b.type = "button"; if (a.title) b.title = a.title; b.onclick = a.on; acts.append(b); });
+  acts.hidden = !acts.childElementCount;
+  const lg = $("#diceLog"), past = diceLog.filter(x => !d || x.id !== d); lg.textContent = "";
+  past.slice(0, 12).forEach(x => { const row = el("div", "dice-row"); row.append(el("span", null, x.title + (x.label ? ` · ${x.label}` : "")), el("span", "hint num", x.detail), el("b", "num", String(x.total))); lg.append(row); });
+  $("#diceLogBox").hidden = !past.length;
+}
+// Roll a d20. o: {title, label, mod, sub, kind, abil, judge(total, natural) -> {note, tone, acts}}
+function rollD20(o) {
+  const rolls = [rollDie(20)]; let keep = "";
+  const d = { title: o.title, sub: o.sub || "", reminders: rollReminders(o.kind, o.abil) };
+  const settle = same => {
+    const nat = keep === "dis" ? Math.min(...rolls) : Math.max(...rolls), total = nat + o.mod, j = (o.judge && o.judge(total, nat)) || {};
+    d.res = { total, label: (o.label || "") + (keep ? (o.label ? " with " : "With ") + (keep === "adv" ? "advantage" : "disadvantage") : ""), detail: `d20 (${rolls.join(", ")}) ${o.mod < 0 ? "−" : "+"} ${Math.abs(o.mod)}`, note: j.note || (nat === 20 ? "Natural 20" : nat === 1 ? "Natural 1" : ""), tone: j.tone || (nat === 20 ? "good" : nat === 1 ? "bad" : "") };
+    d.acts = [...(j.acts || [])];
+    const again = (label, k) => d.acts.push({ label, title: "Rolls a second d20 and uses the " + (k === "adv" ? "higher" : "lower"), on: () => { rolls.push(rollDie(20)); keep = k; settle("same"); } });
+    if (!keep) { again("Advantage", "adv"); again("Disadvantage", "dis"); }
+    if (o.more) d.acts.push(...o.more);
+    showDice(d, same || "new");
+  };
+  settle();
+}
+const rollParsed = (p, crit) => {
+  let total = p.flat; const bits = [];
+  p.dice.forEach((g, i) => { const r = Array.from({ length: g.n * (crit ? 2 : 1) }, () => rollDie(g.d)), s = r.reduce((a, b) => a + b, 0); total += g.sign * s;
+    bits.push((i ? (g.sign < 0 ? " − " : " + ") : g.sign < 0 ? "−" : "") + `${r.length}d${g.d} (${r.length > 14 ? s : r.join(", ")})`); });
+  if (p.flat) bits.push((bits.length ? (p.flat < 0 ? " − " : " + ") : p.flat < 0 ? "−" : "") + Math.abs(p.flat));
+  return { total, detail: bits.join("") || "0" };
+};
+// Roll one of rollOptions(). o: {title, sub, acts: what stays on offer, half: a save halves it}
+function rollOption(opt, o, crit) {
+  const rs = opt.parts.map(x => ({ ...rollParsed(x.p, crit), type: x.type })), total = Math.max(0, rs.reduce((s, r) => s + Math.max(0, r.total), 0));
+  const d = { title: o.title, sub: o.sub || "", acts: [] };
+  d.res = { total, label: opt.heal ? (opt.temp ? "Temporary HP" : "Healing") : (crit ? "Critical damage" : "Damage") + (rs.length === 1 && rs[0].type ? ` · ${rs[0].type}` : ""),
+    detail: rs.map(r => r.detail + (rs.length > 1 ? ` = ${Math.max(0, r.total)} ${r.type}` : "")).join(" + "), note: o.half && !opt.heal ? `Half on a successful save: ${Math.floor(total / 2)}` : "" };
+  if (opt.heal) d.acts.push({ label: opt.temp ? `Give me ${total} temp HP` : `Heal me for ${total}`, primary: true, on: () => {
+    if (opt.temp) { state.hpTemp = String(Math.max(num(state.hpTemp), total)); fill(document); compute(); touch(); toast(`Temporary HP: ${state.hpTemp}`); }
+    else if (applyHeal(total)) toast(`Healed ${total}. HP ${num(state.hpCur)}${state.hpMax !== "" ? " of " + num(state.hpMax) : ""}.`);
+    d.acts = d.acts.filter(a => !a.primary); paintDice(); } });
+  d.acts.push(...(o.acts || []));
+  showDice(d, "new");
+}
+// Buttons for each option, plus the critical version when a hit can be critical.
+function optionActs(opts, o, canCrit, crit) {
+  const acts = []; const go = { ...o };
+  opts.forEach((x, i) => {
+    if (canCrit && !x.heal && crit) acts.push({ label: `Critical: ${critLabel(x)}`, primary: !i, on: () => rollOption(x, go, true) });
+    else acts.push({ label: (x.heal ? "Roll " : "Damage: ") + x.label, primary: !i, on: () => rollOption(x, go, false) });
+  });
+  if (canCrit && !crit && opts.some(x => !x.heal)) { const x = opts.find(y => !y.heal); acts.push({ label: "Critical", title: critLabel(x), on: () => rollOption(x, go, true) }); }
+  go.acts = acts; return acts;
+}
+const critLabel = x => x.parts.map(q => diceText({ dice: q.p.dice.map(g => ({ ...g, n: g.n * 2 })), flat: q.p.flat }) + (q.type ? " " + q.type : "")).join(" + ");
+function rollAttack(o) {
+  rollD20({ title: o.title, label: "Attack", mod: o.mod, sub: o.sub, kind: "attack", more: o.more, judge: (total, nat) => {
+    const after = { title: o.title, sub: `Attack: ${total}${nat === 20 ? " (critical hit)" : ""}` };
+    return { note: nat === 20 ? "Critical hit" : nat === 1 ? "Natural 1: misses" : "", acts: optionActs(o.opts, after, true, nat === 20) };
+  } });
+}
+function rollWeapon(w) {
+  const c = calcWeapon(w), mod = parseDice(c.atk).flat, opts = [], flat = (parseDice(c.dmg.replace(String(w.dice || ""), "").trim() || "0") || { flat: 0 }).flat;
+  const add = (text, tag) => { const p = parseDice(text); if (!p) return; const x = { parts: [{ p: { dice: p.dice, flat: p.flat + flat }, type: String(w.type || "").trim().toLowerCase() }] }; x.label = diceText(x.parts[0].p) + (x.parts[0].type ? " " + x.parts[0].type : "") + tag; opts.push(x); };
+  if (w.dice) add(w.dice, ""); else if (flat) add("0", "");
+  const v = /versatile\s*\(?\s*(\d*d\d+)/i.exec(w.notes || ""); if (v && w.dice && v[1] !== String(w.dice).trim()) add(v[1], " (two hands)");
+  rollAttack({ title: w.name || "Attack", mod, opts });
+}
+// What a spell can roll with this slot.
+function spellRolls(sp, slot) {
+  const L = num(sp.lvl), hp = healParts(sp.desc);
+  return rollOptions(sp.desc, { mods: diceMods(), slot, level: L ? 0 : num(state.level) || 1, heal: healFor(sp.desc, { spellLevel: L, slot }), temp: hp && hp.temp });
+}
+const isSpellAttack = sp => /\b(?:melee|ranged) spell attack\b/i.test(sp.desc || "");
+// Show a spell's rolls. auto: it was just cast, so roll the obvious one at once. Returns false when there is nothing to roll.
+function diceForSpell(sp, slot, auto) {
+  const opts = spellRolls(sp, slot), atk = isSpellAttack(sp), bonus = spellAtk(), dc = spellDc(), title = (sp.name || "Spell") + (slot > num(sp.lvl) ? ` (${ORD[slot]}-level slot)` : "");
+  if (!opts.length && !(atk && bonus != null)) return false;
+  const text = sp.desc || "", save = /\b(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throw/i.exec(text), cut = text.search(UP_CUT);
+  const sum = effectSummary(text, { cantripLevel: num(sp.lvl) ? 0 : num(state.level) }), beams = /× (\d+ )?(\w+ )?beams/.exec(sum), more = slot > num(sp.lvl) && /^\+/.test(slotEffect(sp, slot)) ? slotEffect(sp, slot) : "";
+  const sub = [!atk && save ? `${save[1]} save` + (dc != null ? `, DC ${dc}` : "") : "", beams ? beams[0].replace("× ", "") + ", roll each one" : "", more].filter(Boolean).join(" · ");
+  if (atk && bonus != null) {
+    const go = () => rollAttack({ title, mod: bonus, opts, sub, more: [{ label: "Attack again", title: "For spells with more than one attack", on: () => go() }] });
+    if (auto) { go(); return true; }
+    showDice({ title, sub, acts: [{ label: `Attack ${fmt(bonus)}`, primary: true, on: go }, ...optionActs(opts, { title, sub }, true).map(a => ({ ...a, primary: false }))] }); return true;
+  }
+  const o = { title, sub: sub || (atk ? "Pick your spellcasting ability on the Spells page to roll attacks" : ""), half: !!save && /\bhalf\b/i.test(cut > 0 ? text.slice(0, cut) : text) };
+  const acts = optionActs(opts, o, atk);
+  if (auto && opts.length === 1 && !atk) { rollOption(opts[0], { ...o, acts: [{ label: "Roll again", on: acts[0].on }] }); return true; }
+  showDice({ title, sub: o.sub, acts }); return true;
+}
+// Abilities, items and anything else with a name and rules text.
+const textRolls = text => { const hp = healParts(text); return rollOptions(text, { mods: diceMods(), heal: healFor(text), temp: hp && hp.temp }); };
+function diceForText(title, text, auto) {
+  const opts = textRolls(text); if (!opts.length) return false;
+  const o = { title }, acts = optionActs(opts, o, false);
+  if (auto && opts.length === 1) rollOption(opts[0], { title, acts: [{ label: "Roll again", on: acts[0].on }] }); else showDice({ title, sub: "", acts });
+  return true;
+}
+// Damage paid for with a spell slot, such as Divine Smite.
+function diceForSlotDamage(title, dmg, type) {
+  const p = parseDice(dmg); if (!p) return false;
+  const opt = { parts: [{ p, type: String(type || "").trim().toLowerCase() }] }; opt.label = diceText(p) + (opt.parts[0].type ? " " + opt.parts[0].type : "");
+  rollOption(opt, { title, acts: [{ label: `Critical: ${critLabel(opt)}`, title: "Rolls the critical damage instead", on: () => rollOption(opt, { title }, true) }] }); return true;
+}
+function rollKey(k) {
+  if (!diceOn) return;
+  const [kind, id] = k.split(".");
+  if (kind === "skill") { const s = SKILLS.find(x => x[0] === id); rollD20({ title: s[1], label: "Skill check", mod: skillMod(id), kind: "check", abil: s[2] }); }
+  else if (kind === "save") rollD20({ title: `${ABN[id]} save`, label: "", mod: saveMod(id), kind: "save", abil: id });
+  else if (kind === "mod") rollD20({ title: `${ABN[id]} check`, label: "", mod: abMod(id), kind: "check", abil: id });
+  else if (kind === "init") rollD20({ title: "Initiative", label: "", mod: initMod(), kind: "check", abil: "dex" });
+  else if (kind === "satk") { if (spellAtk() == null) toast("Pick your spellcasting ability on the Spells page first"); else rollD20({ title: "Spell attack", label: "", mod: spellAtk(), kind: "attack" }); }
+  else if (kind === "death") rollDeathSave();
+}
+function rollDeathSave() {
+  const mark = (list, n, msg) => ({ label: "Mark it", primary: true, on: () => {
+    if (list === "up") { applyHeal(1); toast("Back up with 1 HP"); closeTray(); return; }
+    for (let i = 0; i < 3 && n; i++) if (!state[list][i]) { state[list][i] = true; n--; }
+    fill(document); renderCombat(); touch();
+    toast(state.dsS.every(Boolean) ? "Three successes: you are stable" : state.dsF.every(Boolean) ? "Three failures: your character dies" : msg); closeTray();
+  } });
+  rollD20({ title: "Death save", label: "", mod: 0, kind: "death", judge: (t, nat) => nat === 20 ? { note: "Natural 20: you regain 1 HP", tone: "good", acts: [mark("up")] }
+    : nat === 1 ? { note: "Natural 1: two failures", tone: "bad", acts: [mark("dsF", 2, "Two failures marked")] }
+    : t >= 10 ? { note: "Success", tone: "good", acts: [mark("dsS", 1, "Success marked")] } : { note: "Failure", tone: "bad", acts: [mark("dsF", 1, "Failure marked")] } });
+}
+// After taking damage while concentrating.
+function diceForConcentration(dc) {
+  const what = state.concentration, end = { label: "End concentration", on: () => { state.concentration = ""; renderCombat(); touch(); closeTray(); toast(`Stopped concentrating on ${what}`); } };
+  if (state.hpMax !== "" && num(state.hpCur) <= 0) { showDice({ title: "Concentration", sub: `You're at 0 HP, so you lose ${what}.`, acts: [{ ...end, primary: true }] }); return; }
+  const go = () => rollD20({ title: "Concentration", sub: `${what} · DC ${dc}`, label: "Constitution save", mod: saveMod("con"), kind: "save", abil: "con",
+    judge: t => t >= dc ? { note: "You keep concentrating", tone: "good" } : { note: "You lose concentration", tone: "bad", acts: [{ ...end, primary: true }] } });
+  showDice({ title: "Concentration", sub: `Constitution save, DC ${dc}, to keep ${what}`, acts: [{ label: `Roll ${fmt(saveMod("con"))}`, primary: true, on: go }] });
+}
+function rollTyped(text) {
+  const p = parseDice(text); if (!p || !p.dice.length) { toast("Type dice like 2d6 + 3"); return false; }
+  const r = rollParsed(p); showDice({ title: diceText(p), res: { ...r, label: "" }, acts: [{ label: "Roll again", on: () => rollTyped(text) }] }, "new"); return true;
+}
+document.addEventListener("click", e => { const t = e.target.closest("[data-roll]"); if (!t || !diceOn) return; e.preventDefault(); rollKey(t.dataset.roll); });
+document.addEventListener("keydown", e => {
+  const t = e.target.closest && e.target.closest("[data-roll]");
+  if (t && diceOn && t.tagName !== "BUTTON" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); rollKey(t.dataset.roll); }
+  if (e.key === "Escape" && !$("#dice").hidden && $("#dice").contains(document.activeElement)) { closeTray(); $("#diceOpen").focus(); }
+});
+$("#diceQuick").innerHTML = [4, 6, 8, 10, 12, 20, 100].map(n => `<button type="button" class="btn small" data-die="${n}">d${n}</button>`).join("");
+$("#diceQuick").onclick = e => { const b = e.target.closest("[data-die]"); if (b) rollTyped("1d" + b.dataset.die); };
+$("#diceForm").onsubmit = e => { e.preventDefault(); rollTyped($("#diceInput").value); };
+$("#diceOpen").onclick = () => { paintDice(); openTray(true); };
+$("#diceClose").onclick = () => { closeTray(); };
+$("#diceAll").onclick = () => openTray(!$("#dice").hasAttribute("data-all"));
+function paintDiceOn() {
+  const b = $("#btnDice"); b.textContent = diceOn ? "Dice: on" : "Dice: off"; b.setAttribute("aria-pressed", String(diceOn));
+  document.body.toggleAttribute("data-dice", diceOn);
+  document.querySelectorAll("span[data-roll], output[data-roll], b[data-roll]").forEach(x => { if (diceOn) { x.tabIndex = 0; x.setAttribute("role", "button"); } else { x.removeAttribute("tabindex"); x.removeAttribute("role"); } });
+  if (!diceOn) closeTray(); else if ($("#dice").hidden) $("#diceOpen").hidden = false;
+}
+$("#btnDice").onclick = () => { diceOn = !diceOn; try { localStorage.setItem(DICE_KEY, diceOn ? "1" : "0"); } catch (e) {} paintDiceOn(); renderCombat(); };
 
 /* ---------- magic effects ---------- */
 /* A short burst from the button you press, drawn on one canvas over the page. It never blocks clicks, stops by itself,
@@ -2924,7 +3253,7 @@ function srUpdate() {
   const n = Math.max(0, Math.min(left, Math.floor(num(d.value))));
   $("#srInfo").textContent = `${left} of ${hd.count} hit dice left (d${hd.die})`;
   const hp = shortRestHp({ spent: n, rolled: $("#srRoll").value, conMod, hpCur: state.hpCur, hpMax: state.hpMax });
-  $("#srRoll").disabled = !n;
+  $("#srRoll").disabled = !n; $("#srDo").disabled = !n;
   $("#srHint").textContent = n ? `Roll ${n}d${hd.die}${conMod ? " " + (conMod > 0 ? "+ " : "− ") + Math.abs(conMod * n) + " Con" : ""} → HP ${hp}${state.hpMax !== "" ? " / " + num(state.hpMax) : ""}` : "No dice: only short-rest abilities come back.";
 }
 function openShortRest() {
@@ -2937,6 +3266,11 @@ $("#cbShortRest").onclick = openShortRest;
 $("#btnShortRest").onclick = openShortRest;
 $("#srDice").addEventListener("input", srUpdate);
 $("#srRoll").addEventListener("input", srUpdate);
+$("#srDo").onclick = () => {
+  const { hd, left } = srState(), n = Math.max(0, Math.min(left, Math.floor(num($("#srDice").value)))); if (!n) return;
+  const r = rollParsed({ dice: [{ n, d: hd.die, sign: 1 }], flat: 0 }); $("#srRoll").value = r.total; srUpdate();
+  showDice({ title: "Hit dice", res: { ...r, label: "Before your Constitution" }, acts: [] }, "new");
+};
 $("#srCancel").onclick = () => { $("#srPanel").hidden = true; };
 $("#srOk").onclick = () => {
   const { left, conMod } = srState();
@@ -3119,7 +3453,7 @@ function slotEffect(sp, slot) {
       out.push(`${h.n + up.n * steps}d${h.d}${flat ? (flat < 0 ? " − " : " + ") + Math.abs(flat) : ""} ${h.type}`);
       // "2d8 bludgeoning damage and 4d6 cold damage": keep the part that doesn't grow.
       const k = hits.indexOf(h), joined = (a, b) => a && b && /^\s*(?:damage)?\s*,?\s*(?:and|plus)\s*$/i.test(main.slice(a.end, b.at));
-      [joined(hits[k - 1], h) && hits[k - 1], joined(h, hits[k + 1]) && hits[k + 1]].forEach(x => { if (x) out[0] += ` + ${x.n}d${x.d} ${x.type}`; });
+      [joined(hits[k - 1], h) && hits[k - 1], joined(h, hits[k + 1]) && hits[k + 1]].forEach(x => { if (x) out[0] += ` + ${x.n + (upBoth(all) && x.d === up.d ? up.n * steps : 0)}d${x.d} ${x.type}`; });
     } else if (steps) out.push(`+${up.d ? `${up.n * steps}d${up.d}` : up.flat * steps}${/hit points? increases? by/i.test(all) ? " hit points" : /challenge rating increases? by/i.test(all) ? " challenge rating" : ""}`);
   }
   const more = /\b(one|an|two) (?:more|additional|extra) (?:willing |undead )?([a-z]+?)s?\b[^.]{0,60}? for each (?:spell )?(?:slot )?(?:level )?above (?:level )?(\d+)/i.exec(all);
@@ -3139,11 +3473,12 @@ function castSpell(i, at) {
     for (let j = 0; j < mx; j++) if (!s.used[j]) { s.used[j] = true; break; }
   }
   upOpen.delete("s" + i);
-  if (sp.conc) state.concentration = sp.name || "a spell";
+  if (sp.conc) { state.concentration = sp.name || "a spell"; state.concSlot = used || 0; }
   renderSlots(); renderSpells(); compute(); renderCombat(); touch();
   const heal = healFor(sp.desc, { spellLevel: L, slot: used || 0 });
   FX.play(fxTypes(sp.desc, sp.school, !!heal), used || 0);
   toast(`Cast ${sp.name || "spell"}` + (used ? ` with a ${ORD[used]}-level slot` + (used > L ? " (upcast)" : "") : "") + (used > L && !heal && slotEffect(sp, used) ? `: ${slotEffect(sp, used)}` : "") + (heal ? `. Heal ${heal}` : "") + (sp.conc ? ". Concentrating." : ""));
+  if (diceOn && !diceForSpell(sp, used || 0, true)) closeTray();
 }
 function spendSlotFor(a, l, dmg) {
   const s = state.slots[l]; s.used = s.used || []; const mx = Math.floor(num(s.max));
@@ -3152,7 +3487,8 @@ function spendSlotFor(a, l, dmg) {
   if (!spent) { toast(`No ${ORD[l]}-level slots left`); return; }
   renderSlots(); renderSpells(); compute(); renderCombat(); touch();
   FX.play(fxTypes(a.sType ? allDamage(a.sType) : a.desc), l);
-  toast(`${a.name}: roll ${dmg}${a.sType ? " " + a.sType : ""}. Used a ${ORD[l]}-level slot.`);
+  const rolled = diceOn && diceForSlotDamage(a.name || "Damage", dmg, a.sType);
+  toast(rolled ? `${a.name}: used a ${ORD[l]}-level slot` : `${a.name}: roll ${dmg}${a.sType ? " " + a.sType : ""}. Used a ${ORD[l]}-level slot.`);
 }
 function activeFormAbilities() { return state.abilities.filter(a => a.isForm && (state.activeForms || []).includes(String(a.name || "").trim())); }
 const moreOpen = new Set();   // turn tabs whose "More" drawer is open (this visit only)
@@ -3203,12 +3539,14 @@ function renderCombat() {
   df.hidden = !df.childElementCount;
   // concentration
   $("#cbConc").hidden = !state.concentration; $("#cbConcName").textContent = state.concentration || "";
+  const cs = state.concentration && state.spells.find(s => s.name === state.concentration), cr = $("#cbConcRoll");
+  cr.hidden = !cs || !(spellRolls(cs, num(state.concSlot)).length || isSpellAttack(cs)); cr.onclick = () => diceForSpell(cs, num(state.concSlot), true);
   // saves & skills
   const pb = profBonus();
   const sv = $("#cbSaves"); sv.textContent = "";
-  ABIL.forEach(a => { const t = el("div", "cb-save" + (state.saves[a] ? " prof" : "")); t.append(el("span", "lbl", a.toUpperCase()), el("b", "num", fmt(abMod(a) + (state.saves[a] ? pb : 0)))); sv.append(t); });
+  ABIL.forEach(a => { const t = el("button", "cb-save" + (state.saves[a] ? " prof" : "")); t.type = "button"; t.dataset.roll = "save." + a; t.title = `Roll a ${ABN[a]} save`; t.append(el("span", "lbl", a.toUpperCase()), el("b", "num", fmt(abMod(a) + (state.saves[a] ? pb : 0)))); sv.append(t); });
   const sk = $("#cbSkills"); sk.textContent = "";
-  SKILLS.forEach(([k, n, a]) => { const v = state.skills[k] || 0; const r = el("div", "cb-skill" + (v ? " prof" : "")); r.append(el("span", null, n), el("b", "num", fmt(abMod(a) + v * pb))); sk.append(r); });
+  SKILLS.forEach(([k, n, a]) => { const v = state.skills[k] || 0; const r = el("button", "cb-skill" + (v ? " prof" : "")); r.type = "button"; r.dataset.roll = "skill." + k; r.title = `Roll ${n}`; r.append(el("span", null, n), el("b", "num", fmt(abMod(a) + v * pb))); sk.append(r); });
   // slots
   const sl = $("#cbSlots"); sl.textContent = "";
   for (let l = 1; l <= 9; l++) {
@@ -3234,7 +3572,7 @@ function renderCombat() {
     if (!(w.name || "").trim() && !w.dice) return;
     if (!formVisible(w.onlyIn, af)) return;
     const c = calcWeapon(w), hit = el("button", "btn small", "Attack"); hit.type = "button";
-    hit.onclick = () => { FX.play(fxTypes(allDamage(w.type)), 1); toast(`${w.name || "Attack"}: ${c.atk} to hit, ${c.dmg}${w.type ? " " + w.type : ""}`); };
+    hit.onclick = () => { FX.play(fxTypes(allDamage(w.type)), 1); if (diceOn) rollWeapon(w); else toast(`${w.name || "Attack"}: ${c.atk} to hit, ${c.dmg}${w.type ? " " + w.type : ""}`); };
     entries.push({ key: "w" + i, src: w, fav: !!w.fav, form: !!w.onlyIn, slot: turnSlot("attack", w), name: w.name || "Unnamed attack", roles: ["dmg"],
       sub: "Weapon attack", summary: `${c.atk} to hit · ${c.dmg}${w.type ? " " + w.type : ""}${w.notes ? " · " + w.notes : ""}`, btns: [hit] });
   });
@@ -3266,6 +3604,7 @@ function renderCombat() {
     entries.push({ key, slotRow, src: s, fav: !!s.fav, slot: turnSlot("spell", s), name: s.name, tags: tagEls(s), roles: entryRoles("spell", s, s.desc),
       sub: L ? `${ORD[L]}-level ${s.school || "spell"}` + (at > L ? ` · ${num(state.slots[L].max) ? `no ${ORD[L]}-level slots left, ` : ""}uses a ${ORD[at]}-level slot${slotEffect(s, at) ? ` (${slotEffect(s, at)})` : ""}` : "") : (s.school ? s.school + " cantrip" : "Cantrip"),
       summary: withHeal(effectSummary(s.desc, { range: s.range, dur: s.dur, conc: s.conc, cantripLevel: L ? 0 : num(state.level) }), healFor(s.desc, { spellLevel: L, slot: at })), btns, desc: () => spellDesc(s),
+      rolls: () => spellRolls(s, at).length || isSpellAttack(s) ? () => diceForSpell(s, at) : null,
       out: L > 0 && !at, why: "No slots left" });
   });
   state.abilities.forEach((a, i) => {
@@ -3273,7 +3612,7 @@ function renderCombat() {
     if (!a.isForm && !formVisible(a.onlyIn, af)) return;   // a form itself is never hidden by a leftover link
     const slot = turnSlot("ability", a);
     const e = { key: "a" + i, src: a, fav: !!a.fav, form: !!a.onlyIn, slot, name: a.name, sub: abMax(a) && a.reset ? "Recharges on " + a.reset.toLowerCase() : (a.type === "Free / once per turn" ? "Once per turn" : "Ability"),
-      roles: entryRoles("ability", a, a.desc), summary: withHeal(effectSummary(a.desc), healFor(a.desc)), text: a.desc || "No description.", btns: [] };
+      roles: entryRoles("ability", a, a.desc), summary: withHeal(effectSummary(a.desc), healFor(a.desc)), text: a.desc || "No description.", btns: [], rolls: () => textRolls(a.desc).length ? () => diceForText(a.name, a.desc) : null };
     const what = a.fromName || a.src;
     const origin = a.from ? a.from + (what ? ": " + what : "") : what ? "From " + what : "";
     if (origin) e.sub = origin + " · " + e.sub;
@@ -3284,7 +3623,7 @@ function renderCombat() {
       e.btns.push(pips);
       if (!a.isForm && !(a.cdCost && cd >= 0 && !isCdName(a))) {
         const u = el("button", "btn small primary", "Use"); u.type = "button"; u.disabled = abLeft(a) <= 0;
-        u.onclick = () => { FX.play(abilityFx(a), 1); useAbility(i); toast("Used " + a.name + ". " + abLeft(a) + " left."); };
+        u.onclick = () => { FX.play(abilityFx(a), 1); useAbility(i); toast("Used " + a.name + ". " + abLeft(a) + " left."); if (diceOn && !diceForText(a.name, a.desc, true)) closeTray(); };
         e.btns.push(u);
       }
     }
@@ -3293,7 +3632,7 @@ function renderCombat() {
       e.sub = `Uses Channel Divinity (${cdLeft} left) · ` + e.sub;
       if (!a.isForm) {
         const u = el("button", "btn small primary", "Use"); u.type = "button"; u.disabled = cdLeft <= 0 || (abMax(a) > 0 && abLeft(a) <= 0);
-        u.onclick = () => { if (useCd(i)) FX.play(abilityFx(a), 2), toast(`Used ${a.name}. ${abLeft(state.abilities[cd])} Channel Divinity left.`); };
+        u.onclick = () => { if (useCd(i)) { FX.play(abilityFx(a), 2); toast(`Used ${a.name}. ${abLeft(state.abilities[cd])} Channel Divinity left.`); if (diceOn && !diceForText(a.name, a.desc, true)) closeTray(); } };
         e.btns.push(u);
       }
     }
@@ -3321,7 +3660,7 @@ function renderCombat() {
     }
     // No limit on uses: still a button, so it can spend your action and play its effect.
     if (slot && !a.slotCost && !e.btns.some(b => b.tagName === "BUTTON")) {
-      const u = el("button", "btn small", "Use"); u.type = "button"; u.onclick = () => { FX.play(abilityFx(a), 1); toast("Used " + a.name); }; e.btns.push(u);
+      const u = el("button", "btn small", "Use"); u.type = "button"; u.onclick = () => { FX.play(abilityFx(a), 1); toast("Used " + a.name); if (diceOn && !diceForText(a.name, a.desc, true)) closeTray(); }; e.btns.push(u);
     }
     // Used up: no uses left, or it needs a spell slot and none are free.
     let anySlot = false; for (let l = 1; l <= 9; l++) if (slotsFree(l) > 0) anySlot = true;
@@ -3335,7 +3674,7 @@ function renderCombat() {
     if (!(["Potion", "Scroll", "Consumable"].includes(it.type) || /potion|scroll|elixir|oil of|arrows?|bolts?|ammunition|bullets?|darts?|javelins?/i.test(it.name))) return;
     const q = it.qty === "" || it.qty == null ? 1 : num(it.qty);
     const use = el("button", "btn small", "Use one"); use.type = "button"; use.disabled = q <= 0;
-    use.onclick = () => { FX.play(fxTypes(it.name + ". " + (it.notes || "")), 1); it.qty = String(Math.max(0, q - 1)); renderItems(); compute(); renderCombat(); touch(); toast(`Used ${it.name}. ${Math.max(0, q - 1)} left.`); };
+    use.onclick = () => { FX.play(fxTypes(it.name + ". " + (it.notes || "")), 1); it.qty = String(Math.max(0, q - 1)); renderItems(); compute(); renderCombat(); touch(); toast(`Used ${it.name}. ${Math.max(0, q - 1)} left.`); if (diceOn && !diceForText(it.name, it.notes, true)) closeTray(); };
     entries.push({ key: "i" + i, src: it, fav: !!it.fav, slot: turnSlot("consumable", it), name: it.name, sub: `${it.type || "Item"} · ${q} left`, out: q <= 0, why: "None left",
       roles: entryRoles("consumable", it, it.name + ". " + (it.notes || "")), summary: withHeal(effectSummary(it.notes), healFor(it.notes)), text: it.notes || "No notes.", btns: [use] });
   });
@@ -3380,6 +3719,8 @@ function renderCombat() {
     if (e.slotRow) row.append(e.slotRow);
     if (e.desc || e.text) {
       const d = e.desc ? e.desc() : el("div", "pk-desc", e.text); d.hidden = !cbOpen.has(e.key);
+      const roll = diceOn && e.rolls && e.rolls();
+      if (roll) { const box = el("div", "cb-rolls"), b = el("button", "btn small", "Roll only"); b.type = "button"; b.title = "Roll without using it up"; b.onclick = roll; box.append(b); d.append(box); }
       main.onclick = () => { d.hidden = !d.hidden; d.hidden ? cbOpen.delete(e.key) : cbOpen.add(e.key); };
       row.append(d);
     }
@@ -3859,7 +4200,7 @@ async function connect() {
 }
 /* ---------- the character list ---------- */
 function listChars() { return index.order.map(id => ({ id, ...(index.chars[id] || {}) })); }
-function switchTo(id, force) {
+function switchTo(id, force) { dice = null; diceLog = []; closeTray();
   if (!index.order.includes(id) || (id === activeId && !force)) return;
   if (saveTimer) { clearTimeout(saveTimer); flush(); }
   flushJournalNow();
@@ -4812,7 +5153,7 @@ function newCharacter() { const id = createChar(); switchTo(id); closeCharMenu()
 $("#btnNew").onclick = newCharacter;
 function renderAll() { fill(document); paintSkills(); renderWeapons(); renderSlots(); renderSpells(); renderItems(); renderFeats(); renderAbilities(); compute(); renderCombat(); renderJournal(); renderClassBox(); applyLock(); renderCharMenu(); }
 
-bootLocal(); buildAbilities(); buildPickerFilters(); buildGear(); buildItemPickerFilters(); renderAll(); showTab(); connect(); loadBuiltins().catch(() => {});
+bootLocal(); buildAbilities(); buildPickerFilters(); buildGear(); buildItemPickerFilters(); paintDiceOn(); renderAll(); showTab(); connect(); loadBuiltins().catch(() => {});
 </script>
 
 </body></html>
