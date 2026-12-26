@@ -421,6 +421,11 @@ button.cb-suggest:active { transform: scale(.96); }
 /* level up */
 .lu-panel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--gold); border-radius: var(--r); background: var(--card); }
 .lu-sub { max-width: 340px; }
+.cl-multi { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cl-multi:empty { display: none; }
+.cl-multi > select { width: auto; max-width: 100%; }
+.cl-multi .cl-top { width: 100%; }
+.cl-multi .f.lv { flex: 0 1 90px; }
 .lu-list { display: grid; border: 1px solid var(--line-soft); border-radius: var(--r); background: var(--paper); }
 .lu-row { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 8px; align-items: start; padding: 8px 10px; border-bottom: 1px dotted var(--line); }
 .lu-row:last-child { border-bottom: 0; }
@@ -867,7 +872,8 @@ td { padding: 4px; }
       <div class="sr-panel" id="srPanel" hidden>
         <div class="sr-row"><b>Short rest</b><span class="hint" id="srInfo"></span></div>
         <div class="sr-row">
-          <label><span class="lbl">Hit dice to spend</span><input id="srDice" type="number" min="0" inputmode="numeric" class="num"></label>
+          <span class="sr-row" id="srKinds" hidden></span>
+          <label id="srOne"><span class="lbl">Hit dice to spend</span><input id="srDice" type="number" min="0" inputmode="numeric" class="num"></label>
           <label><span class="lbl">Total rolled</span><input id="srRoll" type="number" min="0" inputmode="numeric" class="num" placeholder="0"></label>
           <button class="btn small dice-only" type="button" id="srDo">Roll</button>
           <span class="hint" id="srHint"></span>
@@ -924,6 +930,7 @@ td { padding: 4px; }
         <button class="btn small warn" type="button" id="clDel">Delete class</button>
       </div>
     </div>
+    <div class="cl-multi" id="clMulti"></div>
     <details class="hint" id="clCredit" hidden><summary>About the built-in classes</summary>
       <p>All 12 core classes with the Player's Handbook subclasses, for the 2014 and 2024 rules. The 2014 list also has the Artificer and the subclasses from Xanathar's Guide to Everything and Tasha's Cauldron of Everything. The 12 core classes and one subclass each come from the free rules credited below. The Artificer and the other subclasses are short unofficial summaries, so check them against your book. Press Customize to change a class or add a subclass.</p>
       <p>Homebrew options aren't official, so ask your DM first. All of them are shortened and reworded. The Blood Hunter class and the Gunslinger, Juggernaut, Blood Domain, Runechild and Cerulean Spirit subclasses are by Matt Mercer. The Warlord class is based on Warlord v1.5 by KibblesTasty Homebrew LLC, available at <a href="https://www.kthomebrew.com/krd">https://www.kthomebrew.com/krd</a> and licensed under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 International License</a>. The other homebrew subclasses are from Tome of Heroes by Kobold Press.</p>
@@ -1320,7 +1327,7 @@ function defaults() {
     coins: { cp: "", sp: "", ep: "", gp: "", pp: "" }, items: [],
     conditions: [], exhaustion: "", concentration: "", feats: [], abilities: [], activeForms: [],
     resist: "", immune: "", vuln: "", condImmune: "",
-    classId: "", subclassName: "", counters: {},
+    classId: "", subclassName: "", counters: {}, multi: [], hdUsed: {},
     combatRole: "", healBonus: "", healBonusLvl: false, spellBonus: ""
   };
 }
@@ -1484,6 +1491,7 @@ function renderSpells() {
           <label class="f"><input id="sp${i}d" data-bind="spells.${i}.dur" placeholder="Instantaneous"><span>Duration</span></label>
           <label class="f"><select id="sp${i}l" data-bind="spells.${i}.lvl" data-rerender="spells">${LVLNAME.map((n, k) => `<option value="${k}">${k ? n : "Cantrip"}</option>`).join("")}</select><span>Level</span></label>
           <label class="f"><input id="sp${i}s" data-bind="spells.${i}.school" placeholder="Evocation"><span>School</span></label>
+          <label class="f"><select id="sp${i}a" data-bind="spells.${i}.abil"><option value="">Same as my class</option><option value="int">Intelligence</option><option value="wis">Wisdom</option><option value="cha">Charisma</option></select><span>Cast with</span></label>
         </div>
         <textarea id="sp${i}x" data-bind="spells.${i}.desc" placeholder="Effect, damage, save, at higher levels" aria-label="Spell description"></textarea>
         <div class="chips role-pick" data-roles="spells.${i}"></div>
@@ -1584,7 +1592,10 @@ function spellFromSrd(s) {
 }
 function addFromSrd(s) {
   if (inBook(s)) { toast(s.n + " is already in your spellbook"); return; }
-  state.spells.push(spellFromSrd(s));
+  const sp = spellFromSrd(s), own = classSplitLevels(state).map(c => ({ n: baseClassName(c.name), def: getClass(c.id) }));
+  // A spell only the second class knows is cast with that class's ability.
+  if (own.length > 1 && !s.cl.includes(own[0].n)) { const c = own.find(o => s.cl.includes(o.n)); if (c && c.def && c.def.spellAbility && c.def.spellAbility !== state.spellAbility) sp.abil = c.def.spellAbility; }
+  state.spells.push(sp);
   renderSpells(); compute(); touch(); toast(`Added ${s.n} to ${s.l ? LVLNAME[s.l] : "cantrips"}`);
 }
 let pkSourceSet = false;
@@ -1908,7 +1919,7 @@ function compute() {
   out("hpCur", state.hpCur === "" ? "–" : num(state.hpCur)); out("hpMax", state.hpMax === "" ? "–" : num(state.hpMax)); out("hpTemp", num(state.hpTemp));
   out("acNow", state.ac || "–"); out("speedNow", speedLabel(state.speed, activeFormAbilities()));
   out("cbName", state.name || "Your character");
-  out("cbSub", [state.race, [state.cls, state.subclass].filter(Boolean).join(" · "), state.level ? "level " + state.level : ""].filter(Boolean).join(" · "));
+  out("cbSub", [state.race, state.multi.length ? classSplitLevels(state).map(c => `${baseClassName(c.name)} ${c.level}`).join(" / ") : [state.cls, state.subclass].filter(Boolean).join(" · "), state.level ? "level " + state.level : ""].filter(Boolean).join(" · "));
   const cd = $("#cbDeath"); if (cd) cd.hidden = !(state.hpMax !== "" && num(state.hpCur) <= 0);
 
   // weapons
@@ -1971,7 +1982,7 @@ $("#btnRest").onclick = $("#cbLongRest").onclick = () => {
   const snap = JSON.stringify(state); $("#srPanel").hidden = true;
   if (state.hpMax !== "") state.hpCur = state.hpMax;
   state.hpTemp = ""; state.dsS = [false,false,false]; state.dsF = [false,false,false]; state.concentration = ""; state.activeForms = []; state.turn = { on: false };
-  { const hd = parseHitDice(state.hitDice, state.level); state.hitDiceLeft = String(longRestHitDiceLeft(hd.count, state.hitDiceLeft === "" ? hd.count : state.hitDiceLeft)); }
+  { const hd = parseHitDice(state.hitDice, state.level); state.hitDiceLeft = String(longRestHitDiceLeft(hd.count, state.hitDiceLeft === "" ? hd.count : state.hitDiceLeft)); state.hdUsed = hdUsedAfter(state.hdUsed, hd.count - num(state.hitDiceLeft)); }
   restAbilities(["Short rest", "Long rest", "Dawn"]); renderAbilities();
   for (let l = 1; l <= 9; l++) state.slots[l].used = [];
   fill(document); renderSlots(); renderSpells(); compute(); renderCombat(); touch(); luUndo = { id: activeId, snap };
@@ -2270,7 +2281,8 @@ function choiceText(f, options, picks) {
   return (f.choice.keep ? f.desc + "\n\n" : "") + lines.join("\n\n");
 }
 // What changes going from level `from` to level `to` (from = 0 for catching an existing character up).
-function planLevels(state, def, from, to, subclassName) {
+// all: every class of the character at its new level ({def, sub, level}), for the spell slots they share.
+function planLevels(state, def, from, to, subclassName, all) {
   const row = L => def.levels[String(L)] || { features: [] };
   const inRange = []; for (let L = Math.max(1, from + 1); L <= Math.min(20, to); L++) inRange.push(L);
   // latest value at or below a level, for anything the table states per level
@@ -2312,7 +2324,7 @@ function planLevels(state, def, from, to, subclassName) {
     if (!src && !p.pick.picks.length) p.pick.follows = "";   // the earlier pick is unknown: ask here
   } });
   const slots = {};
-  const target = latest(to, r => r.slots);
+  const target = totalSlots(all || [{ def, sub: subclassName, level: to }]);
   if (target) for (let s = 1; s <= 9; s++) {
     const cur = Math.floor(n0(state.slots && state.slots[s] && state.slots[s].max)), want = target[s] || 0;
     if (cur !== want) slots[s] = { from: cur, to: want };
@@ -2335,10 +2347,90 @@ function planLevels(state, def, from, to, subclassName) {
   plan.missingLevels = inRange.filter(L => { const r = row(L); return !r.features.length && !r.slots && !r.counters && !r.pb && r.spellsKnown === undefined && r.cantrips === undefined; });
   return plan;
 }
+/* Multiclassing. The first class is the linked one (classId, subclassName); the others are in state.multi as
+   {id, name, sub, level}. state.level is always the total, so the first class has what the others leave. */
+function classSplitLevels(state) {
+  const total = lvlOf(state.level), extra = (Array.isArray(state.multi) ? state.multi : []).map((m, i) => ({ id: m.id, name: m.name || "", sub: m.sub || "", level: Math.max(1, posInt(m.level)), i }));
+  return [{ id: state.classId || "", name: state.cls || "", sub: state.subclassName || "", level: Math.max(1, total - extra.reduce((s, m) => s + m.level, 0)), i: -1 }, ...extra];
+}
+const FULL_SLOTS = [[2],[3],[4,2],[4,3],[4,3,2],[4,3,3],[4,3,3,1],[4,3,3,2],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2,1],[4,3,3,3,2,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1,1],[4,3,3,3,3,1,1,1,1],[4,3,3,3,3,2,1,1,1],[4,3,3,3,3,2,2,1,1]];
+const slotRow = L => { const o = {}; (FULL_SLOTS[Math.min(20, L) - 1] || []).forEach((n, i) => { o[i + 1] = n; }); return o; };
+const classSlots = (def, L) => { for (let k = Math.min(20, L); k >= 1; k--) { const s = (def.levels[String(k)] || {}).slots; if (s) return s; } return undefined; };
+// How a class adds to the shared spell slots: "full", "half" (rounds down), "halfup", "third", "pact" (its own slots), or "".
+function casterKind(def, sub) {
+  const top = def && classSlots(def, 20);
+  if (!top) return /^(?:Eldritch Knight|Arcane Trickster)$/i.test(sub || "") ? "third" : "";
+  const ks = Object.keys(top).filter(k => top[k]).map(Number), max = Math.max(...ks);
+  if (ks.length === 1) return "pact";
+  return max >= 6 ? "full" : max === 5 ? (classSlots(def, 1) ? "halfup" : "half") : "third";
+}
+const thirdSlots = L => L >= 3 ? slotRow(Math.ceil(L / 3)) : undefined;
+function pactSlots(list) {
+  const w = list.find(c => c.def && casterKind(c.def, c.sub) === "pact"), s = w && classSlots(w.def, w.level);
+  const lvl = s && Object.keys(s).find(k => s[k]); return lvl ? { lvl: +lvl, n: s[lvl] } : null;
+}
+// Spell slots for all classes together: [{def, sub, level}] -> {1: 4, 2: 3} or undefined when none of them casts.
+function totalSlots(list) {
+  const own = c => casterKind(c.def, c.sub) === "third" && !classSlots(c.def, 20) ? thirdSlots(c.level) : classSlots(c.def, c.level);
+  const cast = list.filter(c => c.def && !["", "pact"].includes(casterKind(c.def, c.sub)) && own(c)), pact = pactSlots(list);
+  if (!cast.length && !pact) return undefined;
+  const PART = { full: L => L, half: L => Math.floor(L / 2), halfup: L => Math.ceil(L / 2), third: L => Math.floor(L / 3) };
+  const out = cast.length === 1 ? { ...own(cast[0]) } : slotRow(cast.reduce((s, c) => s + PART[casterKind(c.def, c.sub)](c.level), 0));
+  if (pact) out[pact.lvl] = Math.min(9, (out[pact.lvl] || 0) + pact.n);
+  return out;
+}
+const baseClassName = n => String(n || "").replace(/\s*\((?:2014|2024)\)\s*$/, "");
+// A second class can have a feature or counter with the same name as the first one ("Spellcasting"): give it its own name.
+function apartFrom(def, others, sub) {
+  const keys = new Set(), ctr = new Set();
+  others.forEach(o => { if (!o.def) return; o.def.counters.forEach(c => ctr.add(c)); Object.values(o.def.levels).forEach(x => x.features.forEach(f => { if (!f.subclass || f.subclass === o.sub) keys.add(featureKey(f.name)); })); });
+  const short = baseClassName(def.name), clash = n => { const k = featureKey(n); return k !== ASI_KEY && keys.has(k); };
+  const nm = n => clash(n) ? `${n} (${short})` : n, cn = c => ctr.has(c) ? `${c} (${short})` : c;
+  if (!keys.size && !ctr.size) return def;
+  const levels = {};
+  Object.entries(def.levels).forEach(([L, x]) => {
+    levels[L] = { ...x,
+      // Extra Attack from two classes doesn't add up, so the second one only counts where it gives more attacks.
+      features: x.features.filter(f => !(featureKey(f.name) === "extraattack" && keys.has("extraattack") && +L < 11)).map(f => ({ ...f, name: nm(f.name), ...(f.choice && f.choice.follows ? { choice: { ...f.choice, follows: nm(f.choice.follows) } } : {}) })),
+      ...(x.counters ? { counters: Object.fromEntries(Object.entries(x.counters).map(([k, v]) => [cn(k), v])) } : {}) };
+  });
+  return { ...def, levels, counters: def.counters.map(cn) };
+}
+// "5d8 + 3d10" from the classes, same sizes together.
+function classHitDice(list) {
+  const m = new Map(); list.forEach(c => { const d = (c.def && c.def.hitDie) || 8; m.set(d, (m.get(d) || 0) + c.level); });
+  return [...m].map(([d, n]) => `${n}d${d}`).join(" + ");
+}
+function hitDiceGroups(text, level, used) {
+  const g = new Map(); [...String(text || "").matchAll(/(\d+)\s*d\s*(\d+)/gi)].forEach(m => g.set(+m[2], (g.get(+m[2]) || 0) + +m[1]));
+  if (!g.size) { const hd = parseHitDice(text, level); g.set(hd.die, hd.count); }
+  return [...g].map(([die, count]) => ({ die, count, left: Math.max(0, count - posInt(used && used[die])) }));
+}
+// Spent dice per size after a long rest: the biggest dice come back first.
+function hdUsedAfter(used, spent) {
+  const o = {}; let sum = 0; Object.entries(used || {}).forEach(([d, n]) => { if (posInt(n)) { o[d] = posInt(n); sum += o[d]; } });
+  Object.keys(o).map(Number).sort((a, b) => b - a).forEach(d => { const x = Math.min(o[d], Math.max(0, sum - spent)); o[d] -= x; sum -= x; if (!o[d]) delete o[d]; });
+  return o;
+}
+// Ability scores of 13 a class needs before you can mix it ("a|b" = either), and the proficiencies you get from it as a new class.
+const MULTI_RULES = {
+  Artificer: [["int"], "light and medium armor, shields, thieves' tools, tinker's tools"],
+  Barbarian: [["str"], "shields, simple weapons, martial weapons", "martial weapons, shields"],
+  Bard: [["cha"], "light armor, one skill, one musical instrument"],
+  Cleric: [["wis"], "light and medium armor, shields"],
+  Druid: [["wis"], "light and medium armor, shields (none made of metal)", "light armor, shields"],
+  Fighter: [["str|dex"], "light and medium armor, shields, simple weapons, martial weapons", "light and medium armor, shields, martial weapons"],
+  Monk: [["dex", "wis"], "simple weapons, shortswords", ""],
+  Paladin: [["str", "cha"], "light and medium armor, shields, simple weapons, martial weapons", "light and medium armor, shields, martial weapons"],
+  Ranger: [["dex", "wis"], "light and medium armor, shields, simple weapons, martial weapons, one skill from the class list", "light and medium armor, shields, martial weapons, one skill from the class list"],
+  Rogue: [["dex"], "light armor, one skill from the class list, thieves' tools"],
+  Sorcerer: [["cha"], ""], Warlock: [["cha"], "light armor, simple weapons", "light armor"], Wizard: [["int"], ""],
+};
 // One more hit die of the class's size: "3d8 + 2d10" with a d10 class becomes "3d8 + 3d10"; other groups stay.
-function bumpHitDice(text, hd, die) {
+function bumpHitDice(text, hd, die, multi) {
   const t = String(text || "").trim();
   const groups = [...t.matchAll(/(\d+)\s*d\s*(\d+)/gi)];
+  if (groups.length === 1 && multi && +groups[0][2] !== die) return `${hd.count}d${groups[0][2]} + 1d${die}`;
   if (groups.length <= 1) return (hd.count + 1) + "d" + (groups.length ? +groups[0][2] : die);
   const g = groups.find(m => +m[2] === die);
   if (!g) return t + " + 1d" + die;
@@ -2382,7 +2474,7 @@ function applyPlan(state, plan, opts) {
     const hd = parseHitDice(s.hitDice, s.level);
     const left = s.hitDiceLeft === "" || s.hitDiceLeft == null ? hd.count : Math.floor(n0(s.hitDiceLeft));
     s.level = String(o.levelTo);
-    s.hitDice = bumpHitDice(s.hitDice, hd, die);
+    s.hitDice = bumpHitDice(s.hitDice, hd, die, o.multi);
     s.hitDiceLeft = String(left + 1);
     const g = Math.floor(n0(o.hpGained));
     if (g > 0) { s.hpMax = String(n0(s.hpMax) + g); s.hpCur = String(n0(s.hpCur) + g); }
@@ -2775,9 +2867,13 @@ function rollDie(sides) {
   do crypto.getRandomValues(a); while (a[0] >= top);
   return a[0] % sides + 1;
 }
-const diceMods = () => { const m = {}; ABIL.forEach(a => { m[a] = abMod(a); }); if (state.spellAbility) m.spellmod = abMod(state.spellAbility); return m; };
-const spellAtk = () => state.spellAbility ? profBonus() + abMod(state.spellAbility) + num(state.spellBonus) : null;
-const spellDc = () => state.spellAbility ? 8 + profBonus() + abMod(state.spellAbility) + num(state.spellBonus) : null;
+const diceMods = () => { const m = {}; ABIL.forEach(a => { m[a] = abMod(a); }); if (castAbil()) m.spellmod = abMod(castAbil()); return m; };
+// A spell can have its own casting ability (a second class, a feat). asSpell runs fn with that spell's ability.
+let castAs = "";
+const castAbil = () => castAs || state.spellAbility;
+const asSpell = (sp, fn) => { const was = castAs; castAs = (sp && sp.abil) || ""; try { return fn(); } finally { castAs = was; } };
+const spellAtk = () => castAbil() ? profBonus() + abMod(castAbil()) + num(state.spellBonus) : null;
+const spellDc = () => castAbil() ? 8 + profBonus() + abMod(castAbil()) + num(state.spellBonus) : null;
 const skillMod = k => { const s = SKILLS.find(x => x[0] === k); return abMod(s[2]) + (state.skills[k] || 0) * profBonus(); };
 const saveMod = a => abMod(a) + (state.saves[a] ? profBonus() : 0);
 const initMod = () => abMod("dex") + num(state.initMisc);
@@ -2881,13 +2977,15 @@ function rollWeapon(w) {
   rollAttack({ title: w.name || "Attack", mod, opts });
 }
 // What a spell can roll with this slot.
-function spellRolls(sp, slot) {
+const spellRolls = (sp, slot) => asSpell(sp, () => spellRollsNow(sp, slot));
+function spellRollsNow(sp, slot) {
   const L = num(sp.lvl), hp = healParts(sp.desc);
   return rollOptions(sp.desc, { mods: diceMods(), slot, level: L ? 0 : num(state.level) || 1, heal: healFor(sp.desc, { spellLevel: L, slot }), temp: hp && hp.temp });
 }
 const isSpellAttack = sp => /\b(?:melee|ranged) spell attack\b/i.test(sp.desc || "");
 // Show a spell's rolls. auto: it was just cast, so roll the obvious one at once. Returns false when there is nothing to roll.
-function diceForSpell(sp, slot, auto) {
+const diceForSpell = (sp, slot, auto) => asSpell(sp, () => diceForSpellNow(sp, slot, auto));
+function diceForSpellNow(sp, slot, auto) {
   const opts = spellRolls(sp, slot), atk = isSpellAttack(sp), bonus = spellAtk(), dc = spellDc(), title = (sp.name || "Spell") + (slot > num(sp.lvl) ? ` (${ORD[slot]}-level slot)` : "");
   if (!opts.length && !(atk && bonus != null)) return false;
   const text = sp.desc || "", save = /\b(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throw/i.exec(text), cut = text.search(UP_CUT);
@@ -3266,19 +3364,33 @@ function srState() {
   const left = state.hitDiceLeft === "" ? hd.count : Math.max(0, Math.floor(num(state.hitDiceLeft)));
   return { hd, left, conMod: abMod("con") };
 }
+const srGroups = () => hitDiceGroups(state.hitDice, state.level, state.hdUsed);
+// Dice chosen to spend: [{d, n}], one entry per die size. Never more than what's left.
+function srPicked() {
+  const { hd, left } = srState(), int = v => Math.max(0, Math.floor(num(v)));
+  if ($("#srKinds").hidden) { const n = Math.min(left, int($("#srDice").value)); return n ? [{ d: hd.die, n }] : []; }
+  let rest = left; const out = [];
+  $("#srKinds").querySelectorAll("input").forEach(x => { const n = Math.min(rest, +x.max, int(x.value)); rest -= n; if (n) out.push({ d: +x.dataset.die, n }); });
+  return out;
+}
 function srUpdate() {
-  const { hd, left, conMod } = srState();
-  const d = $("#srDice"); d.max = String(left);
-  const n = Math.max(0, Math.min(left, Math.floor(num(d.value))));
-  $("#srInfo").textContent = `${left} of ${hd.count} hit dice left (d${hd.die})`;
+  const { hd, left, conMod } = srState(), pick = srPicked(), n = pick.reduce((s, p) => s + p.n, 0), groups = srGroups();
+  $("#srDice").max = String(left);
+  $("#srInfo").textContent = `${left} of ${hd.count} hit dice left (${groups.length > 1 ? state.hitDice : "d" + hd.die})`;
   const hp = shortRestHp({ spent: n, rolled: $("#srRoll").value, conMod, hpCur: state.hpCur, hpMax: state.hpMax });
   $("#srRoll").disabled = !n; $("#srDo").disabled = !n;
-  $("#srHint").textContent = n ? `Roll ${n}d${hd.die}${conMod ? " " + (conMod > 0 ? "+ " : "− ") + Math.abs(conMod * n) + " Con" : ""} → HP ${hp}${state.hpMax !== "" ? " / " + num(state.hpMax) : ""}` : "No dice: only short-rest abilities come back.";
+  $("#srHint").textContent = n ? `Roll ${pick.map(p => `${p.n}d${p.d}`).join(" + ")}${conMod ? " " + (conMod > 0 ? "+ " : "− ") + Math.abs(conMod * n) + " Con" : ""} → HP ${hp}${state.hpMax !== "" ? " / " + num(state.hpMax) : ""}` : "No dice: only short-rest abilities come back.";
 }
 function openShortRest() {
   if (location.hash !== "#combat") location.hash = "#combat";
-  const { left } = srState();
+  const { left } = srState(), groups = srGroups(), many = groups.length > 1, box = $("#srKinds");
   $("#srPanel").hidden = false; $("#srDice").value = left ? "1" : "0"; $("#srRoll").value = "";
+  $("#srOne").hidden = many; box.hidden = !many; box.textContent = "";
+  if (many) groups.forEach((g, i) => {
+    const l = el("label"), x = el("input", "num"); x.type = "number"; x.min = "0"; x.max = String(g.left); x.inputMode = "numeric"; x.dataset.die = g.die; x.dataset.live = "1"; x.value = "0"; x.oninput = srUpdate;
+    l.append(el("span", "lbl", `d${g.die} (${g.left} left)`), x); box.append(l);
+  });
+  if (many && left) { const f = [...box.querySelectorAll("input")].find(x => +x.max); if (f) f.value = "1"; }
   srUpdate(); $("#srPanel").scrollIntoView({ block: "nearest" }); (left ? $("#srRoll") : $("#srOk")).focus({ preventScroll: true });
 }
 $("#cbShortRest").onclick = openShortRest;
@@ -3286,19 +3398,19 @@ $("#btnShortRest").onclick = openShortRest;
 $("#srDice").addEventListener("input", srUpdate);
 $("#srRoll").addEventListener("input", srUpdate);
 $("#srDo").onclick = () => {
-  const { hd, left } = srState(), n = Math.max(0, Math.min(left, Math.floor(num($("#srDice").value)))); if (!n) return;
-  const r = rollParsed({ dice: [{ n, d: hd.die, sign: 1 }], flat: 0 }); $("#srRoll").value = r.total; srUpdate();
+  const pick = srPicked(); if (!pick.length) return;
+  const r = rollParsed({ dice: pick.map(p => ({ n: p.n, d: p.d, sign: 1 })), flat: 0 }); $("#srRoll").value = r.total; srUpdate();
   showDice({ title: "Hit dice", res: { ...r, label: "Before your Constitution" }, acts: [] }, "new");
 };
 $("#srCancel").onclick = () => { $("#srPanel").hidden = true; };
 $("#srOk").onclick = () => {
-  const { left, conMod } = srState();
-  const n = Math.max(0, Math.min(left, Math.floor(num($("#srDice").value))));
+  const { left, conMod } = srState(), pick = srPicked(), n = pick.reduce((s, p) => s + p.n, 0);
   if (n && $("#srRoll").value === "") { toast("Type the total you rolled, or set dice to 0"); $("#srRoll").focus(); return; }
   if (n) {
     const before = num(state.hpCur);
     state.hpCur = String(shortRestHp({ spent: n, rolled: $("#srRoll").value, conMod, hpCur: state.hpCur, hpMax: state.hpMax }));
     state.hitDiceLeft = String(left - n);
+    if (srGroups().length > 1) pick.forEach(p => { state.hdUsed[p.d] = posInt(state.hdUsed[p.d]) + p.n; });
     if (num(state.hpCur) > 0) { state.dsS = [false,false,false]; state.dsF = [false,false,false]; }
     toast(`Short rest: +${num(state.hpCur) - before} HP, ${left - n} hit dice left. Short-rest abilities restored.`);
   } else toast("Short rest: short-rest abilities restored");
@@ -3308,6 +3420,13 @@ $("#srOk").onclick = () => {
   if (cd && cd.reset === "Long rest") {
     const k = (cd.used || []).slice(0, abMax(cd)).lastIndexOf(true);
     if (k >= 0) { cd.used[k] = false; toast($("#toast").textContent.replace(/\.?$/, ".") + " Regained 1 Channel Divinity."); }
+  }
+  // Pact Magic slots come back on a short rest.
+  const pact = pactSlots(classList());
+  if (pact) {
+    const sl = state.slots[pact.lvl], mx = Math.max(0, Math.min(9, Math.floor(num(sl.max)))), u = (sl.used || []).slice(0, mx); let back = 0;
+    for (let k = mx - 1; k >= 0 && back < pact.n; k--) if (u[k]) { u[k] = false; back++; }
+    if (back) { sl.used = u; renderSlots(); renderSpells(); toast($("#toast").textContent.replace(/\.?$/, ".") + ` Regained ${back} Pact Magic slot${back > 1 ? "s" : ""}.`); }
   }
   fill(document); compute(); renderAbilities(); renderCombat(); touch();
 };
@@ -3412,7 +3531,7 @@ function slotsFree(l) { const s = state.slots[l]; const mx = Math.max(0, Math.mi
 function healFor(text, extra) {
   const parts = healParts(text); if (!parts) return "";
   const mods = {}; ABIL.forEach(a => { mods[a] = abMod(a); });
-  if (state.spellAbility) mods.spellmod = abMod(state.spellAbility);
+  if (castAbil()) mods.spellmod = abMod(castAbil());
   return formatHeal(parts, { mods, level: num(state.level), bonus: parts.temp ? 0 : state.healBonus, bonusPerLevel: !parts.temp && !!state.healBonusLvl, ...(extra || {}) });
 }
 // Put the real healing first in a row's one-line summary, in place of the rough one read from the text.
@@ -3458,7 +3577,8 @@ function upcastNote(desc) {
   return t.split(/(?<=\.)\s+/).filter(x => /\blevels? above\b|\bslot of \d/i.test(x)).join(" ").trim();
 }
 // What a spell does from a given slot, as short text: "9d6 fire", "2d8 + 5 healing", "+2 creatures". "" when the text doesn't say.
-function slotEffect(sp, slot) {
+const slotEffect = (sp, slot) => asSpell(sp, () => slotEffectNow(sp, slot));
+function slotEffectNow(sp, slot) {
   const all = String(sp.desc || ""), cut = all.search(UP_CUT), main = cut > 0 ? all.slice(0, cut) : all, up = upScale(all), steps = upSteps(up, slot), out = [];
   const heal = healFor(all, { spellLevel: num(sp.lvl), slot });
   if (heal && up) out.push(heal + ((healParts(all) || {}).temp ? " temporary hit points" : " healing"));
@@ -3469,7 +3589,7 @@ function slotEffect(sp, slot) {
     if (!hits.length) { const m = new RegExp(`(${DTYPES}) damage equal to (\\d+)d(\\d+)${MOD}`, "i").exec(main); if (m) hits.push({ n: +m[2], d: +m[3], mod: !!m[4], type: m[1].toLowerCase() }); }
     const named = new RegExp(`\\b(${DTYPES}) damage increases? by`, "i").exec(all), h = (named && hits.find(x => x.type === named[1].toLowerCase())) || hits.find(x => x.d === up.d) || (up.d ? null : hits[0]);
     if (h && (up.d === h.d || !up.d)) {
-      const flat = (h.mod && state.spellAbility ? abMod(state.spellAbility) : 0) + up.flat * steps;
+      const flat = (h.mod && castAbil() ? abMod(castAbil()) : 0) + up.flat * steps;
       out.push(`${h.n + up.n * steps}d${h.d}${flat ? (flat < 0 ? " − " : " + ") + Math.abs(flat) : ""} ${h.type}`);
       // "2d8 bludgeoning damage and 4d6 cold damage": keep the part that doesn't grow.
       const k = hits.indexOf(h), joined = (a, b) => a && b && /^\s*(?:damage)?\s*,?\s*(?:and|plus)\s*$/i.test(main.slice(a.end, b.at));
@@ -3495,7 +3615,7 @@ function castSpell(i, at) {
   upOpen.delete("s" + i);
   if (sp.conc) { state.concentration = sp.name || "a spell"; state.concSlot = used || 0; }
   renderSlots(); renderSpells(); compute(); renderCombat(); touch();
-  const heal = healFor(sp.desc, { spellLevel: L, slot: used || 0 });
+  const heal = asSpell(sp, () => healFor(sp.desc, { spellLevel: L, slot: used || 0 }));
   FX.play(fxTypes(sp.desc, sp.school, !!heal), used || 0);
   toast(`Cast ${sp.name || "spell"}` + (used ? ` with a ${ORD[used]}-level slot` + (used > L ? " (upcast)" : "") : "") + (used > L && !heal && slotEffect(sp, used) ? `: ${slotEffect(sp, used)}` : "") + (heal ? `. Heal ${heal}` : "") + (sp.conc ? ". Concentrating." : ""));
   if (diceOn && !diceForSpell(sp, used || 0, true)) closeTray();
@@ -3623,7 +3743,7 @@ function renderCombat() {
     } else { const b = el("button", "btn small", "Cast"); b.type = "button"; b.onclick = () => castSpell(i); btns.push(b); }
     entries.push({ key, slotRow, src: s, fav: !!s.fav, slot: turnSlot("spell", s), name: s.name, tags: tagEls(s), roles: entryRoles("spell", s, s.desc),
       sub: L ? `${ORD[L]}-level ${s.school || "spell"}` + (at > L ? ` · ${num(state.slots[L].max) ? `no ${ORD[L]}-level slots left, ` : ""}uses a ${ORD[at]}-level slot${slotEffect(s, at) ? ` (${slotEffect(s, at)})` : ""}` : "") : (s.school ? s.school + " cantrip" : "Cantrip"),
-      summary: withHeal(effectSummary(s.desc, { range: s.range, dur: s.dur, conc: s.conc, cantripLevel: L ? 0 : num(state.level) }), healFor(s.desc, { spellLevel: L, slot: at })), btns, desc: () => spellDesc(s),
+      summary: withHeal(effectSummary(s.desc, { range: s.range, dur: s.dur, conc: s.conc, cantripLevel: L ? 0 : num(state.level) }), asSpell(s, () => healFor(s.desc, { spellLevel: L, slot: at }))), btns, desc: () => spellDesc(s),
       rolls: () => spellRolls(s, at).length || isSpellAttack(s) ? () => diceForSpell(s, at) : null,
       out: L > 0 && !at, why: "No slots left" });
   });
@@ -3967,7 +4087,7 @@ function applyLock() {
   const b = $("#btnLock"); b.textContent = locked ? "Unlock sheet" : "Lock sheet"; b.setAttribute("aria-pressed", String(locked));
   document.querySelectorAll("main input, main select, main textarea").forEach(e => {
     if (e.closest("#page-combat") || e.closest("#page-journal") || e.closest("#picker") || e.closest("#ipicker") || e.closest("#fpicker") || e.closest("#importPanel")) return;
-    const live = LIVE_IDS.has(e.id) || /^sl\d_\d+$/.test(e.id) || /^it\d+[qe]$/.test(e.id);
+    const live = LIVE_IDS.has(e.id) || /^sl\d_\d+$/.test(e.id) || /^it\d+[qe]$/.test(e.id) || !!e.dataset.live;
     const off = locked && !live;
     if (e.type === "checkbox" || e.tagName === "SELECT") e.disabled = off; else e.readOnly = off;
   });
@@ -4529,12 +4649,58 @@ function renderClassBox() {
   $("#clEdit").textContent = isBuiltin(state.classId) ? "Customize" : "Edit class";
   $("#clCredit").hidden = !Object.keys(builtins).length;
   $("#clSummary").textContent = def ? `d${def.hitDie} hit die${def.spellAbility ? " · casts with " + ABN[def.spellAbility] : ""}${def.counters.length ? " · tracks " + def.counters.join(", ") : ""}` : "Pick a class to get level-up help. Homebrew works too: paste the class page and Claude reads it.";
+  renderMulti();
   if (typeof renderLevelUpButton === "function") renderLevelUpButton();
+}
+// Every class of the character with its definition, the linked one first. A clashing feature name in a later class gets the class added.
+function classList(st) {
+  const out = [];
+  classSplitLevels(st || state).forEach(c => { const d = getClass(c.id); out.push({ ...c, def: d && out.length ? apartFrom(d, out, c.sub) : d }); });
+  return out;
+}
+function classOptions(sel, not) {
+  const add = (label, list) => { list = list.filter(c => !not.includes(c.id)); if (!list.length) return; const g = el("optgroup"); g.label = label; list.forEach(c => { const o = el("option", null, c.name); o.value = "+" + c.id; g.append(o); }); sel.append(g); };
+  add("Your classes", listClasses());
+  const y = charEdition() || "2024";
+  [y, y === "2024" ? "2014" : "2024", "homebrew"].forEach(e => add(e === "homebrew" ? "Homebrew" : e + " rules", Object.values(builtins).filter(c => c.edition === e)));
+}
+function renderMulti() {
+  const box = $("#clMulti"); box.textContent = "";
+  if (!getClass(state.classId)) return;
+  const list = classList(), total = lvlOf(state.level);
+  // Hit dice that followed the classes keep following them when a level moves from one class to another.
+  const change = fn => {
+    const auto = !String(state.hitDice || "").trim() || parseHitDice(state.hitDice, state.level).count === total;
+    fn(); if (auto && classList().every(c => c.def)) { state.hitDice = classHitDice(classList()); state.hdUsed = {}; }
+    fill($("#page-character")); touch(); compute(); renderClassBox(); renderCounters();
+  };
+  if (list.length > 1) box.append(el("div", "hint", `${baseClassName(list[0].name)} has ${list[0].level} of your ${total} levels. The rest:`));
+  list.slice(1).forEach(c => {
+    if (!c.def) ensureClass(c.id).then(d => { if (d) renderClassBox(); });
+    const row = el("div", "cl-top"), m = state.multi[c.i], who = baseClassName(c.name);
+    const nm = el("div", "f"); nm.append(el("b", null, c.def ? c.def.name : c.name), el("span", null, "Class"));
+    const sl = el("label", "f"), s = el("select"); s.setAttribute("aria-label", who + " subclass");
+    const o0 = el("option", null, "Choose later"); o0.value = ""; s.append(o0); if (c.def) subclassOptions(s, c.def); s.value = c.sub;
+    s.onchange = () => { m.sub = s.value; touch(); renderClassBox(); }; sl.append(s, el("span", null, "Subclass"));
+    const ll = el("label", "f lv"), n = el("input", "num"); n.type = "number"; n.min = "1"; n.max = String(c.level + list[0].level - 1); n.value = String(c.level); n.setAttribute("aria-label", who + " level");
+    n.onchange = () => change(() => { m.level = String(Math.max(1, Math.min(+n.max, Math.floor(num(n.value)) || 1))); }); ll.append(n, el("span", null, "Level"));
+    const acts = el("div", "spell-tools"), cu = el("button", "btn small", "Catch up"), rm = el("button", "btn small warn", "Remove"); cu.type = rm.type = "button";
+    cu.title = `Fill in what ${who} gives up to level ${c.level}`; cu.disabled = !c.def; cu.onclick = () => openLevelPanel("catch", c.i);
+    rm.onclick = () => { const snap = JSON.stringify(state); change(() => { state.multi.splice(c.i, 1); }); closeLevelPanel(); luUndo = { id: activeId, snap }; toastUndo(`Removed ${who}. Its levels went to ${baseClassName(state.cls)}, and its abilities stay on your sheet.`); };
+    acts.append(cu, rm); row.append(nm, sl, ll, acts); box.append(row);
+  });
+  if (total > list.length) {
+    const s = el("select", "cl-small"); s.setAttribute("aria-label", "Add a class you already have levels in");
+    const o = el("option", null, "Already multiclassed? Add a class…"); o.value = ""; s.append(o); classOptions(s, list.map(c => c.id));
+    s.onchange = () => { const d = getClass(s.value.slice(1)); if (d) change(() => { state.multi.push({ id: d.id, name: d.name, sub: "", level: "1" }); }); };
+    box.append(s);
+  }
 }
 $("#clPick").addEventListener("change", e => {
   const v = e.target.value;
   if (v === "__add") { e.target.value = state.classId || ""; openClassEditor(null); return; }
   if (!v) { state.classId = ""; touch(); renderClassBox(); return; }
+  if (state.multi.some(m => m.id === v)) { toast("That's already one of your other classes"); renderClassBox(); return; }
   linkClass(v);
 });
 $("#clSub").addEventListener("change", e => {
@@ -4944,19 +5110,28 @@ function renderLevelUpButton() {
   $("#btnCatchUp").hidden = !getClass(state.classId);
 }
 function closeLevelPanel() { $("#luPanel").hidden = true; $("#luPanel").textContent = ""; }
-function openLevelPanel(mode) {
-  const def = getClass(state.classId);
-  if (!def) { toast("Link a class first"); $("#clPick").focus(); return; }
+// who: which class, -1 for the linked one or an index in state.multi. On a level-up the panel lets the player choose, or take a new class.
+function openLevelPanel(mode, who = -1) {
+  if (!getClass(state.classId)) { toast("Link a class first"); $("#clPick").focus(); return; }
   const L = lvlOf(state.level);
   if (mode === "up" && L >= 20) return;
-  const from = mode === "up" ? L : 0, to = mode === "up" ? L + 1 : L;
-  let sub = state.subclassName || "";
+  let def, from, to, sub, isNew;
+  // The character's classes as they will be: the chosen one at its new level.
+  const after = () => { const l = classList(); if (isNew) l.push({ id: def.id, sub, level: 1, def }); else { const c = l[who + 1]; c.level = to; c.sub = sub; } return l; };
+  const setWho = v => {
+    isNew = String(v)[0] === "+"; const l = classList();
+    if (isNew) { def = apartFrom(getClass(v.slice(1)), l, ""); from = 0; to = 1; sub = ""; who = v; }
+    else { who = +v; const c = l[who + 1]; def = c.def; sub = c.sub; from = mode === "up" ? c.level : 0; to = mode === "up" ? c.level + 1 : c.level; }
+  };
+  setWho(who); if (!def) { toast("Couldn't load that class. Try again in a moment."); return; }
   const panel = $("#luPanel"); panel.hidden = false;
   const open = new Set(), picked = new Map(), later = new Set(), ticks = new Map();   // kept while the panel redraws
   const asi = { mode: "", a: "", b: "", feat: "" };
+  const hdNow = () => /d\s*\d/i.test(state.hitDice || "") ? state.hitDice : after().length > 1 ? classHitDice(classList()) : `${parseHitDice(state.hitDice, state.level).count}d${def.hitDie}`;
   const render = () => {
     panel.textContent = "";
-    const plan = planLevels(state, def, from, to, sub);
+    const plan = planLevels(state, def, from, to, sub, after()), many = after().length > 1;
+    if (many) plan.pb = { from: stdPb(L), to: stdPb(L + 1) };
     const key = p => (p.feature.subclass || "") + "|" + featureKey(p.feature.name);
     const picksFor = p => {
       if (p.pick.follows) { const src = plan.features.find(q => featureKey(q.feature.name) === p.pick.follows); if (src && src.pick) return picksFor(src); }
@@ -4964,9 +5139,25 @@ function openLevelPanel(mode) {
     };
     let refresh = () => {};
     const head = el("div", "box-head");
-    head.append(el("h3", null, mode === "up" ? `Level ${to} ${def.name}` : `Catch up to level ${L}`),
+    head.append(el("h3", null, mode === "up" ? `Level ${to} ${def.name}` + (many ? `, character level ${L + 1}` : "") : `Catch up to ${many ? def.name + " " : ""}level ${to}`),
       el("span", "hint", mode === "up" ? "Nothing changes until you press Apply." : "Fills in what your class gives up to your current level. Nothing changes until you press Apply."));
     panel.append(head);
+    if (mode === "up") {
+      const row = el("label", "f lu-sub"), s = el("select");
+      classList().forEach(c => { if (!c.def) return; const o = el("option", null, `${c.def.name}: ${c.level} → ${c.level + 1}`); o.value = String(c.i); s.append(o); });
+      const g = el("option", null, "Multiclass: take a new class"); g.disabled = true; s.append(g); classOptions(s, classList().map(c => c.id));
+      s.value = String(who);
+      s.onchange = () => { setWho(s.value); [open, picked, later, ticks].forEach(x => x.clear()); Object.assign(asi, { mode: "", a: "", b: "", feat: "" }); render(); panel.querySelector("select").focus(); };
+      row.append(s, el("span", null, "Which class gains the level")); panel.append(row);
+      if (isNew) {
+        const old = (getClass(state.classId).edition || "") === "2014" && def.edition !== "2024", rule = MULTI_RULES[baseClassName(def.name)];
+        const short = classList().concat([{ name: def.name }]).map(c => ({ n: baseClassName(c.name), r: MULTI_RULES[baseClassName(c.name)] })).filter(c => c.r && c.r[0].some(a => !a.split("|").some(k => num(state[k]) >= 13)));
+        if (short.length) panel.append(el("div", "lu-note", "Your scores are below the multiclassing minimum: " + short.map(c => `${c.n} needs 13 in ${c.r[0].map(a => a.split("|").map(k => ABN[k]).join(" or ")).join(" and ")}`).join("; ") + ". Ask your DM if that's fine."));
+        const prof = rule ? (old || rule.length < 3 ? rule[1] : rule[2]) : null;
+        panel.append(el("div", "hint", prof == null ? "A new class usually gives fewer proficiencies than a starting one. Check your class text and add them on your sheet." : prof ? `Proficiencies from a new ${baseClassName(def.name)}: ${prof}. Add the ones you're missing on your sheet.` : `Taking ${baseClassName(def.name)} as a new class gives no extra proficiencies.`));
+        if (def.spellAbility && state.spellAbility && def.spellAbility !== state.spellAbility) panel.append(el("div", "hint", `${baseClassName(def.name)} casts with ${ABN[def.spellAbility]}. Spells you add from its list are set to that, and you can change it on each spell under "Cast with".`));
+      }
+    }
     if (plan.needsSubclass || (sub && mode === "catch")) {
       const lv = def.subclasses.map(s => s.levels.find(x => x > from && x <= to)).filter(Boolean)[0];
       const row = el("label", "f lu-sub"); const s = el("select");
@@ -5052,7 +5243,7 @@ function openLevelPanel(mode) {
     if (plan.pb.from !== plan.pb.to && mode === "up") lines.push(`Proficiency bonus: +${plan.pb.from} → +${plan.pb.to}`);
     if (plan.spellsKnown) lines.push(`Spells known: ${plan.spellsKnown.from === "" ? "–" : plan.spellsKnown.from} → ${plan.spellsKnown.to}. Pick them on the Spells page.`);
     if (plan.cantrips) lines.push(`Cantrips known: ${plan.cantrips.from === "" ? "–" : plan.cantrips.from} → ${plan.cantrips.to}. Pick them on the Spells page.`);
-    if (mode === "up") { const hd = parseHitDice(state.hitDice, state.level); lines.push(`Hit dice: ${hd.count}d${String(state.hitDice || "").trim() ? hd.die : def.hitDie} → ${hd.count + 1}d${String(state.hitDice || "").trim() ? hd.die : def.hitDie}`); }
+    if (mode === "up") { const now = hdNow(); lines.push(`Hit dice: ${now} → ${bumpHitDice(now, parseHitDice(now, state.level), def.hitDie, many)}`); }
     if (lines.length) { const ul = el("ul", "lu-lines"); lines.forEach(t => ul.append(el("li", null, t))); panel.append(ul); }
     if (plan.missingLevels.length) panel.append(el("div", "lu-note", `Your class table has nothing for level ${plan.missingLevels.join(", ")}. If that's wrong, use Edit class to add it.`));
     let hp = null;
@@ -5074,7 +5265,7 @@ function openLevelPanel(mode) {
       l.append(hp, el("span", null, `HP gained (roll d${def.hitDie} using your table's rule)`)); panel.append(l);
     }
     const acts = el("div", "spell-tools");
-    const apply = el("button", "btn primary", mode === "up" ? `Apply level ${to}` : "Apply"); apply.type = "button";
+    const apply = el("button", "btn primary", mode === "up" ? `Apply level ${many ? L + 1 : to}` : "Apply"); apply.type = "button";
     const missing = el("div", "hint"); missing.setAttribute("role", "status");
     refresh = () => {
       const need = [];
@@ -5090,11 +5281,15 @@ function openLevelPanel(mode) {
       const selected = new Set([...panel.querySelectorAll(".lu-row > input:checked")].map(c => +c.dataset.i));
       const picks = {}; plan.features.forEach((p, i) => { if (p.pick) picks[i] = later.has(key(p)) ? p.pick.picks : picksFor(p); });
       const snap = JSON.stringify(state);
-      if (sub && sub !== state.subclassName) { state.subclassName = sub; state.subclass = sub; }
-      const next = applyPlan(state, planLevels(state, def, from, to, sub), { selected, picks, asi: mode === "up" && plan.asi && asi.mode !== "later" ? asi : null, levelTo: mode === "up" ? to : undefined, hpGained: hp ? hp.value : 0, die: def.hitDie });
+      if (mode === "up") state.hitDice = hdNow();
+      const all = after(), plan2 = planLevels(state, def, from, to, sub, all);
+      if (isNew) state.multi.push({ id: def.id, name: def.name, sub, level: "1" });
+      else if (who >= 0) Object.assign(state.multi[who], { sub, level: String(to) });
+      else if (sub && sub !== state.subclassName) { state.subclassName = sub; state.subclass = sub; }
+      const next = applyPlan(state, plan2, { multi: many, selected, picks, asi: mode === "up" && plan.asi && asi.mode !== "later" ? asi : null, levelTo: mode === "up" ? L + 1 : undefined, hpGained: hp ? hp.value : 0, die: def.hitDie });
       state = hydrate(next);
       closeLevelPanel(); renderAll(); touch(); luUndo = { id: activeId, snap };
-      toastUndo(mode === "up" ? `Now level ${to}. ${selected.size ? "Check your new abilities under Actions & abilities." : ""}` : `Caught up to level ${L}.`);
+      toastUndo(mode === "up" ? `Now level ${L + 1}. ${selected.size ? "Check your new abilities under Actions & abilities." : ""}` : `Caught up to level ${to}.`);
     };
     const cancel = el("button", "btn", mode === "up" ? "Cancel" : "Skip, just link"); cancel.type = "button"; cancel.onclick = closeLevelPanel;
     acts.append(apply, cancel); panel.append(missing, acts); refresh();
@@ -5113,7 +5308,7 @@ function toastUndo(msg) {
 }
 // Linking a class to an existing character offers to fill in what the class gives up to its level.
 function afterClassLinked(def) {
-  const L = lvlOf(state.level), plan = planLevels(state, def, 0, L, state.subclassName);
+  const me = classList(), plan = planLevels(state, def, 0, me[0].level, state.subclassName, me);
   const anything = plan.needsSubclass || plan.features.some(p => p.status !== "same") || Object.keys(plan.slots).length || Object.keys(plan.counters).length;
   if (anything) openLevelPanel("catch"); else toast(`Linked ${def.name}`);
 }
@@ -5122,9 +5317,9 @@ $("#btnCatchUp").onclick = () => openLevelPanel("catch");
 function renderCounters() {
   const box = $(".cb-stats"); if (!box) return;
   box.querySelectorAll(".stat.ctr").forEach(n => n.remove());
-  const def = getClass(state.classId);
+  const defs = classList().map(c => c.def).filter(Boolean);
   Object.entries(state.counters || {}).forEach(([k, v]) => {
-    if (def && !def.counters.includes(k)) return;
+    if (defs.length && !defs.some(d => d.counters.includes(k))) return;
     const s = el("div", "stat ctr"); s.append(el("span", "lbl", k), el("b", "num", String(v))); box.append(s);
   });
 }
