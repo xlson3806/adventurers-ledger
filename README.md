@@ -22,7 +22,7 @@ Opening `index.html` by double-clicking won't fully work, because browsers block
 
 `spells-2024.json` has 459 spells for the 2024 rules: 339 with the free rules text (SRD 5.2.1, credited below) and 120 short unofficial summaries. `spells-homebrew.json` has 186 homebrew spells. 180 are from [Spells That Don't Suck](https://www.somanyrobots.com/s/Spells-That-Dont-Suck-compressed.pdf) by Omega Ankh and somanyrobots, which includes spells from Kibbles' Casting Compendium by KibblesTasty Homebrew LLC (https://www.kthomebrew.com/krd). Both are licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode) and were reformatted here. The other 6 are short summaries of spells from The Hunt by Ceadeus on World Anvil. The last filter in the spell list picks where the spells come from.
 
-`items.json` and `feats.json` are empty on purpose, since the text of the D&D books can't be relicensed here. You can always type entries in by hand. To make the built-in search work, fill the files using the format in [DATA.md](DATA.md).
+`items.json` (583 items for the 2014 rules) and `items-2024.json` (495 for 2024) hold the gear and magic items of the free rules (SRD 5.1 and 5.2.1, credited below), plus short unofficial summaries of popular items from other books. `feats.json` has 150 feats: 18 from the free rules, the rest summaries. The text was reformatted for this page. To add your own, use the format in [DATA.md](DATA.md).
 
 ## Classes
 

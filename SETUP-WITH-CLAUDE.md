@@ -89,7 +89,7 @@ After a few minutes, check that `https://THEIR-USERNAME.github.io/adventurers-le
 
 ### Claude artifact
 
-1. Publish these files together as a **new** artifact in the user's account: `index.html`, `spells.json`, `spells-2024.json`, `spells-homebrew.json`, `items.json`, `feats.json`, `classes.json`, `classes-homebrew.json`, `pdf.min.js`, `pdf.worker.min.js`. Use the title "Adventurer's Ledger". Follow your artifact tool's own instructions.
+1. Publish these files together as a **new** artifact in the user's account: `index.html`, `spells.json`, `spells-2024.json`, `spells-homebrew.json`, `items.json`, `items-2024.json`, `feats.json`, `classes.json`, `classes-homebrew.json`, `pdf.min.js`, `pdf.worker.min.js`. Use the title "Adventurer's Ledger". Follow your artifact tool's own instructions.
 2. Declare these capabilities on it:
 
    ```json
@@ -104,10 +104,9 @@ If you have no tool that publishes several files, say so and offer one of the ot
 
 ## Step 5: Items and feats (optional)
 
-The spell files already have the 2014 and 2024 spells and some homebrew. `items.json` and `feats.json` are empty because the text of the D&D books can't be shared under this project's license. Everything can still be typed in by hand. Offer the user these choices:
+The spell, item and feat files already have the free rules content for 2014 and 2024 and short summaries of popular entries from other books. Everything else can be typed in by hand. Offer the user these choices:
 
-- **Leave them empty** and type entries in.
-- **Add the free rules content** from the D&D System Reference Document (SRD). Find the current official version, check its license, convert it to the format in `DATA.md`, and add the attribution it requires to `README.md`.
+- **Keep them as they are.**
 - **Add their own homebrew**, which you convert to the format in `DATA.md`.
 
 Don't copy paid book content into a public repo or page. After changing a file, check that it's valid JSON, reload the page and search for one of the entries.

@@ -4,6 +4,7 @@ A D&D 5e character sheet. If the user wants to install, run or publish it, follo
 
 - The whole app is `index.html`. There is no build step, package manager or test suite.
 - `spells.json`, `items.json` and `feats.json` are fetched when the user opens each picker. Formats are in DATA.md.
+- `items.json` (2014) and `items-2024.json` load together. Items and feats follow the spell rule below: SRD text, or our own summaries marked `(summary)`.
 - `spells.json` holds the 2014 spells. Entries with source `PHB` are SRD 5.1 text; those marked `(summary)` are short summaries in our own words. Never paste book text into it.
 - `spells-2024.json` (2024 rules, `e` is `2024`) and `spells-homebrew.json` (`e` is `hb`) load with it, and the picker's source filter uses `e` and `b`. The same rule applies: only SRD or CC-BY text, or our own summaries. Keep the credits in README.md and the "About" boxes.
 - `classes-homebrew.json` holds homebrew classes (ids start with `homebrew`, and must not change) and subclasses that are added to the built-in classes at startup. Subclass names must not change either, because characters store them.

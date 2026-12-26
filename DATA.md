@@ -34,12 +34,15 @@ Start the part about higher slots with `At higher levels:`, and word it like "Th
 
 ## items.json
 
+`items-2024.json` uses the same format.
+
 `n`, `b` and `t` are required. Leave out any other field that doesn't apply.
 
 | Field | Meaning | Example |
 |---|---|---|
 | `n` | Name | `"Ember Knife"` |
 | `b` | Source | `"Homebrew"` |
+| `e` | Rules: `"2024"`, or `"hb"` for homebrew. Leave it out for 2014 | `"2024"` |
 | `t` | Type, one of the values in `ITEM_TYPES` in `index.html` | `"Weapon"` |
 | `r` | Rarity in lowercase, one of the values in `RARITIES` in `index.html` | `"uncommon"` |
 | `at` | Attunement: `1`, or text that follows "Requires attunement" | `"by a wizard"` |
@@ -65,12 +68,13 @@ An item can also have `vr`, which makes it a template applied to a base weapon o
 | `n` | Name | `"Steady Hands"` |
 | `b` | Source | `"Homebrew"` |
 | `x` | Description | `"You gain..."` |
+| `e` | Rules: `"2024"`, or `"hb"` for homebrew. Leave it out for 2014 | `"2024"` |
 | `c` | Category | `"General"` |
 | `p` | Prerequisite | `"Level 4+"` |
 | `a` | Ability increase | `"+1 Dex"` |
 | `rep` | `1` if it can be taken more than once | `1` |
 
-The edition filter treats feats whose source is listed in `FEAT_2024` in `index.html` as 2024, and all others as 2014.
+A feat without `e` whose source is listed in `FEAT_2024` in `index.html` also counts as 2024.
 
 ## classes-homebrew.json
 

@@ -1107,12 +1107,15 @@ td { padding: 4px; }
       <div class="inv-tools">
         <input id="fpSearch" type="search" placeholder="Search by name or effect, e.g. speed, spell, armor" aria-label="Search feats">
         <select id="fpCat" aria-label="Filter feats by category"></select>
-        <select id="fpEd" aria-label="Filter feats by rules edition">
-          <option value="">2014 and 2024 rules</option><option value="2014">2014 rules</option><option value="2024">2024 rules</option>
-        </select>
+        <select id="fpEd" aria-label="Filter by where the feat is from"></select>
       </div>
       <div class="hint" id="fpCount">Loading feats…</div>
       <div class="pk-list" id="fpList" style="background:var(--card)"></div>
+      <details class="hint"><summary>About the feat list</summary>
+        <p>Entries marked "Free rules" have the full text of the rules credited below. The ones marked "summary" are short unofficial summaries, so check them against your book.</p>
+        <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>, and material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. Both are licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
+        <p>The text was reformatted for this page.</p>
+      </details>
     </div>
     <div class="cards" id="feats"></div>
   </div>
@@ -1236,9 +1239,15 @@ td { padding: 4px; }
         <input id="ipSearch" type="search" placeholder="Search by name or effect, e.g. holding, fire, invisibility" aria-label="Search item list">
         <select id="ipType" aria-label="Filter item list by type"></select>
         <select id="ipRar" aria-label="Filter item list by rarity"></select>
+        <select id="ipSource" aria-label="Filter by where the item is from"></select>
       </div>
       <div class="hint" id="ipCount">Loading items…</div>
       <div class="pk-list" id="ipList" style="background:var(--card)"></div>
+      <details class="hint"><summary>About the item list</summary>
+        <p>Entries marked "Free rules" have the full text of the rules credited below. The ones marked "summary" are short unofficial summaries, so check them against your book.</p>
+        <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>, and material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. Both are licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
+        <p>The text was reformatted for this page, and magic weapons and armor that come in many kinds are one entry with a choice.</p>
+      </details>
     </div>
     <div class="inv-tools">
       <input id="itemSearch" type="search" placeholder="Search your items, places, notes" aria-label="Search items">
@@ -1507,18 +1516,21 @@ function loadSrd() {
   return srdPromise;
 }
 // Where a spell is from. e: "2024" or "hb" (homebrew); no e means the 2014 rules. b: the book, with " (summary)" when the text is our own.
+const FEAT_2024 = new Set(["XPHB", "EFA", "FRHoF", "ABH", "LFL"]);   // book codes that mean 2024 in lists without an e field
 const EDITIONS = [["2014", "2014 rules"], ["2024", "2024 rules"], ["hb", "Homebrew"]];
-const spellEd = s => s.e || "2014";
-const BOOK_NAMES = { "PHB": "Player's Handbook", "2024 SRD": "Player's Handbook (2024)", "2024 PHB": "Player's Handbook (2024)" };
+const spellEd = s => s.e || (FEAT_2024.has(s.b) ? "2024" : "2014");
+const BOOK_NAMES = { "SRD 5.1": "Free rules (SRD 5.1)", "SRD 5.2": "Free rules (SRD 5.2)", "PHB": "Player's Handbook", "2024 SRD": "Player's Handbook (2024)", "2024 PHB": "Player's Handbook (2024)" };
 const spellBook = s => { const b = String(s.b || "").replace(/ \(summary\)$/, ""); return BOOK_NAMES[b] || b || "Other"; };
 // The rules the character's class comes from: "2014", "2024" or "" when unknown.
 const charEdition = () => (/^(?:srd|tce)(2014|2024)/.exec(String(state.classId || "")) || /\((2014|2024)\)/.exec(String(state.cls || "")) || [])[1] || "";
-function buildPickerSources() {
-  const sel = $("#pkSource"), was = sel.value; sel.textContent = "";
+const inSource = (x, v) => { const [ed, book] = String(v || "").split("|"); return (!ed || spellEd(x) === ed) && (!book || spellBook(x) === book); };
+function buildPickerSources() { buildSources($("#pkSource"), srd); }
+function buildSources(sel, all) {
+  const was = sel.value; sel.textContent = "";
   const add = (to, v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; to.append(o); };
   add(sel, "", "All sources");
   EDITIONS.forEach(([e, label]) => {
-    const list = srd.filter(s => spellEd(s) === e); if (!list.length) return;
+    const list = all.filter(s => spellEd(s) === e); if (!list.length) return;
     const g = document.createElement("optgroup"); g.label = label;
     add(g, e, e === "hb" ? "All homebrew" : `All ${label}`);
     const n = new Map(); list.forEach(s => n.set(spellBook(s), (n.get(spellBook(s)) || 0) + 1));
@@ -1527,6 +1539,9 @@ function buildPickerSources() {
   });
   sel.value = was; if (sel.selectedIndex < 0) sel.value = "";
 }
+// Name of the book for a row, with "(summary)" when the text is our own, and the 2024 / Homebrew tag.
+const bookLabel = s => s.b ? spellBook(s) + (/\(summary\)$/.test(s.b) ? " (summary)" : "") : "";
+function editionTag(s) { const e = spellEd(s); if (e === "2014") return null; const t = document.createElement("span"); t.className = "pk-tag ed"; t.textContent = e === "hb" ? "Homebrew" : e; t.title = e === "hb" ? "Not official" : "2024 rules"; return t; }
 // a: another name for the same spell ("Bigby's Hand" for the free rules' "Arcane Hand"); co: classes that get it from an optional rule.
 const srdNames = s => [s.n, s.a].filter(Boolean).map(norm);
 // The same spell can be in both editions: the character's own rules win, then 2014, 2024 and homebrew.
@@ -1552,7 +1567,7 @@ function renderPicker() {
     const b = document.createElement("b"); b.textContent = s.n;
     if (s.k) { const t = document.createElement("span"); t.className = "pk-tag"; t.textContent = "C"; t.title = "Concentration"; b.append(t); }
     if (s.ri) { const t = document.createElement("span"); t.className = "pk-tag r"; t.textContent = "R"; t.title = "Ritual"; b.append(t); }
-    if (s.e) { const t = document.createElement("span"); t.className = "pk-tag ed"; t.textContent = s.e === "hb" ? "Homebrew" : s.e; t.title = s.e === "hb" ? "Not an official spell" : "2024 rules"; b.append(t); }
+    const et = editionTag(s); if (et) b.append(et);
     const meta = document.createElement("span"); meta.className = "hint";
     meta.textContent = `${s.l ? LVLNAME[s.l] : "Cantrip"} · ${s.s} · ${s.t} · ${s.r} · ${s.cl.join(", ")}${(s.co || []).length ? ` (optional: ${s.co.join(", ")})` : ""}${s.a ? " · also called " + s.a : ""}${s.b ? ` · ${spellBook(s)}${/\(summary\)$/.test(s.b) ? " (summary)" : ""}` : ""}`;
     main.append(b, meta);
@@ -1716,8 +1731,10 @@ $("#useAc").onclick = () => { state.ac = String(armorClass().total); $("#f-ac").
 const RARITIES = ["common", "uncommon", "rare", "very rare", "legendary", "artifact", "varies", "unknown", "unknown (magic)"];
 let itemsPromise = null, itemDb = [];
 function loadItemDb() {
-  if (!itemsPromise) itemsPromise = fetch("items.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(d => (itemDb = d)).catch(e => { itemsPromise = null; throw e; });
+  const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  // The 2024 list is an extra: without it the other one still works.
+  if (!itemsPromise) itemsPromise = Promise.all([get("items.json"), get("items-2024.json").catch(() => null)])
+    .then(([a, b]) => { if (!b) itemsPromise = null; itemDb = a.concat(b || []); buildSources($("#ipSource"), itemDb); return itemDb; }).catch(e => { itemsPromise = null; throw e; });
   return itemsPromise;
 }
 const attuneText = o => o.at ? "Requires attunement" + (o.at === 1 ? "" : " " + o.at) : "";
@@ -1770,7 +1787,7 @@ function buildItemPickerFilters() {
 }
 function renderItemPicker() {
   const q = norm($("#ipSearch").value), t = $("#ipType").value, r = $("#ipRar").value;
-  const hits = itemDb.filter(o => (!t || (t === "__magic" ? o.m : o.t === t)) && (!r || o.r === r) && (!q || norm(o.n).includes(q) || norm(o.x).includes(q)));
+  const hits = itemDb.filter(o => (!t || (t === "__magic" ? o.m : o.t === t)) && (!r || o.r === r) && inSource(o, $("#ipSource").value) && (!q || norm(o.n).includes(q) || norm(o.x).includes(q)));
   if (q) hits.sort((a, b) => (norm(b.n).includes(q) - norm(a.n).includes(q)) || a.n.localeCompare(b.n));
   const CAP = 150, shown = hits.slice(0, CAP);
   $("#ipCount").textContent = hits.length > CAP ? `Showing ${CAP} of ${hits.length} items` : `${hits.length} item${hits.length === 1 ? "" : "s"}`;
@@ -1781,8 +1798,9 @@ function renderItemPicker() {
     const main = document.createElement("button"); main.type = "button"; main.className = "pk-main"; main.setAttribute("aria-expanded", "false");
     const b = document.createElement("b"); b.textContent = o.n;
     if (o.at) { const tg = document.createElement("span"); tg.className = "pk-tag"; tg.textContent = "A"; tg.title = "Requires attunement"; b.append(tg); }
+    const et = editionTag(o); if (et) b.append(et);
     const meta = document.createElement("span"); meta.className = "hint";
-    meta.textContent = [o.t, o.r, attuneText(o), o.w ? o.w + " lb" : "", o.v ? o.v.toLocaleString() + " gp" : "", o.b].filter(Boolean).join(" · ");
+    meta.textContent = [o.t, o.r, attuneText(o), o.w ? o.w + " lb" : "", o.v ? o.v.toLocaleString() + " gp" : "", bookLabel(o)].filter(Boolean).join(" · ");
     main.append(b, meta);
     const btns = document.createElement("div"); btns.className = "chips";
     const bases = o.vr && !o.vr.none ? variantBases(o.vr) : null;
@@ -1822,13 +1840,14 @@ function renderItemPicker() {
     row.append(main, btns, desc); list.append(row);
   });
 }
+let ipSourceSet = false, fpSourceSet = false;
 $("#openItemPicker").onclick = async () => {
   const p = $("#ipicker"); p.hidden = false; p.scrollIntoView({ block: "start", behavior: "smooth" });
-  try { await loadItemDb(); renderItemPicker(); $("#ipSearch").focus({ preventScroll: true }); }
+  try { await loadItemDb(); if (!ipSourceSet) { ipSourceSet = true; $("#ipSource").value = charEdition(); } renderItemPicker(); $("#ipSearch").focus({ preventScroll: true }); }
   catch (e) { $("#ipCount").textContent = "The item list didn't load. Check your connection and press Browse item list again."; }
 };
 $("#closeItemPicker").onclick = () => { $("#ipicker").hidden = true; };
-["ipSearch", "ipType", "ipRar"].forEach(id => $("#" + id).addEventListener(id === "ipSearch" ? "input" : "change", () => itemDb.length && renderItemPicker()));
+["ipSearch", "ipType", "ipRar", "ipSource"].forEach(id => $("#" + id).addEventListener(id === "ipSearch" ? "input" : "change", () => itemDb.length && renderItemPicker()));
 
 /* ---------- delete (lists) ---------- */
 document.addEventListener("click", e => {
@@ -3318,13 +3337,12 @@ document.addEventListener("click", e => {
 
 /* ---------- feats ---------- */
 let featsPromise = null, featDb = [];
-const FEAT_2024 = new Set(["XPHB", "EFA", "FRHoF", "ABH", "LFL"]);
 function loadFeats() {
   if (!featsPromise) featsPromise = fetch("feats.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(d => (featDb = d)).catch(e => { featsPromise = null; throw e; });
   return featsPromise;
 }
-const featMeta = f => [f.c, f.p ? "Prereq: " + f.p : "", f.a, f.b].filter(Boolean).join(" · ");
+const featMeta = f => [f.c, f.p ? "Prereq: " + f.p : "", f.a, bookLabel(f)].filter(Boolean).join(" · ");
 function renderFeats() {
   const box = $("#feats");
   if (!state.feats.length) { box.innerHTML = `<div class="empty">No feats yet.</div>`; applyLock(); return; }
@@ -3342,7 +3360,7 @@ function renderFeats() {
 }
 function renderFeatPicker() {
   const q = norm($("#fpSearch").value), cat = $("#fpCat").value, ed = $("#fpEd").value;
-  const hits = featDb.filter(f => (!cat || (f.c || "Other") === cat) && (!ed || (ed === "2024") === FEAT_2024.has(f.b)) && (!q || norm(f.n).includes(q) || norm(f.x).includes(q)));
+  const hits = featDb.filter(f => (!cat || (f.c || "Other") === cat) && inSource(f, ed) && (!q || norm(f.n).includes(q) || norm(f.x).includes(q)));
   if (q) hits.sort((a, b) => (norm(b.n).includes(q) - norm(a.n).includes(q)) || a.n.localeCompare(b.n));
   $("#fpCount").textContent = `${hits.length} feat${hits.length === 1 ? "" : "s"}`;
   const have = new Set(state.feats.map(f => norm(f.name)));
@@ -3350,7 +3368,8 @@ function renderFeatPicker() {
   hits.forEach(f => {
     const row = el("div", "pk-row");
     const main = el("button", "pk-main"); main.type = "button";
-    main.append(el("b", null, f.n), el("span", "hint", featMeta(f)));
+    const fn = el("b", null, f.n), et = editionTag(f); if (et) fn.append(et);
+    main.append(fn, el("span", "hint", featMeta(f)));
     const add = el("button", "btn small primary pk-add", have.has(norm(f.n)) ? "Added" : "Add"); add.type = "button";
     if (have.has(norm(f.n)) && !f.rep) add.disabled = true;
     add.onclick = () => {
@@ -3370,6 +3389,7 @@ $("#openFeatPicker").onclick = async () => {
     if ($("#fpCat").options.length === 0) {
       const cats = [...new Set(featDb.map(f => f.c || "Other"))].sort();
       $("#fpCat").innerHTML = `<option value="">All categories</option>` + cats.map(c => `<option>${c}</option>`).join("");
+      buildSources($("#fpEd"), featDb); if (!fpSourceSet) { fpSourceSet = true; $("#fpEd").value = charEdition(); }
     }
     renderFeatPicker(); $("#fpSearch").focus({ preventScroll: true });
   } catch (e) { $("#fpCount").textContent = "The feat list didn't load. Check your connection and press Browse feats again."; }
