@@ -336,6 +336,7 @@ button.cb-suggest:hover { background: color-mix(in srgb, var(--gold) 18%, transp
 button.cb-suggest:active { transform: scale(.96); }
 .cb-why { font-size: 13px; color: var(--gold-ink); }
 .cb-turn .cb-row.has-star { grid-template-columns: auto minmax(0, 1fr) auto; }
+@media (max-width: 620px) { .cb-turn .cb-row.suggested > .cb-acts { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; } .cb-turn .cb-row.suggested.has-star > .cb-acts { grid-column: 2 / -1; } }
 .cb-turn .cb-row.has-star > .pk-desc, .cb-turn .cb-row.has-star > .slot-btns { grid-column: 2 / -1; }
 .cb-star { border: 0; background: transparent; padding: 0 2px; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; align-self: start; margin-top: 1px; }
 .cb-star[aria-pressed="true"] { color: var(--gold); }
