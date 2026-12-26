@@ -69,7 +69,7 @@ Open http://localhost:8000 and check, or ask the user to check:
 
 1. The character sheet appears.
 2. Type a character name, wait a few seconds and reload. The name is still there.
-3. "Browse spell list" opens and shows 0 spells. That's expected, see step 5.
+3. "Browse spell list" opens and shows spells.
 
 The address only works while the server is running. Tell the user how to start it again: they can ask you, or run the same command.
 
@@ -89,7 +89,7 @@ After a few minutes, check that `https://THEIR-USERNAME.github.io/adventurers-le
 
 ### Claude artifact
 
-1. Publish these files together as a **new** artifact in the user's account: `index.html`, `spells.json`, `items.json`, `feats.json`, `classes.json`, `pdf.min.js`, `pdf.worker.min.js`. Use the title "Adventurer's Ledger". Follow your artifact tool's own instructions.
+1. Publish these files together as a **new** artifact in the user's account: `index.html`, `spells.json`, `spells-2024.json`, `spells-homebrew.json`, `items.json`, `feats.json`, `classes.json`, `classes-homebrew.json`, `pdf.min.js`, `pdf.worker.min.js`. Use the title "Adventurer's Ledger". Follow your artifact tool's own instructions.
 2. Declare these capabilities on it:
 
    ```json
@@ -102,9 +102,9 @@ New artifacts are private. The user can share theirs from its page on claude.ai.
 
 If you have no tool that publishes several files, say so and offer one of the other two choices.
 
-## Step 5: Spells, items and feats (optional)
+## Step 5: Items and feats (optional)
 
-The three data files are empty because the text of the D&D books can't be shared under this project's license. Everything can still be typed in by hand. Offer the user these choices:
+The spell files already have the 2014 and 2024 spells and some homebrew. `items.json` and `feats.json` are empty because the text of the D&D books can't be shared under this project's license. Everything can still be typed in by hand. Offer the user these choices:
 
 - **Leave them empty** and type entries in.
 - **Add the free rules content** from the D&D System Reference Document (SRD). Find the current official version, check its license, convert it to the format in `DATA.md`, and add the attribution it requires to `README.md`.

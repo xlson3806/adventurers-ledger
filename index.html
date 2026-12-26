@@ -236,6 +236,7 @@ select optgroup { font-style: normal; font-weight: 700; }
 .inv-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .inv-tools input, .inv-tools select { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); padding: 5px 8px; }
 .inv-tools input { flex: 1; min-width: 160px; }
+.inv-tools select { max-width: 100%; }
 .item-card .meta { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .item-card[data-magic="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 
@@ -350,6 +351,7 @@ button.cb-suggest:active { transform: scale(.96); }
 .ab-src { color: var(--accent); }
 .slot-btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
 .slot-btn { font-weight: 700; }
+.up-note { flex-basis: 100%; }
 .ab-card .slot-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ab-card .meta { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ab-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -884,6 +886,7 @@ td { padding: 4px; }
     </div>
     <details class="hint" id="clCredit" hidden><summary>About the built-in classes</summary>
       <p>All 12 core classes with the Player's Handbook subclasses, for the 2014 and 2024 rules. The 2014 list also has the Artificer and the subclasses from Xanathar's Guide to Everything and Tasha's Cauldron of Everything. The 12 core classes and one subclass each come from the free rules credited below. The Artificer and the other subclasses are short unofficial summaries, so check them against your book. Press Customize to change a class or add a subclass.</p>
+      <p>Homebrew options aren't official, so ask your DM first. All of them are shortened and reworded. The Blood Hunter class and the Gunslinger, Juggernaut, Blood Domain, Runechild and Cerulean Spirit subclasses are by Matt Mercer. The Warlord class is based on Warlord v1.5 by KibblesTasty Homebrew LLC, available at <a href="https://www.kthomebrew.com/krd">https://www.kthomebrew.com/krd</a> and licensed under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 International License</a>. The other homebrew subclasses are from Tome of Heroes by Kobold Press.</p>
       <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
       <p>This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
       <p>The text was reformatted for this page, and action types, uses and recharges were added.</p>
@@ -1137,9 +1140,17 @@ td { padding: 4px; }
       <input id="pkSearch" type="search" placeholder="Search by name or effect, e.g. fire, heal, charm" aria-label="Search spells">
       <select id="pkLevel" aria-label="Filter by level"></select>
       <select id="pkClass" aria-label="Filter by class"></select>
+      <select id="pkSource" aria-label="Filter by where the spell is from"></select>
     </div>
     <div class="hint" id="pkCount">Loading spells…</div>
     <div class="pk-list" id="pkList"></div>
+    <details class="hint"><summary>About the spell list</summary>
+      <p>Pick where spells come from with the last filter: the 2014 rules, the 2024 rules or homebrew. Homebrew isn't official, so ask your DM first. Most Player's Handbook spells have the full text of the free rules credited below. The ones marked "summary" are short unofficial summaries, so check them against your book. "Optional" classes come from the extra class lists in Tasha's Cauldron of Everything, so ask your DM. Spells a subclass adds, such as domain spells, are under All classes.</p>
+      <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
+      <p>This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
+      <p>The homebrew spells are from <a href="https://www.somanyrobots.com/s/Spells-That-Dont-Suck-compressed.pdf">Spells That Don't Suck</a> by Omega Ankh and somanyrobots, which includes spells from Kibbles' Casting Compendium by KibblesTasty Homebrew LLC (<a href="https://www.kthomebrew.com/krd">https://www.kthomebrew.com/krd</a>). Both are licensed under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 International License</a>. A few are short summaries of spells from <a href="https://www.worldanvil.com/w/the-hunt-ceadeus">The Hunt</a> by Ceadeus.</p>
+      <p>The text was reformatted for this page, and some class lists were corrected.</p>
+    </details>
   </div>
   <div id="spellList" class="page"></div>
   <div class="box">
@@ -1415,7 +1426,7 @@ function renderSpells() {
         <textarea id="sp${i}x" data-bind="spells.${i}.desc" placeholder="Effect, damage, save, at higher levels" aria-label="Spell description"></textarea>
         <div class="chips role-pick" data-roles="spells.${i}"></div>
       </article>`).join("");
-    const slotInfo = l ? (num(state.slots[l].max) ? `${num(state.slots[l].max) - (state.slots[l].used || []).slice(0, num(state.slots[l].max)).filter(Boolean).length} of ${num(state.slots[l].max)} slots left` : "no slots set") : "at will";
+    const slotInfo = l ? slotInfoText(l) : "at will";
     groups.push(`<div class="page" style="gap:10px"><div class="lvl-head"><h3>${LVLNAME[l]}</h3><span class="hint" data-slotinfo="${l}">${slotInfo}</span></div>
       ${cards ? `<div class="cards">${cards}</div>` : `<div class="empty">${list.length ? "No prepared spells at this level." : "No spells at this level yet."}</div>`}</div>`);
   }
@@ -1435,20 +1446,51 @@ const SRD_CLASSES = ["Artificer","Bard","Cleric","Druid","Monk","Paladin","Range
 let srdPromise = null, srd = [];
 const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 function loadSrd() {
-  if (!srdPromise) srdPromise = fetch("spells.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(d => (srd = d)).catch(e => { srdPromise = null; throw e; });
+  const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  // The 2024 and homebrew lists are extras: if one doesn't load, the others still work and the next opening tries again.
+  if (!srdPromise) srdPromise = Promise.all([get("spells.json"), ...["spells-2024.json", "spells-homebrew.json"].map(f => get(f).catch(() => null))])
+    .then(([a, ...more]) => { if (more.includes(null)) srdPromise = null; srd = a.concat(...more.filter(Boolean)); buildPickerSources(); return srd; })
+    .catch(e => { srdPromise = null; throw e; });
   return srdPromise;
 }
-function srdFind(name) { const n = norm(name); return n ? srd.find(s => norm(s.n) === n) : null; }
-function inBook(name) { const n = norm(name); return state.spells.some(s => norm(s.name) === n); }
+// Where a spell is from. e: "2024" or "hb" (homebrew); no e means the 2014 rules. b: the book, with " (summary)" when the text is our own.
+const EDITIONS = [["2014", "2014 rules"], ["2024", "2024 rules"], ["hb", "Homebrew"]];
+const spellEd = s => s.e || "2014";
+const BOOK_NAMES = { "PHB": "Player's Handbook", "2024 SRD": "Player's Handbook (2024)", "2024 PHB": "Player's Handbook (2024)" };
+const spellBook = s => { const b = String(s.b || "").replace(/ \(summary\)$/, ""); return BOOK_NAMES[b] || b || "Other"; };
+// The rules the character's class comes from: "2014", "2024" or "" when unknown.
+const charEdition = () => (/^(?:srd|tce)(2014|2024)/.exec(String(state.classId || "")) || /\((2014|2024)\)/.exec(String(state.cls || "")) || [])[1] || "";
+function buildPickerSources() {
+  const sel = $("#pkSource"), was = sel.value; sel.textContent = "";
+  const add = (to, v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; to.append(o); };
+  add(sel, "", "All sources");
+  EDITIONS.forEach(([e, label]) => {
+    const list = srd.filter(s => spellEd(s) === e); if (!list.length) return;
+    const g = document.createElement("optgroup"); g.label = label;
+    add(g, e, e === "hb" ? "All homebrew" : `All ${label}`);
+    const n = new Map(); list.forEach(s => n.set(spellBook(s), (n.get(spellBook(s)) || 0) + 1));
+    [...n].sort((a, b) => b[1] - a[1]).forEach(([b, k]) => add(g, `${e}|${b}`, `${b} (${k})`));
+    sel.append(g);
+  });
+  sel.value = was; if (sel.selectedIndex < 0) sel.value = "";
+}
+// a: another name for the same spell ("Bigby's Hand" for the free rules' "Arcane Hand"); co: classes that get it from an optional rule.
+const srdNames = s => [s.n, s.a].filter(Boolean).map(norm);
+// The same spell can be in both editions: the character's own rules win, then 2014, 2024 and homebrew.
+function srdFind(name) {
+  const n = norm(name), all = n ? srd.filter(s => srdNames(s).includes(n)) : [];
+  return all.find(s => spellEd(s) === charEdition()) || all[0] || null;
+}
+function inBook(s) { const all = srdNames(s); return state.spells.some(x => all.includes(norm(x.name))); }
 function buildPickerFilters() {
   $("#pkLevel").innerHTML = `<option value="">All levels</option>` + LVLNAME.map((n, i) => `<option value="${i}">${i ? n : "Cantrips"}</option>`).join("");
   $("#pkClass").innerHTML = `<option value="">All classes</option>` + SRD_CLASSES.map(c => `<option>${c}</option>`).join("");
 }
 function renderPicker() {
-  const q = norm($("#pkSearch").value), lv = $("#pkLevel").value, cl = $("#pkClass").value;
-  const hits = srd.filter(s => (lv === "" || s.l === +lv) && (!cl || s.cl.includes(cl)) && (!q || norm(s.n).includes(q) || norm(s.x).includes(q)))
-    .sort((a, b) => q ? (norm(b.n).includes(q) - norm(a.n).includes(q)) || a.l - b.l || a.n.localeCompare(b.n) : a.l - b.l || a.n.localeCompare(b.n));
+  const q = norm($("#pkSearch").value), lv = $("#pkLevel").value, cl = $("#pkClass").value, [ed, book] = $("#pkSource").value.split("|");
+  const named = (s, w) => srdNames(s).some(x => x.includes(w));
+  const hits = srd.filter(s => (!ed || spellEd(s) === ed) && (!book || spellBook(s) === book) && (lv === "" || s.l === +lv) && (!cl || s.cl.includes(cl) || (s.co || []).includes(cl)) && (!q || named(s, q) || norm(s.x).includes(q)))
+    .sort((a, b) => q ? (named(b, q) - named(a, q)) || a.l - b.l || a.n.localeCompare(b.n) : a.l - b.l || a.n.localeCompare(b.n));
   $("#pkCount").textContent = `${hits.length} spell${hits.length === 1 ? "" : "s"}`;
   const list = $("#pkList"); list.textContent = "";
   hits.forEach(s => {
@@ -1457,11 +1499,12 @@ function renderPicker() {
     const b = document.createElement("b"); b.textContent = s.n;
     if (s.k) { const t = document.createElement("span"); t.className = "pk-tag"; t.textContent = "C"; t.title = "Concentration"; b.append(t); }
     if (s.ri) { const t = document.createElement("span"); t.className = "pk-tag r"; t.textContent = "R"; t.title = "Ritual"; b.append(t); }
+    if (s.e) { const t = document.createElement("span"); t.className = "pk-tag ed"; t.textContent = s.e === "hb" ? "Homebrew" : s.e; t.title = s.e === "hb" ? "Not an official spell" : "2024 rules"; b.append(t); }
     const meta = document.createElement("span"); meta.className = "hint";
-    meta.textContent = `${s.l ? LVLNAME[s.l] : "Cantrip"} · ${s.s} · ${s.t} · ${s.r} · ${s.cl.join(", ")}${s.b ? " · " + s.b : ""}`;
+    meta.textContent = `${s.l ? LVLNAME[s.l] : "Cantrip"} · ${s.s} · ${s.t} · ${s.r} · ${s.cl.join(", ")}${(s.co || []).length ? ` (optional: ${s.co.join(", ")})` : ""}${s.a ? " · also called " + s.a : ""}${s.b ? ` · ${spellBook(s)}${/\(summary\)$/.test(s.b) ? " (summary)" : ""}` : ""}`;
     main.append(b, meta);
     const add = document.createElement("button"); add.type = "button"; add.className = "btn small primary pk-add";
-    const have = inBook(s.n); add.textContent = have ? "Added" : "Add"; add.disabled = have;
+    const have = inBook(s); add.textContent = have ? "Added" : "Add"; add.disabled = have;
     const desc = spellDesc({ school: s.s, time: s.t, range: s.r, comp: s.c, dur: s.d, desc: s.x }); desc.hidden = true;
     main.onclick = () => { desc.hidden = !desc.hidden; main.setAttribute("aria-expanded", String(!desc.hidden)); };
     add.onclick = () => { addFromSrd(s); add.textContent = "Added"; add.disabled = true; };
@@ -1472,22 +1515,27 @@ function spellFromSrd(s) {
   return { lvl: String(s.l), name: s.n, prep: true, conc: s.k, ritual: s.ri, time: s.t, range: s.r, comp: s.c, dur: s.d, school: s.s, desc: s.x };
 }
 function addFromSrd(s) {
-  if (inBook(s.n)) { toast(s.n + " is already in your spellbook"); return; }
+  if (inBook(s)) { toast(s.n + " is already in your spellbook"); return; }
   state.spells.push(spellFromSrd(s));
   renderSpells(); compute(); touch(); toast(`Added ${s.n} to ${s.l ? LVLNAME[s.l] : "cantrips"}`);
 }
+let pkSourceSet = false;
 $("#openPicker").onclick = async () => {
   const p = $("#picker"); p.hidden = false;
   const cls = SRD_CLASSES.find(c => norm(state.spellClass).includes(c.toLowerCase()));
   if (cls && !$("#pkClass").value) $("#pkClass").value = cls;
   p.scrollIntoView({ block: "start", behavior: "smooth" });
-  try { await loadSrd(); renderPicker(); $("#pkSearch").focus({ preventScroll: true }); }
-  catch (e) { $("#pkCount").textContent = "The spell list didn't load. Check your connection and press Browse spell list again."; }
+  try {
+    await loadSrd();
+    if (!pkSourceSet) { pkSourceSet = true; $("#pkSource").value = charEdition(); }   // start with the character's own rules
+    renderPicker(); $("#pkSearch").focus({ preventScroll: true });
+  } catch (e) { $("#pkCount").textContent = "The spell list didn't load. Check your connection and press Browse spell list again."; }
 };
 $("#closePicker").onclick = () => { $("#picker").hidden = true; };
 $("#pkSearch").addEventListener("input", () => srd.length && renderPicker());
 $("#pkLevel").addEventListener("change", () => srd.length && renderPicker());
 $("#pkClass").addEventListener("change", () => srd.length && renderPicker());
+$("#pkSource").addEventListener("change", () => srd.length && renderPicker());
 $("#fillTyped").onclick = async () => {
   try { await loadSrd(); } catch (e) { toast("The spell list didn't load. Try again in a moment."); return; }
   let filled = 0; const missing = [];
@@ -1500,7 +1548,7 @@ $("#fillTyped").onclick = async () => {
     if (s.k && !sp.conc) { sp.conc = true; changed = true; }
     if (s.ri && !sp.ritual) { sp.ritual = true; changed = true; }
     if (String(sp.lvl) !== String(s.l)) { sp.lvl = String(s.l); changed = true; }
-    if (sp.name !== s.n) { sp.name = s.n; changed = true; }
+    if (sp.name !== s.n && norm(sp.name) === norm(s.n)) { sp.name = s.n; changed = true; }
     if (changed) filled++;
   });
   if (filled) { renderSpells(); compute(); touch(); }
@@ -1801,8 +1849,7 @@ function compute() {
   out("prepCount", state.spells.filter(s => num(s.lvl) > 0 && s.prep).length);
   for (let l = 1; l <= 9; l++) {
     const el = document.querySelector(`[data-slotinfo="${l}"]`); if (!el) continue;
-    const mx = num(state.slots[l].max); const used = (state.slots[l].used || []).slice(0, mx).filter(Boolean).length;
-    el.textContent = mx ? `${mx - used} of ${mx} slots left` : "no slots set";
+    el.textContent = slotInfoText(l);
   }
 
   // inventory
@@ -1887,9 +1934,9 @@ function effectSummary(text, extra) {
   let dice = dmg ? dmg[1] : "", beams = "";
   const cl = Math.floor(Number(x.cantripLevel) || 0);
   if (dmg && cl > 0) {
-    for (const m of t.matchAll(/\b(\d+)(?:st|nd|rd|th) level \((\d+d\d+)/gi)) if (+m[1] <= cl) dice = m[2];
+    for (const m of t.matchAll(/\b(\d+)(?:st|nd|rd|th)?(?: level)? \((\d+d\d+)/gi)) if (+m[1] <= cl) dice = m[2];
     const W = { two: 2, three: 3, four: 4 };
-    for (const m of t.matchAll(/\b(two|three|four) beams at (\d+)(?:st|nd|rd|th) level/gi)) if (+m[2] <= cl) beams = W[m[1].toLowerCase()] + " beams";
+    for (const m of t.matchAll(/\b(two|three|four) beams at (?:level )?(\d+)/gi)) if (+m[2] <= cl) beams = W[m[1].toLowerCase()] + " beams";
   }
   if (dmg && (!heal || dmg.index < heal.index)) parts.push(dice + " " + dmg[2].toLowerCase() + (beams ? " × " + beams : ""));
   else if (heal) parts.push("heals " + heal[1]);
@@ -2515,8 +2562,17 @@ function entryRoles(kind, entry, text) {
   return own.length ? own : guessRoles(kind, text);
 }
 // Healing in rules text: dice, flat numbers and "your … modifier / level" terms, read from the sentence that heals.
-// Returns {dice: "1d8" | "", flat: number, terms: ["spellmod" | "str".."cha" | "level"], per: {n, d, above} | null} or null.
+// Returns {dice: "1d8" | "", flat: number, terms: ["spellmod" | "str".."cha" | "level"], per: upScale() | null} or null.
 const AB_WORDS = { strength: "str", dexterity: "dex", constitution: "con", intelligence: "int", wisdom: "wis", charisma: "cha" };
+// "increases by 1d6 for each slot level above 3rd" (2014) or "… for each spell slot level above 3" (2024).
+// Returns {n, d, flat, every, above}: n dice of size d, or a flat amount, for every `every` levels above `above`. Null when absent.
+function upScale(text) {
+  const PER = "(?: hit points?)? for (?:each|every)( two)? (?:spell )?(?:slot )?(?:levels? )?above (?:the |level )?(\\d+)", N = "(?:(\\d+)d(\\d+)|(\\d+))", t = String(text || "");
+  // "increases by 1d6 for each …", "roll an additional 2d8 for each …", "gain 5 additional temporary hit points for each …"
+  const m = new RegExp(`increases? by (?:an? (?:additional|extra) )?${N}${PER}`, "i").exec(t) || new RegExp(`roll an additional ${N}${PER}`, "i").exec(t) || new RegExp(`gain ${N} additional temporary${PER}`, "i").exec(t);
+  return m ? { n: +(m[1] || 0), d: +(m[2] || 0), flat: +(m[3] || 0), every: m[4] ? 2 : 1, above: +m[5] } : null;
+}
+const upSteps = (up, slot) => up && slot > up.above ? Math.floor((slot - up.above) / up.every) : 0;
 function healParts(text) {
   const t = String(text || "");
   const HEALS = /\b(?:regains?|restores?|recovers?|gains?)\b(?=[^.]{0,80}?\bhit points?\b)/i;
@@ -2525,11 +2581,11 @@ function healParts(text) {
   const sentence = whole.slice(HEALS.exec(whole).index);   // numbers before "regains" are ranges and areas, not healing
   if (/\b(?:times|twice|half|double|triple)\b/i.test(sentence)) return null;   // "five times your level": too varied to fill in
   const TERM = String.raw`(?:\d+d\d+|\d+\b|your spellcasting ability modifier|your (?:strength|dexterity|constitution|intelligence|wisdom|charisma) modifier|your (?:[a-z]+ )?level)`;
-  const m = new RegExp(`(${TERM})((?:\\s*\\+\\s*${TERM})*)`, "i").exec(sentence.replace(/[−]/g, "-"));
+  const m = new RegExp(`(${TERM})((?:\\s*(?:\\+|plus)\\s*${TERM})*)`, "i").exec(sentence.replace(/[−]/g, "-"));
   if (!m) return null;
-  const terms = [m[1], ...[...m[2].matchAll(new RegExp(`\\+\\s*(${TERM})`, "gi"))].map(x => x[1])];
+  const terms = [m[1], ...[...m[2].matchAll(new RegExp(`(?:\\+|plus)\\s*(${TERM})`, "gi"))].map(x => x[1])];
   if (!terms.some(x => /\dd\d|your/i.test(x)) && !/\b\d+\s+(?:temporary\s+)?hit points\b/i.test(sentence)) return null;
-  const out = { dice: [], flat: 0, terms: [], per: null };
+  const out = { dice: [], flat: 0, terms: [], per: null, temp: /\btemporary hit points?\b/i.test(sentence) };
   terms.forEach(x => {
     const s = x.toLowerCase();
     if (/^\d+d\d+$/.test(s)) out.dice.push(s);
@@ -2538,8 +2594,7 @@ function healParts(text) {
     else if (/level$/.test(s)) out.terms.push("level");
     else { const w = /your (\w+) modifier/.exec(s); if (w && AB_WORDS[w[1]]) out.terms.push(AB_WORDS[w[1]]); }
   });
-  const up = /increases? by (\d+)d(\d+) for each (?:spell )?(?:slot )?level above (\d+)(?:st|nd|rd|th)/i.exec(t);
-  if (up) out.per = { n: +up[1], d: +up[2], above: +up[3] };
+  out.per = upScale(t);
   out.dice = out.dice.join(" + ");
   return out;
 }
@@ -2548,11 +2603,12 @@ function formatHeal(parts, ctx) {
   if (!parts) return "";
   const c = ctx || {}, mods = c.mods || {};
   let dice = parts.dice;
-  if (parts.per && c.slot > parts.per.above) {
-    const extra = parts.per.n * (c.slot - parts.per.above), m = /^(\d+)d(\d+)$/.exec(dice);
+  const steps = upSteps(parts.per, c.slot);
+  if (steps && parts.per.d) {
+    const extra = parts.per.n * steps, m = /^(\d+)d(\d+)$/.exec(dice);
     dice = m && +m[2] === parts.per.d ? `${+m[1] + extra}d${m[2]}` : [dice, `${extra}d${parts.per.d}`].filter(Boolean).join(" + ");
   }
-  let flat = parts.flat, unknown = [];
+  let flat = parts.flat + (steps ? parts.per.flat * steps : 0), unknown = [];
   parts.terms.forEach(k => {
     if (k === "level") flat += Math.floor(n0(c.level));
     else if (mods[k] == null) unknown.push(k === "spellmod" ? "spell mod" : k.toUpperCase());
@@ -3003,7 +3059,7 @@ function healFor(text, extra) {
   const parts = healParts(text); if (!parts) return "";
   const mods = {}; ABIL.forEach(a => { mods[a] = abMod(a); });
   if (state.spellAbility) mods.spellmod = abMod(state.spellAbility);
-  return formatHeal(parts, { mods, level: num(state.level), bonus: state.healBonus, bonusPerLevel: !!state.healBonusLvl, ...(extra || {}) });
+  return formatHeal(parts, { mods, level: num(state.level), bonus: parts.temp ? 0 : state.healBonus, bonusPerLevel: !parts.temp && !!state.healBonusLvl, ...(extra || {}) });
 }
 // Put the real healing first in a row's one-line summary, in place of the rough one read from the text.
 function withHeal(summary, heal) {
@@ -3033,20 +3089,61 @@ function paintRolePicks(root) {
     else box.append(el("span", "hint", "Auto"));
   });
 }
-function castSpell(i) {
+// The lowest slot that can cast a spell of level L right now, or 0.
+function lowestSlot(L) { for (let l = Math.max(1, L); l <= 9; l++) if (slotsFree(l) > 0) return l; return 0; }
+// "2 of 3 slots left", plus where to go when a level has run out.
+function slotInfoText(l) {
+  const mx = Math.floor(num(state.slots[l].max)), free = slotsFree(l), up = free ? 0 : lowestSlot(l);
+  return (mx ? `${free} of ${mx} slots left` : "no slots set") + (up ? ` · can use a ${ORD[up]}-level slot` : "");
+}
+const UP_CUT = /\bat higher levels?\b|\busing a higher-level\b/i;
+// The part of a spell's text about higher slots, or "".
+function upcastNote(desc) {
+  const t = String(desc || ""), cut = t.search(UP_CUT);
+  if (cut >= 0) return t.slice(cut).replace(/^(?:at higher levels?|using a higher-level(?: spell slot)?)[\s.:*_]*/i, "").trim();
+  return t.split(/(?<=\.)\s+/).filter(x => /\blevels? above\b|\bslot of \d/i.test(x)).join(" ").trim();
+}
+// What a spell does from a given slot, as short text: "9d6 fire", "2d8 + 5 healing", "+2 creatures". "" when the text doesn't say.
+function slotEffect(sp, slot) {
+  const all = String(sp.desc || ""), cut = all.search(UP_CUT), main = cut > 0 ? all.slice(0, cut) : all, up = upScale(all), steps = upSteps(up, slot), out = [];
+  const heal = healFor(all, { spellLevel: num(sp.lvl), slot });
+  if (heal && up) out.push(heal + ((healParts(all) || {}).temp ? " temporary hit points" : " healing"));
+  else if (up) {
+    // "8d6 fire damage", or "force damage equal to 1d8 + your spellcasting ability modifier"
+    const MOD = "(\\s*(?:\\+|plus) your spellcasting ability modifier)?";
+    const hits = [...main.matchAll(new RegExp(`(\\d+)d(\\d+)${MOD}\\s+(?:extra\\s+)?(${DTYPES})\\b`, "gi"))].map(m => ({ n: +m[1], d: +m[2], mod: !!m[3], type: m[4].toLowerCase(), at: m.index, end: m.index + m[0].length }));
+    if (!hits.length) { const m = new RegExp(`(${DTYPES}) damage equal to (\\d+)d(\\d+)${MOD}`, "i").exec(main); if (m) hits.push({ n: +m[2], d: +m[3], mod: !!m[4], type: m[1].toLowerCase() }); }
+    const named = new RegExp(`\\b(${DTYPES}) damage increases? by`, "i").exec(all), h = (named && hits.find(x => x.type === named[1].toLowerCase())) || hits.find(x => x.d === up.d) || (up.d ? null : hits[0]);
+    if (h && (up.d === h.d || !up.d)) {
+      const flat = (h.mod && state.spellAbility ? abMod(state.spellAbility) : 0) + up.flat * steps;
+      out.push(`${h.n + up.n * steps}d${h.d}${flat ? (flat < 0 ? " − " : " + ") + Math.abs(flat) : ""} ${h.type}`);
+      // "2d8 bludgeoning damage and 4d6 cold damage": keep the part that doesn't grow.
+      const k = hits.indexOf(h), joined = (a, b) => a && b && /^\s*(?:damage)?\s*,?\s*(?:and|plus)\s*$/i.test(main.slice(a.end, b.at));
+      [joined(hits[k - 1], h) && hits[k - 1], joined(h, hits[k + 1]) && hits[k + 1]].forEach(x => { if (x) out[0] += ` + ${x.n}d${x.d} ${x.type}`; });
+    } else if (steps) out.push(`+${up.d ? `${up.n * steps}d${up.d}` : up.flat * steps}${/hit points? increases? by/i.test(all) ? " hit points" : /challenge rating increases? by/i.test(all) ? " challenge rating" : ""}`);
+  }
+  const more = /\b(one|an|two) (?:more|additional|extra) (?:willing |undead )?([a-z]+?)s?\b[^.]{0,60}? for each (?:spell )?(?:slot )?(?:level )?above (?:level )?(\d+)/i.exec(all);
+  if (more && slot > +more[3]) { const n = (slot - +more[3]) * (/two/i.test(more[1]) ? 2 : 1); out.push(`+${n} ${n > 1 ? (more[2].toLowerCase() + "s").replace(/ys$/, "ies") : more[2].toLowerCase()}`); }
+  return out.join(", ");
+}
+const upOpen = new Set();   // spells whose slot choice is open on the Combat page (this visit only)
+// at: the slot level the player picked; without it, the lowest one that is free.
+function castSpell(i, at) {
   const sp = state.spells[i]; if (!sp) return;
   const L = num(sp.lvl); let used = null;
   if (L > 0) {
-    for (let l = L; l <= 9; l++) if (slotsFree(l) > 0) { used = l; break; }
+    if (at) { if (at < L || slotsFree(at) <= 0) { toast(`No ${ORD[at]}-level slots left`); return; } used = at; }
+    else used = lowestSlot(L) || null;
     if (used == null) { toast(`No ${ORD[L]}-level or higher slots left for ${sp.name || "that spell"}`); return; }
     const s = state.slots[used]; s.used = s.used || []; const mx = Math.floor(num(s.max));
     for (let j = 0; j < mx; j++) if (!s.used[j]) { s.used[j] = true; break; }
   }
+  upOpen.delete("s" + i);
   if (sp.conc) state.concentration = sp.name || "a spell";
   renderSlots(); renderSpells(); compute(); renderCombat(); touch();
   const heal = healFor(sp.desc, { spellLevel: L, slot: used || 0 });
   FX.play(fxTypes(sp.desc, sp.school, !!heal), used || 0);
-  toast(`Cast ${sp.name || "spell"}` + (used ? ` with a ${ORD[used]}-level slot` + (used > L ? " (upcast)" : "") : "") + (heal ? `. Heal ${heal}` : "") + (sp.conc ? ". Concentrating." : ""));
+  toast(`Cast ${sp.name || "spell"}` + (used ? ` with a ${ORD[used]}-level slot` + (used > L ? " (upcast)" : "") : "") + (used > L && !heal && slotEffect(sp, used) ? `: ${slotEffect(sp, used)}` : "") + (heal ? `. Heal ${heal}` : "") + (sp.conc ? ". Concentrating." : ""));
 }
 function spendSlotFor(a, l, dmg) {
   const s = state.slots[l]; s.used = s.used || []; const mx = Math.floor(num(s.max));
@@ -3144,15 +3241,32 @@ function renderCombat() {
   state.spells.map((s, i) => ({ s, i })).sort((a, b) => num(a.s.lvl) - num(b.s.lvl) || String(a.s.name).localeCompare(String(b.s.name))).forEach(({ s, i }) => {
     const L = num(s.lvl);
     if (!(s.name || "").trim() || (L > 0 && !s.prep)) return;
-    const btns = [];
-    let free = 0; for (let l = Math.max(1, L); l <= 9; l++) free += slotsFree(l);
+    const btns = [], at = L > 0 ? lowestSlot(L) : 0, key = "s" + i; let slotRow = null;
     if (L > 0) {
-      const b = el("button", "btn small primary", "Cast"); b.type = "button"; b.disabled = !free; b.onclick = () => castSpell(i); btns.push(b);
+      const b = el("button", "btn small primary", at > L ? `Cast (${ORD[at]})` : "Cast"); b.type = "button"; b.disabled = !at; b.onclick = () => castSpell(i); btns.push(b);
+      if (at > L) b.title = `Uses a ${ORD[at]}-level slot`;
+      if (at && lowestSlot(at + 1)) {
+        // Any higher slot left: let the player pick which one to spend.
+        const open = upOpen.has(key), u = el("button", "btn small", "Upcast"); u.type = "button"; u.dataset.free = "1"; u.dataset.up = key;
+        u.setAttribute("aria-expanded", String(open)); u.title = "Choose a higher spell slot";
+        u.onclick = () => { open ? upOpen.delete(key) : upOpen.add(key); renderCombat(); const n = document.querySelector(`[data-up="${key}"]`); if (n) n.focus({ preventScroll: true }); };
+        btns.push(u);
+        if (open) {
+          slotRow = el("div", "slot-btns");
+          for (let l = at; l <= 9; l++) {
+            if (!Math.floor(num(state.slots[l].max))) continue;
+            const fx = slotEffect(s, l), c = el("button", "btn small slot-btn", ORD[l] + (fx ? ": " + fx : "")); c.type = "button";
+            c.disabled = slotsFree(l) <= 0; c.title = c.disabled ? `No ${ORD[l]}-level slots left` : `Cast with a ${ORD[l]}-level slot (${slotsFree(l)} left)`;
+            c.onclick = () => castSpell(i, l); slotRow.append(c);
+          }
+          slotRow.append(el("span", "hint up-note", upcastNote(s.desc) || "This spell's description doesn't mention anything extra from a higher slot."));
+        }
+      }
     } else { const b = el("button", "btn small", "Cast"); b.type = "button"; b.onclick = () => castSpell(i); btns.push(b); }
-    entries.push({ key: "s" + i, src: s, fav: !!s.fav, slot: turnSlot("spell", s), name: s.name, tags: tagEls(s), roles: entryRoles("spell", s, s.desc),
-      sub: L ? `${ORD[L]}-level ${s.school || "spell"}` : (s.school ? s.school + " cantrip" : "Cantrip"),
-      summary: withHeal(effectSummary(s.desc, { range: s.range, dur: s.dur, conc: s.conc, cantripLevel: L ? 0 : num(state.level) }), healFor(s.desc, { spellLevel: L })), btns, desc: () => spellDesc(s),
-      out: L > 0 && !free, why: "No slots left" });
+    entries.push({ key, slotRow, src: s, fav: !!s.fav, slot: turnSlot("spell", s), name: s.name, tags: tagEls(s), roles: entryRoles("spell", s, s.desc),
+      sub: L ? `${ORD[L]}-level ${s.school || "spell"}` + (at > L ? ` · ${num(state.slots[L].max) ? `no ${ORD[L]}-level slots left, ` : ""}uses a ${ORD[at]}-level slot${slotEffect(s, at) ? ` (${slotEffect(s, at)})` : ""}` : "") : (s.school ? s.school + " cantrip" : "Cantrip"),
+      summary: withHeal(effectSummary(s.desc, { range: s.range, dur: s.dur, conc: s.conc, cantripLevel: L ? 0 : num(state.level) }), healFor(s.desc, { spellLevel: L, slot: at })), btns, desc: () => spellDesc(s),
+      out: L > 0 && !at, why: "No slots left" });
   });
   state.abilities.forEach((a, i) => {
     if (!(a.name || "").trim()) return;
@@ -3233,7 +3347,7 @@ function renderCombat() {
     e.block = e.out ? "" : turnBlock(e);
     [...(e.btns || []), ...(e.slotRow ? e.slotRow.children : [])].filter(b => b.tagName === "BUTTON").forEach(b => {
       if (e.block) { b.disabled = true; b.title = e.block; return; }
-      const use = b.onclick; if (!use || !inCombat()) return;
+      const use = b.onclick; if (!use || !inCombat() || b.dataset.free) return;   // data-free: only opens something
       b.onclick = () => { spendTurn(e); use(); renderCombat(); touch(); };
     });
   });
@@ -3342,7 +3456,7 @@ function estimateDamage(text, ctx) {
     let best = 0; for (const m of all.matchAll(/\b(\d+)(?:st|nd|rd|th)?(?: level)?\s*\((\d+)d(\d+)/gi)) if (+m[1] <= c.level) best = +m[2] * (+m[3] + 1) / 2;
     if (best > 0 && dice) total += best - avgDice(hits[0][1]);
   } else if (c.slot > c.spellLevel) {
-    const up = /increases? by (\d+)d(\d+) for (?:each|every) (?:spell )?(?:slot )?level above/i.exec(all); if (up) total += (c.slot - c.spellLevel) * +up[1] * (+up[2] + 1) / 2;
+    const up = upScale(all); if (up) total += upSteps(up, c.slot) * (up.n * (up.d + 1) / 2 + up.flat);
   }
   // "three darts", "three rays": each deals the damage. Eldritch Blast grows in beams.
   const many = /\b(two|three|four|five|six)\b[^.]{0,40}\b(?:darts|rays|beams|bolts|missiles)\b/i.exec(main);
@@ -3395,7 +3509,7 @@ function suggestFor(entries, role) {
   const breaks = e => busy && (e.key[0] === "s" ? e.src.conc : holds(e.src));   // would end what you're concentrating on
   const mod = state.spellAbility ? abMod(state.spellAbility) : 0;
   const caster = !!state.spellAbility && profBonus() + mod + num(state.spellBonus) >= 3 + Math.max(-9, ...state.weapons.map(w => num(calcWeapon(w).atk.replace("−", "-"))));
-  const slotOf = e => { const L = num(e.src.lvl); for (let l = Math.max(1, L); l <= 9; l++) if (slotsFree(l) > 0) return l; return L; };
+  const slotOf = e => lowestSlot(num(e.src.lvl)) || num(e.src.lvl);
   const dmg = e => {
     if (e.key[0] === "w") { const c = calcWeapon(e.src); return avgDice(c.dmg) * .65 * attackCount(); }
     if (e.key[0] === "s") return estimateDamage(e.src.desc, { level: num(state.level), spellLevel: num(e.src.lvl), slot: num(e.src.lvl) ? slotOf(e) : 0, mod }) * (breaks(e) ? .5 : 1);
@@ -3968,12 +4082,40 @@ function listClasses() { return Object.entries(index.classes || {}).filter(([, c
 // Built-in classes ("classes.json"): free System Reference Document text plus our own short subclass summaries. They ship with the page, so they are
 // never saved to the account or deleted; editing one makes your own copy.
 let builtins = {}, builtinsPromise = null;
-const isBuiltin = id => /^(srd|tce)20(14|24)/.test(String(id || ""));
+const isBuiltin = id => /^(?:(?:srd|tce)20(?:14|24)|homebrew)/.test(String(id || ""));
 function loadBuiltins() {
-  if (!builtinsPromise) builtinsPromise = fetch("classes.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(list => { list.forEach(d => { builtins[d.id] = { ...normalizeClassDef(d), edition: String(d.edition || "") }; }); renderClassBox(); renderCounters(); })
+  const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  // Homebrew is an extra: without it the official classes still work.
+  if (!builtinsPromise) builtinsPromise = Promise.all([get("classes.json"), get("classes-homebrew.json").catch(() => ({}))])
+    .then(([list, hb]) => {
+      const home = addHomebrewSubclasses(list, hb.subclasses || []);
+      [...list, ...(hb.classes || [])].forEach(d => { builtins[d.id] = { ...normalizeClassDef(d), edition: String(d.edition || ""), homebrewSubs: home[d.id] || [] }; });
+      renderClassBox(); renderCounters();
+    })
     .catch(e => { builtinsPromise = null; throw e; });
   return builtinsPromise;
+}
+// Puts each homebrew subclass into the classes named in `adds`. `level24` is the level a feature comes at in the 2024 classes, when it differs.
+function addHomebrewSubclasses(list, subs) {
+  const home = {};
+  subs.forEach(s => (s.adds || []).forEach(id => {
+    const d = list.find(x => x.id === id); if (!d || (d.subclasses || []).some(x => x.name === s.name)) return;
+    const levels = new Set();
+    s.features.forEach(({ level, level24, ...f }) => {
+      const L = d.edition === "2024" && level24 || level; levels.add(L);
+      (d.levels[L].features = d.levels[L].features || []).push({ ...f, subclass: s.name });
+    });
+    (d.subclasses = d.subclasses || []).push({ name: s.name, levels: [...levels] });
+    d.lists = { ...(d.lists || {}), ...(s.lists || {}) };
+    (home[id] = home[id] || []).push(s.name);
+  }));
+  return home;
+}
+// Fills a subclass menu, with the homebrew ones in a group of their own.
+function subclassOptions(sel, def) {
+  const home = def.homebrewSubs || [], add = (to, s) => { const o = el("option", null, s.name); o.value = s.name; to.append(o); };
+  def.subclasses.filter(s => !home.includes(s.name)).forEach(s => add(sel, s));
+  if (home.length) { const g = el("optgroup"); g.label = "Homebrew"; def.subclasses.filter(s => home.includes(s.name)).forEach(s => add(g, s)); sel.append(g); }
 }
 function getClass(id) { if (isBuiltin(id)) return builtins[id] || null; const d = id ? LS.get(CK(id)) : null; return d ? normalizeClassDef(d) : null; }
 async function ensureClass(id, force) {
@@ -4012,14 +4154,14 @@ function renderClassBox() {
   pick.append(opt("", "No class linked"));
   const group = (label, list) => { if (!list.length) return; const g = el("optgroup"); g.label = label; list.forEach(c => g.append(opt(c.id, c.name))); pick.append(g); };
   group("Your classes", classes);
-  ["2024", "2014"].forEach(y => group(y + " rules", Object.values(builtins).filter(c => c.edition === y)));
+  [["2024", "2024 rules"], ["2014", "2014 rules"], ["homebrew", "Homebrew"]].forEach(([y, label]) => group(label, Object.values(builtins).filter(c => c.edition === y)));
   pick.append(opt("__add", "+ Add a class…"));
   pick.value = classes.some(c => c.id === state.classId) || builtins[state.classId] ? state.classId : "";
   const def = getClass(state.classId);
   if (state.classId && !def) ensureClass(state.classId).then(d => { if (d) renderClassBox(); });
   const sub = $("#clSub"); sub.textContent = "";
   sub.append(opt("", def && def.subclasses.length ? "Choose later" : "No subclasses"));
-  (def ? def.subclasses : []).forEach(s => sub.append(opt(s.name, s.name)));
+  if (def) subclassOptions(sub, def);
   sub.value = def && def.subclasses.some(s => s.name === state.subclassName) ? state.subclassName : "";
   sub.disabled = !def || !def.subclasses.length;
   $("#clEdit").hidden = !def; $("#clDel").hidden = !def || isBuiltin(state.classId);
@@ -4065,7 +4207,7 @@ $("#clEdit").onclick = () => { const def = getClass(state.classId); if (def) ope
 function clStatus(t) { $("#clStatus").textContent = t || ""; }
 function openClassEditor(def) {
   $("#clEditor").hidden = false; clOpenLevel = null;
-  if (def) { clDraft = JSON.parse(JSON.stringify(def)); delete clDraft.edition;
+  if (def) { clDraft = JSON.parse(JSON.stringify(def)); delete clDraft.edition; delete clDraft.homebrewSubs;
     if (isBuiltin(def.id)) { clDraft.id = newId(); clDraft.name = def.name + ", my version"; }   // the built-in stays as it is
     $("#clPasteStep").hidden = true; renderClassReview(); }
   else { clDraft = null; clearClassFile(); $("#clPasteStep").hidden = false; $("#clReview").hidden = true; $("#clPaste").value = ""; clStatus(""); $("#clSplit").hidden = true; prepClaudeButton(); }
@@ -4468,7 +4610,7 @@ function openLevelPanel(mode) {
       const lv = def.subclasses.map(s => s.levels.find(x => x > from && x <= to)).filter(Boolean)[0];
       const row = el("label", "f lu-sub"); const s = el("select");
       const o0 = el("option", null, "Choose your subclass…"); o0.value = ""; s.append(o0);
-      def.subclasses.forEach(x => { const o = el("option", null, x.name); o.value = x.name; s.append(o); });
+      subclassOptions(s, def);
       s.value = sub; s.onchange = () => { sub = s.value; render(); };
       row.append(s, el("span", null, lv ? `Subclass (you get it at level ${lv})` : "Subclass"));
       panel.append(row);

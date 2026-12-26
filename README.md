@@ -18,11 +18,17 @@ Opening `index.html` by double-clicking won't fully work, because browsers block
 
 ## Spells, items and feats
 
-`spells.json`, `items.json` and `feats.json` are empty on purpose, since the text of the D&D books can't be relicensed here. You can always type entries in by hand. To make the built-in search work, fill the files using the format in [DATA.md](DATA.md).
+`spells.json` has 523 spells for the 2014 rules, each with the classes that can use it. 319 have the full text of the free rules (SRD 5.1, credited below). The other 204, from the Player's Handbook, Xanathar's, Tasha's and other books, are short unofficial summaries written for this project, not text from the books. They are marked "summary". The free rules text was reformatted for this page, and some class lists were corrected.
+
+`spells-2024.json` has 459 spells for the 2024 rules: 339 with the free rules text (SRD 5.2.1, credited below) and 120 short unofficial summaries. `spells-homebrew.json` has 186 homebrew spells. 180 are from [Spells That Don't Suck](https://www.somanyrobots.com/s/Spells-That-Dont-Suck-compressed.pdf) by Omega Ankh and somanyrobots, which includes spells from Kibbles' Casting Compendium by KibblesTasty Homebrew LLC (https://www.kthomebrew.com/krd). Both are licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode) and were reformatted here. The other 6 are short summaries of spells from The Hunt by Ceadeus on World Anvil. The last filter in the spell list picks where the spells come from.
+
+`items.json` and `feats.json` are empty on purpose, since the text of the D&D books can't be relicensed here. You can always type entries in by hand. To make the built-in search work, fill the files using the format in [DATA.md](DATA.md).
 
 ## Classes
 
 `classes.json` has all 12 core classes from the 2014 and 2024 rules, with the Player's Handbook subclasses. The 2014 list also has the Artificer and the subclasses from Xanathar's Guide to Everything and Tasha's Cauldron of Everything. The 12 core classes and one subclass each come from the free rules credited below. The Artificer and the other subclasses are short unofficial summaries written for this project, not text from the books. The free rules text was reformatted for this page, and action types, uses and recharges were added.
+
+`classes-homebrew.json` adds two homebrew classes and one homebrew subclass for each core class, all shortened and reworded. Blood Hunter, Gunslinger, Path of the Juggernaut, Blood Domain, Runechild and Way of the Cerulean Spirit are by Matt Mercer. Warlord is based on Warlord v1.5 by KibblesTasty Homebrew LLC (https://www.kthomebrew.com/krd, [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode)). The other subclasses are from Tome of Heroes by Kobold Press.
 
 This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
 

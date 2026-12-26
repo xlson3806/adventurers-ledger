@@ -4,6 +4,9 @@ A D&D 5e character sheet. If the user wants to install, run or publish it, follo
 
 - The whole app is `index.html`. There is no build step, package manager or test suite.
 - `spells.json`, `items.json` and `feats.json` are fetched when the user opens each picker. Formats are in DATA.md.
+- `spells.json` holds the 2014 spells. Entries with source `PHB` are SRD 5.1 text; those marked `(summary)` are short summaries in our own words. Never paste book text into it.
+- `spells-2024.json` (2024 rules, `e` is `2024`) and `spells-homebrew.json` (`e` is `hb`) load with it, and the picker's source filter uses `e` and `b`. The same rule applies: only SRD or CC-BY text, or our own summaries. Keep the credits in README.md and the "About" boxes.
+- `classes-homebrew.json` holds homebrew classes (ids start with `homebrew`, and must not change) and subclasses that are added to the built-in classes at startup. Subclass names must not change either, because characters store them.
 - `classes.json` holds the built-in 2014 and 2024 classes from the SRD. It loads at startup; the ids start with `srd2014`, `srd2024` or `tce2014` and must not change, because characters link to them. The 12 core classes and the first subclass of each are SRD text; the Artificer and the other subclasses are short summaries in our own words. Never paste book text into it.
 - A class feature with `choice` makes the level-up panel ask. `count` is the total picked by that level, and options come from the class's `lists` or the choice's own `options`. The picks are saved on the ability as `picks`. Never overwrite text a player wrote on their sheet.
 - `pdf.min.js` and `pdf.worker.min.js` are unmodified PDF.js. Don't edit them.

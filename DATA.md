@@ -6,7 +6,7 @@ If your repo or page is public, only add text you're allowed to share: your own 
 
 ## spells.json
 
-Every field is required.
+Every field is required except `co`, `a` and `e`. `spells-2024.json` and `spells-homebrew.json` use the same format.
 
 | Field | Meaning | Example |
 |---|---|---|
@@ -20,8 +20,13 @@ Every field is required.
 | `k` | Concentration | `false` |
 | `ri` | Ritual | `false` |
 | `cl` | Classes, always an array | `["Sorcerer", "Wizard"]` |
-| `b` | Source | `"Homebrew"` |
+| `co` | Classes that only get it from an optional rule | `["Bard"]` |
+| `a` | Another name, also used by the search | `"Bigby's Hand"` |
+| `b` | Source, shown in the source filter. End it with ` (summary)` if the text is a summary | `"Homebrew"` |
+| `e` | Rules: `"2024"`, or `"hb"` for homebrew. Leave it out for 2014 | `"hb"` |
 | `x` | Description | `"A dart of light..."` |
+
+Start the part about higher slots with `At higher levels:`, and word it like "The damage increases by 1d6 for each slot level above 1st." so the Upcast buttons can show the result.
 
 ```json
 [{"n":"Spark Dart","l":1,"s":"Evocation","t":"1 action","r":"60 feet","c":"V, S","d":"Instantaneous","k":false,"ri":false,"cl":["Sorcerer","Wizard"],"b":"Homebrew","x":"A dart of light strikes one creature you can see."}]
@@ -66,3 +71,10 @@ An item can also have `vr`, which makes it a template applied to a base weapon o
 | `rep` | `1` if it can be taken more than once | `1` |
 
 The edition filter treats feats whose source is listed in `FEAT_2024` in `index.html` as 2024, and all others as 2014.
+
+## classes-homebrew.json
+
+An object with two lists. The page works without this file.
+
+- `classes`: whole classes in the same format as `classes.json`, with `edition` set to `"homebrew"` and an `id` that starts with `homebrew`.
+- `subclasses`: subclasses to add to built-in classes. Each has `name`, `by` (who made it), `adds` (ids of the classes that get it), `features` and, if its features ask for a choice, `lists`. A feature is the same as in `classes.json`, plus `level`, and `level24` if the 2024 classes get it at another level.
