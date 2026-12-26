@@ -59,6 +59,25 @@ Start the part about higher slots with `At higher levels:`, and word it like "Th
 
 An item can also have `vr`, which makes it a template applied to a base weapon or armor. See `variantBases` and `variantItem` in `index.html`.
 
+## creatures.json
+
+| Field | Meaning | Example |
+|---|---|---|
+| `n` | Name | `"Wolf"` |
+| `b`, `e` | Source and rules, as for items | `"Homebrew"` |
+| `z`, `y` | Size and type | `"Medium"`, `"Beast"` |
+| `cr` | Challenge rating as a number. Leave it out for spirits and companions | `0.25` |
+| `ac`, `hp` | Armor class and hit points: a number or a formula | `13`, `"{30+5L-10}"` |
+| `sp`, `se`, `sk`, `l` | Speed, senses, skills, languages | `"40 ft"` |
+| `s` | The six ability scores, Strength first | `[12,15,12,3,12,6]` |
+| `sv` | Saving throws that differ from the ability modifier | `{"dex":4}` |
+| `rs`, `im`, `vu`, `ci` | Resistances, immunities, vulnerabilities, conditions it can't have | `"cold"` |
+| `t` | Traits: `[name, text]` | `[["Keen Smell","..."]]` |
+| `a` | Actions: `[name, text]`, and `"Bonus action"`, `"Reaction"` or `"Legendary"` if it isn't an action | `[["Bite","+4 to hit, reach 5 ft. Hit: 1d6 + 2 piercing damage."]]` |
+| `lv`, `fr`, `cl` | Lowest spell slot, the spell or subclass it comes from, and the class whose level counts | `2`, `"Summon Beast"`, `"Ranger"` |
+
+Formulas go in `{}` and add up whole numbers and these names: `L` slot level, `CL` class level, `PB` proficiency bonus, `SA` spell attack bonus, `DC` spell save DC, `MOD` spellcasting modifier. `{L/2}` rounds down.
+
 ## feats.json
 
 `n`, `b` and `x` are required.

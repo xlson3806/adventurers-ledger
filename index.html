@@ -421,6 +421,16 @@ button.cb-suggest:active { transform: scale(.96); }
 /* level up */
 .lu-panel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--gold); border-radius: var(--r); background: var(--card); }
 .lu-sub { max-width: 340px; }
+.cr-name { flex: 1; min-width: 0; display: grid; } .cr-name b { font-size: 17px; overflow-wrap: anywhere; }
+.cr-ac { text-align: center; display: grid; } .cr-ac b { font-size: 20px; line-height: 1; }
+.cr-hp { display: grid; gap: 4px; } .cr-hp b { font-size: 20px; }
+.cr-act { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; border-top: 1px dotted var(--line); padding-top: 6px; }
+.cr-act > div { display: grid; min-width: 0; } .cr-act .hint { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.cr-act .btn { flex: none; }
+.cr-block { display: grid; gap: 4px; padding-top: 6px; } .pk-desc .cr-block { padding: 0 0 6px; }
+.cr-saves { align-items: center; } .cr-warn { color: var(--danger); } .cr-notes { white-space: pre-wrap; font-size: 14px; }
+.cr-wide { grid-column: 1 / -1; }
+#crBox[data-empty] #crCards { display: none; }
 .cl-multi { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .cl-multi:empty { display: none; }
 .cl-multi > select { width: auto; max-width: 100%; }
@@ -864,6 +874,32 @@ td { padding: 4px; }
   <div class="box">
     <div class="box-head"><h3>Conditions</h3></div>
     <div class="chips" id="cbConds"></div>
+  </div>
+
+  <div class="box" id="crBox">
+    <div class="box-head"><h3>Creatures you control</h3><button class="btn small" type="button" id="crAdd">Add a creature</button></div>
+    <div class="box" id="crPicker" hidden style="background:var(--paper)">
+      <div class="box-head"><h3>Creature list</h3><button type="button" class="x" id="crClose" aria-label="Close creature list">×</button></div>
+      <div class="inv-tools">
+        <input id="crSearch" type="search" placeholder="Search by name or spell, e.g. wolf, summon beast" aria-label="Search creatures">
+        <select id="crType" aria-label="Filter by creature type"></select>
+        <select id="crMax" aria-label="Filter by challenge rating"></select>
+        <select id="crSource" aria-label="Filter by where the creature is from"></select>
+      </div>
+      <div class="inv-tools">
+        <label id="crAsBox" hidden>Add as <select id="crAs"><option value="ally">Creature I control</option><option value="shape">My Wild Shape</option></select></label>
+        <label id="crSlotBox">Spell slot used <select id="crSlot"><option value="0">Lowest</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option><option value="5">5th</option><option value="6">6th</option><option value="7">7th</option><option value="8">8th</option><option value="9">9th</option></select></label>
+        <button class="btn small" type="button" id="crBlank">Make my own</button>
+      </div>
+      <div class="hint" id="crCount" role="status">Loading creatures…</div>
+      <div class="pk-list" id="crList" style="background:var(--card)"></div>
+      <details class="hint"><summary>About the creature list</summary>
+        <p>Entries marked "Free rules" come from the rules credited below. The ones marked "summary" are short unofficial summaries, so check them against your book.</p>
+        <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>, and material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. Both are licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
+        <p>The text was reformatted for this page.</p>
+      </details>
+    </div>
+    <div class="cards" id="crCards"></div>
   </div>
 
   <div class="cb-grid">
@@ -1325,7 +1361,7 @@ function defaults() {
     traits: "", ideals: "", bonds: "", flaws: "", age: "", height: "", weight: "", eyes: "", skin: "", hair: "", backstory: "",
     spellClass: "", spellAbility: "", spellNotes: "", slots, spells: [],
     coins: { cp: "", sp: "", ep: "", gp: "", pp: "" }, items: [],
-    conditions: [], exhaustion: "", concentration: "", feats: [], abilities: [], activeForms: [],
+    conditions: [], exhaustion: "", concentration: "", feats: [], abilities: [], activeForms: [], creatures: [],
     resist: "", immune: "", vuln: "", condImmune: "",
     classId: "", subclassName: "", counters: {}, multi: [], hdUsed: {},
     combatRole: "", healBonus: "", healBonusLvl: false, spellBonus: ""
@@ -1982,6 +2018,7 @@ $("#btnRest").onclick = $("#cbLongRest").onclick = () => {
   const snap = JSON.stringify(state); $("#srPanel").hidden = true;
   if (state.hpMax !== "") state.hpCur = state.hpMax;
   state.hpTemp = ""; state.dsS = [false,false,false]; state.dsF = [false,false,false]; state.concentration = ""; state.activeForms = []; state.turn = { on: false };
+  state.creatures = state.creatures.filter(c => !c.shape && !c.conc); state.creatures.forEach(c => { c.hpCur = c.hpMax; c.hpTemp = ""; });
   { const hd = parseHitDice(state.hitDice, state.level); state.hitDiceLeft = String(longRestHitDiceLeft(hd.count, state.hitDiceLeft === "" ? hd.count : state.hitDiceLeft)); state.hdUsed = hdUsedAfter(state.hdUsed, hd.count - num(state.hitDiceLeft)); }
   restAbilities(["Short rest", "Long rest", "Dawn"]); renderAbilities();
   for (let l = 1; l <= 9; l++) state.slots[l].used = [];
@@ -3618,6 +3655,7 @@ function castSpell(i, at) {
   const heal = asSpell(sp, () => healFor(sp.desc, { spellLevel: L, slot: used || 0 }));
   FX.play(fxTypes(sp.desc, sp.school, !!heal), used || 0);
   toast(`Cast ${sp.name || "spell"}` + (used ? ` with a ${ORD[used]}-level slot` + (used > L ? " (upcast)" : "") : "") + (used > L && !heal && slotEffect(sp, used) ? `: ${slotEffect(sp, used)}` : "") + (heal ? `. Heal ${heal}` : "") + (sp.conc ? ". Concentrating." : ""));
+  offerCreature(sp, used || 0);
   if (diceOn && !diceForSpell(sp, used || 0, true)) closeTray();
 }
 function spendSlotFor(a, l, dmg) {
@@ -3657,7 +3695,7 @@ function renderCombat() {
     row.append(t, b); fb.append(row);
   });
   fb.hidden = !fb.childElementCount;
-  renderCounters();
+  renderCounters(); renderCreatures();
   // conditions
   const conds = $("#cbConds"); conds.textContent = "";
   const active = new Set(state.conditions || []);
@@ -5322,6 +5360,190 @@ function renderCounters() {
     if (defs.length && !defs.some(d => d.counters.includes(k))) return;
     const s = el("div", "stat ctr"); s.append(el("span", "lbl", k), el("b", "num", String(v))); box.append(s);
   });
+}
+
+/* ---------- creatures you control ---------- */
+/*<pure:creatures>*/
+// Numbers that follow the caster: "{11+L}", "{L/2}", "{5+5CL}". Only sums of whole numbers and names, nothing is ever run as code.
+function creatureNum(expr, vars) {
+  let sum = 0;
+  for (const m of String(expr).replace(/\s+/g, "").matchAll(/([+-]?)(\d*)([A-Z]*)(?:\/(\d+))?/g)) {
+    if (!m[2] && !m[3]) continue;
+    const v = (m[2] ? +m[2] : 1) * (m[3] ? n0(vars[m[3]]) : 1);
+    sum += (m[1] === "-" ? -1 : 1) * (m[4] ? Math.floor(v / +m[4]) : v);
+  }
+  return sum;
+}
+function creatureText(t, vars) {
+  if (typeof t !== "string") return t;
+  const out = t.replace(/\{([^}]*)\}/g, (_, x) => { const v = creatureNum(x, vars); return x === "SA" || /\bto hit/.test(t.slice(t.indexOf(_) + _.length, t.indexOf(_) + _.length + 8)) ? (v < 0 ? "−" + -v : "+" + v) : String(v); });
+  return out.replace(/\+ -(\d)/g, "− $1").replace(/(\d+d\d+) [+−] 0\b/g, "$1");
+}
+// A list entry as a card on the sheet. The card keeps its own copy, so the player can change anything.
+function creatureCard(c, vars) {
+  const tx = v => creatureText(v, vars), n = v => typeof v === "number" ? v : Math.max(1, creatureNum(String(v).replace(/[{}]/g, ""), vars));
+  const hp = n(c.hp);
+  return { name: c.n, kind: [c.z, c.y].filter(Boolean).join(" ") + (c.cr !== undefined ? ` · CR ${crText(c.cr)}` : c.fr ? ` · ${c.fr}` : ""), ac: String(n(c.ac)), hpMax: String(hp), hpCur: String(hp), hpTemp: "", speed: c.sp || "", s: c.s || [],
+    sv: Object.fromEntries(Object.entries(c.sv || {}).map(([k, v]) => [k, n0(typeof v === "string" ? creatureNum(v.replace(/[{}]/g, ""), vars) : v)])),
+    info: [["Skills", c.sk], ["Senses", tx(c.se)], ["Languages", c.l], ["Resists", c.rs], ["Immune to", c.im], ["Vulnerable to", c.vu], ["Can't be", c.ci]].filter(x => x[1]),
+    traits: (c.t || []).map(x => ({ n: x[0], x: tx(x[1]) })), acts: (c.a || []).map(x => ({ n: x[0], x: tx(x[1]), k: x[2] || "" })), notes: "" };
+}
+const crText = v => v === .125 ? "1/8" : v === .25 ? "1/4" : v === .5 ? "1/2" : String(v);
+// What an action rolls: its attack bonus (null when it isn't an attack) and the damage.
+function creatureRolls(text) {
+  const t = String(text || ""), h = /([+−-])\s?(\d+) to hit\b|Attack Roll:\s*([+−-])\s?(\d+)/i.exec(t), sign = h && (h[1] || h[3]);
+  const plain = t.replace(/\b\d+ \((\d+d\d+(?:\s*[+−-]\s*\d+)?)\)/g, "$1").replace(/(\d)\s*-\s*(\d)/g, "$1 − $2");
+  const flat = /\b(\d+) (acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder) damage/i.exec(plain);
+  const heal = /\bregains? (\d+d\d+(?:\s*[+−]\s*\d+)?)\b/i.exec(plain);
+  return { hit: h ? (sign === "+" ? 1 : -1) * +(h[2] || h[4]) : null, opts: rollOptions(plain, { mods: {}, heal: heal ? heal[1] : "" }), flat: flat ? `${flat[1]} ${flat[2].toLowerCase()} damage` : "" };
+}
+// "Bite. +5 to hit…" lines typed by the player.
+function parseActionLines(text) {
+  return String(text || "").split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => { const m = /^([^.:]{1,60})[.:]\s+(.+)$/.exec(l); return m ? { n: m[1].trim(), x: m[2].trim(), k: "" } : { n: l.slice(0, 60), x: l, k: "" }; });
+}
+/*</pure:creatures>*/
+let creatureDb = [], creaturePromise = null, creatureEdit = -1;
+const crOpen = new Set();
+function loadCreatures() {
+  if (!creaturePromise) creaturePromise = fetch("creatures.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { creatureDb = d; buildSources($("#crSource"), d); return d; }).catch(e => { creaturePromise = null; throw e; });
+  return creaturePromise;
+}
+// The caster's numbers. An entry for a class companion uses that class's level and casting ability.
+function creatureVars(c) {
+  const cl = classSplitLevels(state).find(x => baseClassName(x.name) === c.cl), def = c.cl && cl && getClass(cl.id), ab = (def && def.spellAbility) || state.spellAbility;
+  return asSpell({ abil: ab }, () => ({ L: Math.max(n0(c.lv), n0($("#crSlot").value)), PB: profBonus(), SA: spellAtk() == null ? profBonus() : spellAtk(), DC: spellDc() == null ? 8 + profBonus() : spellDc(), MOD: ab ? abMod(ab) : 0, CL: cl ? cl.level : lvlOf(state.level) }));
+}
+function creatureBlock(card) {
+  const d = el("div", "cr-block");
+  const line = (k, v) => { if (!v) return; const p = el("div"); p.append(el("b", null, k + " "), v); d.append(p); };
+  line("Speed", card.speed);
+  if (card.s && card.s.length) line("Scores", ABIL.map((a, i) => `${a.toUpperCase()} ${card.s[i]} (${fmt(Math.floor((num(card.s[i]) - 10) / 2))})`).join(", "));
+  (card.info || []).forEach(([k, v]) => line(k, v));
+  (card.traits || []).forEach(t => line(t.n + ".", t.x));
+  return d;
+}
+function renderCreaturePicker() {
+  const q = norm($("#crSearch").value), ty = $("#crType").value, max = $("#crMax").value, src = $("#crSource").value, list = $("#crList"); list.textContent = "";
+  const hits = creatureDb.filter(c => (!ty || c.y === ty) && (max === "" || (max === "none" ? c.cr === undefined : c.cr !== undefined && c.cr <= +max)) && inSource(c, src) && (!q || norm([c.n, c.y, c.fr].join(" ")).includes(q)))
+    .sort((a, b) => q ? !norm(a.n).startsWith(q) - !norm(b.n).startsWith(q) : 0);
+  const CAP = 100;
+  $("#crCount").textContent = hits.length > CAP ? `Showing ${CAP} of ${hits.length} creatures` : `${hits.length} creature${hits.length === 1 ? "" : "s"}`;
+  $("#crSlotBox").hidden = !hits.slice(0, CAP).some(c => c.lv);
+  hits.slice(0, CAP).forEach(c => {
+    const card = creatureCard(c, creatureVars(c)), row = el("div", "pk-row"), main = el("button", "pk-main"), b = el("b", null, c.n), et = editionTag(c); main.type = "button"; if (et) b.append(et);
+    main.append(b, el("span", "hint", `${card.kind} · AC ${card.ac} · ${card.hpMax} HP · ${card.speed} · ${bookLabel(c)}`)); main.setAttribute("aria-expanded", "false");
+    const add = el("button", "btn small primary pk-add", "Add"); add.type = "button"; add.onclick = () => { addCreature(card); };
+    const desc = el("div", "pk-desc"); desc.hidden = true;
+    main.onclick = () => { if (!desc.childElementCount) { desc.append(creatureBlock(card)); card.acts.forEach(a => { const p = el("div"); p.append(el("b", null, a.n + (a.k ? ` (${a.k.toLowerCase()})` : "") + ". "), a.x); desc.append(p); }); } desc.hidden = !desc.hidden; main.setAttribute("aria-expanded", String(!desc.hidden)); };
+    row.append(main, add, desc); list.append(row);
+  });
+}
+const CONC_SUMMON = /^(?:summon|conjure|giant insect|animate objects|create .*homunculus)/i;
+function addCreature(card) {
+  const c = JSON.parse(JSON.stringify(card)), as = $("#crAs").value;
+  const same = state.creatures.filter(x => String(x.name).replace(/ \d+$/, "") === c.name).length; if (same) c.name += " " + (same + 1);
+  if (as === "shape") {
+    if (state.creatures.some(x => x.shape)) { toast("You're already in a Wild Shape. End that one first."); return; }
+    c.shape = true;
+    if (charEdition() === "2024") {
+      // 2024 rules: you keep your own hit points and get temporary ones.
+      const d = classSplitLevels(state).find(x => /druid/i.test(x.name)), lv = d ? d.level : lvlOf(state.level), moon = d && /moon/i.test(d.sub), t = lv * (moon ? 3 : 1);
+      c.own = true; state.hpTemp = String(Math.max(num(state.hpTemp), t)); if (moon) c.ac = String(Math.max(num(c.ac), 13 + abMod("wis")));
+    }
+  } else if (state.concentration && CONC_SUMMON.test(state.concentration)) c.conc = state.concentration;
+  state.creatures.push(c); fill(document); compute(); renderCombat(); touch();
+  toast(`Added ${c.name}` + (c.own ? `. You have ${state.hpTemp} temporary HP` : "") + (c.conc ? `. It lasts while you concentrate on ${c.conc}` : ""));
+}
+function removeCreature(i, msg) {
+  const snap = JSON.stringify(state), c = state.creatures[i]; if (!c) return;
+  state.creatures.splice(i, 1); creatureEdit = -1; renderCombat(); touch(); luUndo = { id: activeId, snap }; toastUndo(msg || `Removed ${c.name}.`);
+}
+function creatureDamage(i, amt) {
+  amt = Math.floor(num(amt)); const c = state.creatures[i]; if (!c || amt <= 0) return;
+  const total = amt, t = Math.min(num(c.hpTemp), amt); c.hpTemp = num(c.hpTemp) - t ? String(num(c.hpTemp) - t) : ""; amt -= t;
+  const left = num(c.hpCur) - amt; c.hpCur = String(Math.max(0, left));
+  if (c.shape) {
+    // 2014 Wild Shape: at 0 you turn back, and what's left of the damage hits you.
+    if (left <= 0) { removeCreature(i, `Your ${c.name} form dropped to 0 HP, so you're back in your own shape.` + (left < 0 ? ` ${-left} damage carries over to you.` : "")); if (left < 0) { const keep = state.concentration; state.concentration = ""; applyDamage(-left); state.concentration = keep; renderCombat(); } }
+    if (state.concentration) { const dc = Math.max(10, Math.floor(total / 2)); if (diceOn) diceForConcentration(dc); else if (left > 0) toast(`Concentration check: Con save DC ${dc}`); }
+    if (left <= 0) return;
+  } else if (left <= 0) toast(`${c.name} is at 0 HP`);
+  renderCombat(); touch();
+}
+function rollCreatureAction(c, a) {
+  const r = creatureRolls(a.x), title = `${c.name}: ${a.n}`;
+  if (r.hit != null) rollAttack({ title, mod: r.hit, opts: r.opts, sub: r.opts.length ? "" : r.flat });
+  else if (r.opts.length) showDice({ title, sub: "", acts: optionActs(r.opts, { title, half: /\bhalf\b/i.test(a.x) }, false) });
+}
+function renderCreatures() {
+  const box = $("#crCards"); if (!box) return; const list = state.creatures || []; box.textContent = "";
+  $("#crBox").toggleAttribute("data-empty", !list.length);
+  list.forEach((c, i) => {
+    const card = el("article", "card cr-card"), cur = num(c.hpCur), mx = num(c.hpMax), btn = (t, cls, on, title) => { const b = el("button", "btn small" + (cls ? " " + cls : ""), t); b.type = "button"; b.onclick = on; if (title) b.title = title; return b; };
+    const top = el("div", "card-top"), h = el("div", "cr-name"); h.append(el("b", null, c.name || "Creature"), el("span", "hint", [c.shape ? "Your Wild Shape" : "", c.kind].filter(Boolean).join(" · "))); top.append(h);
+    const ac = el("div", "cr-ac"); ac.append(el("span", "lbl", "AC"), el("b", "num", c.ac || "–")); top.append(ac); card.append(top);
+    if (c.own) card.append(el("div", "hint", "Your own hit points and temporary HP count in this shape (2024 rules)."));
+    else {
+      const hp = el("div", "cr-hp"), bar = el("div", "hpbar"), fillBar = el("i"), pct = mx ? Math.max(0, Math.min(100, cur / mx * 100)) : 0; bar.setAttribute("data-hpbar-c", ""); bar.dataset.state = pct <= 25 ? "crit" : pct <= 50 ? "low" : "ok"; fillBar.style.width = pct + "%"; bar.append(fillBar);
+      const nums = el("div"); nums.append(el("b", "num", String(cur)), el("span", "hint", ` / ${mx} HP` + (num(c.hpTemp) ? ` + ${num(c.hpTemp)} temporary` : ""))); hp.append(nums, bar);
+      const adj = el("div", "hp-adjust"), amt = el("input", "num"); amt.type = "number"; amt.min = "0"; amt.inputMode = "numeric"; amt.placeholder = "Amount"; amt.setAttribute("aria-label", `HP amount for ${c.name}`);
+      adj.append(amt, btn("Damage", "warn", () => creatureDamage(i, amt.value)), btn("Heal", "", () => { const v = Math.floor(num(amt.value)); if (v > 0) { c.hpCur = String(mx ? Math.min(mx, cur + v) : cur + v); renderCombat(); touch(); } }), btn("Temp", "", () => { const v = Math.floor(num(amt.value)); if (v > 0) { c.hpTemp = String(Math.max(v, num(c.hpTemp))); renderCombat(); touch(); } }, "Set temporary HP"));
+      amt.onkeydown = e => { if (e.key === "Enter") creatureDamage(i, amt.value); };
+      card.append(hp, adj);
+    }
+    if (c.conc) card.append(el("div", "hint" + (state.concentration === c.conc ? "" : " cr-warn"), state.concentration === c.conc ? `Lasts while you concentrate on ${c.conc}.` : `You stopped concentrating on ${c.conc}, so it should leave.`));
+    if (c.speed) card.append(el("div", "hint", "Speed " + c.speed));
+    (c.acts || []).forEach(a => {
+      const row = el("div", "cr-act"), r = creatureRolls(a.x), tx = el("div"), nm = el("b", null, a.n); if (a.k) nm.append(el("span", "pk-tag r", a.k)); tx.append(nm, el("span", "hint", a.x)); row.append(tx);
+      if (r.hit != null || r.opts.length) { const b = btn(r.hit != null ? `Attack ${fmt(r.hit)}` : "Roll", "dice-only", () => rollCreatureAction(c, a)); row.append(b); }
+      card.append(row);
+    });
+    if (c.s && c.s.length) {
+      const sv = el("div", "chips cr-saves"); sv.append(el("span", "lbl", "Saves"));
+      ABIL.forEach((a, k) => { const m = c.sv && c.sv[a] !== undefined ? num(c.sv[a]) : Math.floor((num(c.s[k]) - 10) / 2), b = el("button", "cond", `${a.toUpperCase()} ${fmt(m)}`); b.type = "button"; b.title = `Roll a ${ABN[a]} save for ${c.name}`; b.onclick = () => { if (diceOn) rollD20({ title: `${c.name}: ${ABN[a]} save`, label: "", mod: m }); }; sv.append(b); });
+      card.append(sv);
+    }
+    const more = el("details", "hint"); more.open = crOpen.has(i); more.ontoggle = () => { more.open ? crOpen.add(i) : crOpen.delete(i); }; more.append(el("summary", null, "Everything else"), creatureBlock(c)); if ((c.traits || []).length || (c.info || []).length) card.append(more);
+    if (c.notes && creatureEdit !== i) card.append(el("div", "cr-notes", c.notes));
+    if (creatureEdit === i) card.append(creatureForm(c, i));
+    const acts = el("div", "spell-tools"); acts.append(btn(creatureEdit === i ? "Done" : "Edit", "edit-only", () => { creatureEdit = creatureEdit === i ? -1 : i; renderCombat(); }), btn(c.shape ? "End Wild Shape" : "Remove", "", () => removeCreature(i, c.shape ? "Back in your own shape." : ""))); card.append(acts);
+    box.append(card);
+  });
+}
+function creatureForm(c, i) {
+  const f = el("div", "meta"), inp = (label, key, type) => { const l = el("label", "f"), x = el("input"); x.id = `cr${i}${key}`; if (type) { x.type = type; x.className = "num"; } x.value = c[key] || ""; x.oninput = () => { c[key] = x.value; touch(); }; l.append(x, el("span", null, label)); return l; };
+  f.append(inp("Name", "name"), inp("AC", "ac", "number"), inp("Max HP", "hpMax", "number"), inp("HP now", "hpCur", "number"), inp("Speed", "speed"), inp("Kind", "kind"));
+  const area = (label, val, on, ph) => { const l = el("label", "f cr-wide"), t = el("textarea"); t.value = val; t.placeholder = ph || ""; t.onchange = () => { on(t.value); touch(); }; l.append(t, el("span", null, label)); return l; };
+  f.append(area("Actions, one per line", (c.acts || []).map(a => `${a.n}. ${a.x.replace(/\n+/g, " ")}`).join("\n"), v => { const kinds = new Map((c.acts || []).map(a => [a.n, a.k])); c.acts = parseActionLines(v).map(a => ({ ...a, k: kinds.get(a.n) || "" })); }, "Bite. +4 to hit, reach 5 ft. Hit: 1d6 + 2 piercing damage."),
+    area("Notes", c.notes || "", v => { c.notes = v; }));
+  return f;
+}
+async function openCreaturePicker(search, slot) {
+  const p = $("#crPicker"); p.hidden = false; if (location.hash !== "#combat") location.hash = "#combat"; p.scrollIntoView({ block: "start", behavior: "smooth" });
+  try {
+    await loadCreatures();
+    if (!$("#crType").options.length) {
+      $("#crType").innerHTML = `<option value="">All types</option>` + [...new Set(creatureDb.map(c => c.y))].sort().map(t => `<option>${t}</option>`).join("");
+      $("#crMax").innerHTML = `<option value="">Any CR</option><option value="none">Summons and companions</option>` + [0, .125, .25, .5, 1, 2, 3, 4, 5, 6, 8, 10].map(v => `<option value="${v}">CR ${crText(v)} or lower</option>`).join("");
+      $("#crSource").value = charEdition();
+      if (/druid/i.test(classSplitLevels(state).map(c => c.name).join(" "))) $("#crAsBox").hidden = false;
+    }
+    if (search != null) { $("#crSearch").value = search; $("#crMax").value = ""; $("#crType").value = ""; }
+    if (slot) $("#crSlot").value = String(slot);
+    renderCreaturePicker(); if (search != null && !$("#crList").childElementCount) { $("#crSearch").value = ""; renderCreaturePicker(); }
+    $("#crSearch").focus({ preventScroll: true });
+  } catch (e) { $("#crCount").textContent = "The creature list didn't load. Check your connection and press Add a creature again."; }
+}
+$("#crAdd").onclick = () => openCreaturePicker();
+$("#crClose").onclick = () => { $("#crPicker").hidden = true; };
+$("#crBlank").onclick = () => { state.creatures.push({ name: "New creature", kind: "", ac: "10", hpMax: "5", hpCur: "5", hpTemp: "", speed: "30 ft", s: [], sv: {}, info: [], traits: [], acts: [], notes: "" }); creatureEdit = state.creatures.length - 1; $("#crPicker").hidden = true; renderCombat(); touch(); const x = $(`#cr${creatureEdit}name`); if (x) { x.focus(); x.select(); } };
+["crSearch", "crType", "crMax", "crSource", "crSlot"].forEach(id => $("#" + id).addEventListener(id === "crSearch" ? "input" : "change", () => creatureDb.length && renderCreaturePicker()));
+// Casting one of these spells offers the matching cards.
+const SUMMONS = [[/^summon (.+)$/i, m => "Summon " + m[1]], [/^find steed/i, () => "Find Steed"], [/^find familiar/i, () => ""], [/^(?:conjure (?:animals|celestial|elemental|fey|minor elementals|woodland beings)|animate dead|create undead|giant insect|find greater steed)/i, () => ""]];
+function offerCreature(sp, slot) {
+  const hit = SUMMONS.map(([re, f]) => { const m = re.exec(sp.name || ""); return m && f(m); }).find(x => x != null && x !== false); if (hit == null) return;
+  const t = $("#toast"), b = el("button", "btn small", "Add the creature"); b.type = "button"; b.onclick = () => { t.hidden = true; openCreaturePicker(hit, slot); };
+  t.append(" ", b); clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 12000);
 }
 
 /* ---------- export / import / new ---------- */

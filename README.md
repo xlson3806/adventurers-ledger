@@ -24,6 +24,8 @@ Opening `index.html` by double-clicking won't fully work, because browsers block
 
 `items.json` (583 items for the 2014 rules) and `items-2024.json` (495 for 2024) hold the gear and magic items of the free rules (SRD 5.1 and 5.2.1, credited below), plus short unofficial summaries of popular items from other books. `feats.json` has 150 feats: 18 from the free rules, the rest summaries. The text was reformatted for this page. To add your own, use the format in [DATA.md](DATA.md).
 
+`creatures.json` has 722 creatures for the Combat page: 656 from the free rules, and 66 short unofficial summaries of summoned spirits and class companions.
+
 ## Classes
 
 `classes.json` has all 12 core classes from the 2014 and 2024 rules, with the Player's Handbook subclasses. The 2014 list also has the Artificer and the subclasses from Xanathar's Guide to Everything and Tasha's Cauldron of Everything. The 12 core classes and one subclass each come from the free rules credited below. The Artificer and the other subclasses are short unofficial summaries written for this project, not text from the books. The free rules text was reformatted for this page, and action types, uses and recharges were added.
