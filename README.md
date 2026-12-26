@@ -41,7 +41,7 @@ This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1
 ## Where characters are saved
 
 - **On a normal website or localhost:** in that browser only. Use Export to back up.
-- **Published as a Claude artifact:** in the viewer's own private storage when signed in.
+- **Published as a Claude artifact:** in the viewer's own private storage when signed in. The party view shares a short card (name, class, level, HP, AC, conditions, concentration) with people invited to the page, and only after you press Share.
 
 ## License
 

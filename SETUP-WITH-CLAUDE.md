@@ -93,8 +93,13 @@ After a few minutes, check that `https://THEIR-USERNAME.github.io/adventurers-le
 2. Declare these capabilities on it:
 
    ```json
-   {"db": {}, "user": {}, "downloads": {}, "sample": {"images": true}}
+   {"db": {"rules": [
+      {"path": "party", "read": "interact", "write": "owner"},
+      {"path": "party/{self}", "read": "interact", "write": "interact"}
+    ]}, "user": {}, "downloads": {}, "sample": {"images": true}}
    ```
+
+   The rules are for the party view. They keep the shared cards to people invited to the page, even if the page is public. When updating an older copy, declare them **before** publishing the new `index.html`. Players outside the owner's organization must be invited as editors to share a character. Tell the user that editors can also change the page.
 
 3. Have the user open it, name a character and look for "Saved to your account". Reload to confirm it's still there.
 

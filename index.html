@@ -433,6 +433,8 @@ body[data-guide] main > .page { display: none; }
 .gd-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 10px; }
 .gd-gear { border: 1px solid var(--line-soft); border-radius: var(--r); padding: 8px 12px; margin: 0; display: grid; gap: 6px; min-width: 0; } .gd-gear .f { max-width: 320px; }
 .gd-nav { align-items: center; }
+.pt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; margin-top: 10px; }
+.pt-card { display: grid; gap: 8px; align-content: start; } .pt-head { display: flex; gap: 10px; align-items: flex-start; }
 @media (max-width: 480px) { .gd-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gd-abil { grid-template-columns: 1fr 72px 26px 66px; } }
 .cr-name { flex: 1; min-width: 0; display: grid; } .cr-name b { font-size: 17px; overflow-wrap: anywhere; }
 .cr-ac { text-align: center; display: grid; } .cr-ac b { font-size: 20px; line-height: 1; }
@@ -888,6 +890,12 @@ td { padding: 4px; }
   <div class="box">
     <div class="box-head"><h3>Conditions</h3></div>
     <div class="chips" id="cbConds"></div>
+  </div>
+
+  <div class="box" id="ptBox" hidden>
+    <div class="box-head"><h3>Party</h3></div>
+    <div class="spell-tools" id="ptTools"></div>
+    <div class="pt-list" id="ptList"></div>
   </div>
 
   <div class="box" id="crBox">
@@ -4215,6 +4223,7 @@ function touch() {
   setDirty(true);
   const sm = summaryOf(state), old = index.chars[activeId] || {};
   if (sm.name !== old.name || sm.cls !== old.cls || sm.level !== old.level) { setCharEntry(activeId, state); renderCharMenu(); }
+  queueParty();
   setStatus("saving");
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 900);
 }
@@ -4374,6 +4383,7 @@ async function connect() {
     if (!db || !uid) { setStatus("local"); maybeDeviceNote(); return; }
     col = db.collection("data/users/" + uid);
     const ref = col.doc("index");
+    connectParty(db, uid, user).catch(() => {});
     let first = true;
     const slow = setTimeout(() => { if (first) setStatus("error"); }, 10000);
     ref.onSnapshot(async snap => {
@@ -4390,6 +4400,97 @@ async function connect() {
     }, () => { clearTimeout(slow); docRef = null; setStatus("error"); });
   } catch (e) { col = null; docRef = null; setStatus("local"); maybeDeviceNote(); }
 }
+/* ---------- party view (only when published on Claude) ----------
+   One document per player at party/<their user id>, written only after they press Share. It holds a short card,
+   never the sheet. The access rules are in SETUP-WITH-CLAUDE.md: only people invited to the page can read it. */
+let party = null, partyTimer = null, partyWriting = Promise.resolve();
+/*<pure:party>*/
+const str = (v, n) => String(v === undefined || v === null || typeof v === "object" ? "" : v).slice(0, n);
+function partyCard(s, exact) {
+  const n = v => Number(v) || 0, hp = n(s.hpCur), mx = n(s.hpMax), set = mx > 0 && s.hpCur !== "";
+  const c = { name: str(s.name, 60), cls: str(s.cls, 60), level: str(s.level, 2), look: !set ? "" : hp <= 0 ? "Down" : hp >= mx ? "Unhurt" : hp > mx / 2 ? "Hurt" : "Bloodied",
+    conds: (s.conditions || []).slice(0, 20).map(x => str(x, 30)), ex: n(s.exhaustion), conc: str(s.concentration, 60) };
+  return exact ? { ...c, hp, max: mx, temp: n(s.hpTemp), ac: str(s.ac, 4) } : c;
+}
+function timeAgo(ms) {
+  const m = Math.floor(ms / 60000);
+  return m < 2 ? "just now" : m < 60 ? `${m} minutes ago` : m < 120 ? "1 hour ago" : m < 1440 ? `${Math.floor(m / 60)} hours ago` : m < 2880 ? "yesterday" : `${Math.floor(m / 1440)} days ago`;
+}
+/*</pure:party>*/
+async function connectParty(db, uid, user) {
+  const p = party = { col: db.collection("party"), uid, docs: {}, ready: false, denied: false, write: null, owner: false };
+  try { p.write = await user.can("data.write"); } catch (e) {}
+  try { p.owner = !!(await user.isOwner()); } catch (e) {}
+  p.col.onSnapshot(snap => {
+    if (snap.metadata && snap.metadata.fromCache && !p.ready && !snap.docs.length) return;
+    p.ready = true; p.denied = false; p.docs = {};
+    snap.docs.forEach(d => { const v = d.data(); if (v && v.card && typeof v.card === "object") p.docs[d.id] = v; });
+    renderParty(); queueParty();
+  }, () => { p.denied = true; renderParty(); });
+  renderParty();
+}
+const partyMine = () => party && party.docs[party.uid];
+function partyWrite(fn, failText) {
+  partyWriting = partyWriting.then(fn).catch(() => { if (failText) toast(failText); });
+  return partyWriting;
+}
+const PARTY_FAIL = "That didn't save. The page's owner has to invite you to the page as an editor first.";
+function shareParty(exact) {
+  const id = activeId, card = partyCard(state, exact);
+  return partyWrite(() => party.col.doc(party.uid).set({ char: id, exact, card, at: Date.now() }), PARTY_FAIL);
+}
+function stopParty() { clearTimeout(partyTimer); partyTimer = null; return partyWrite(() => party.col.doc(party.uid).delete(), "That didn't save. Try again in a moment."); }
+// After each change to the sheet: send the card again if it is shared and something on it changed.
+function queueParty() {
+  if (!partyMine()) return;
+  clearTimeout(partyTimer);
+  partyTimer = setTimeout(() => {
+    partyTimer = null; const m = partyMine(); if (!m) return;
+    const s = m.char === activeId ? state : LS.get(K.char(m.char)); if (!s) return;
+    // Another device may hold the newer sheet, so only the open character is sent.
+    if (m.char !== activeId) return;
+    const card = partyCard(s, !!m.exact), key = c => JSON.stringify(Object.keys(c).sort().map(k => [k, c[k]]));
+    if (key(card) === key(m.card)) return;
+    partyWrite(() => partyMine() && party.col.doc(party.uid).set({ char: m.char, exact: !!m.exact, card, at: Date.now() }));
+  }, 1200);
+}
+function renderParty() {
+  const box = $("#ptBox"); if (!box) return;
+  // Someone who can neither see nor join the party gets no box at all.
+  if (!party || (party.denied && party.write !== true) || (!party.ready && !party.denied)) { box.hidden = true; return; }
+  box.hidden = false; const mine = partyMine(), tools = $("#ptTools"), list = $("#ptList"); tools.textContent = ""; list.textContent = "";
+  const btn = (t, cls, on) => { const b = el("button", "btn small" + (cls ? " " + cls : ""), t); b.type = "button"; b.onclick = on; return b; };
+  if (party.write === false && !mine) tools.append(el("span", "hint", "To share your own character, ask the page's owner to invite you as an editor."));
+  else if (!mine) tools.append(btn(`Share ${state.name || "this character"}`, "primary", () => shareParty(true)), el("span", "hint", "The group sees your name, class, level, HP, AC, conditions and concentration. Nothing else on your sheet is shared."));
+  else {
+    const l = el("label", "chip"), c = el("input"); c.type = "checkbox"; c.checked = !!mine.exact; c.onchange = () => {
+      const s = mine.char === activeId ? state : LS.get(K.char(mine.char)); if (!s) return;
+      const exact = c.checked; partyWrite(() => party.col.doc(party.uid).set({ char: mine.char, exact, card: partyCard(s, exact), at: Date.now() }), PARTY_FAIL); };
+    l.append(c, " Show my exact HP and AC"); tools.append(l);
+    if (mine.char !== activeId) tools.append(btn(`Share ${state.name || "this character"} instead`, "", () => shareParty(!!mine.exact)));
+    tools.append(btn("Stop sharing", "", stopParty));
+  }
+  const rows = Object.entries(party.docs).sort((a, b) => str(a[1].card.name, 60).localeCompare(str(b[1].card.name, 60)));
+  if (!rows.length) list.append(el("p", "hint", "Nobody is sharing yet."));
+  rows.forEach(([id, v]) => {
+    const c = v.card, n = x => Number(x) || 0, me = id === party.uid, card = el("div", "card pt-card"), head = el("div", "pt-head"), nm = el("div", "cr-name");
+    nm.append(el("b", null, (str(c.name, 60) || "Unnamed character") + (me ? " (you)" : "")), el("span", "hint", [str(c.cls, 60), c.level ? "level " + str(c.level, 2) : ""].filter(Boolean).join(" · "))); head.append(nm);
+    if (v.exact && c.ac) { const a = el("div", "cr-ac"); a.append(el("b", "num", str(c.ac, 4)), el("span", "hint", "AC")); head.append(a); }
+    card.append(head);
+    if (c.look) {
+      const hp = el("div", "cr-hp"), top = el("div"), mx = n(c.max), pct = v.exact && mx ? Math.max(0, Math.min(100, n(c.hp) / mx * 100)) : { Unhurt: 100, Hurt: 75, Bloodied: 40, Down: 0 }[c.look] || 0;
+      if (v.exact && mx) top.append(el("b", "num", String(n(c.hp))), el("span", "hint", ` / ${mx} HP` + (n(c.temp) ? ` + ${n(c.temp)} temporary` : "") + (c.look === "Down" ? " · Down" : ""))); else top.append(el("b", null, str(c.look, 12)));
+      const bar = el("div", "hpbar"), i = el("i"); i.style.width = pct + "%"; bar.dataset.state = pct <= 25 ? "crit" : pct <= 50 ? "low" : "ok"; bar.append(i); hp.append(top, bar); card.append(hp);
+    }
+    const conds = (Array.isArray(c.conds) ? c.conds : []).slice(0, 20).map(x => str(x, 30)).filter(Boolean); if (n(c.ex)) conds.push("Exhaustion " + n(c.ex));
+    if (conds.length) { const w = el("div", "chips"); conds.forEach(t => w.append(el("span", "chip on", t))); card.append(w); }
+    if (c.conc) card.append(el("div", null, "Concentrating on " + str(c.conc, 60)));
+    const foot = el("div", "spell-tools"); foot.append(el("span", "hint", n(v.at) ? "Updated " + timeAgo(Math.max(0, Date.now() - n(v.at))) : ""));
+    if (party.owner && !me) foot.append(btn("Remove", "", () => partyWrite(() => party.col.doc(id).delete(), "That didn't save. Try again in a moment.")));
+    card.append(foot); list.append(card);
+  });
+}
+
 /* ---------- the character list ---------- */
 function listChars() { return index.order.map(id => ({ id, ...(index.chars[id] || {}) })); }
 function switchTo(id, force) { dice = null; diceLog = []; closeTray();
@@ -4423,6 +4524,7 @@ function removeChar(id) {
   index = normIndex(index); queueIndex("chars", id);
   LS.del(K.char(id)); setDirtyFor(id, false); dropJournal(id);
   if (col) col.doc("char_" + id).delete().catch(() => {});
+  if (partyMine() && partyMine().char === id) stopParty();
   if (id === activeId) switchTo(index.order[0], true); else renderCharMenu();
   return true;
 }
@@ -5832,7 +5934,7 @@ function maybeDeviceNote() {
 $("#deviceNoteOk").onclick = () => { $("#deviceNote").hidden = true; try { localStorage.setItem(NOTE_KEY, "1"); } catch (e) {} };
 function newCharacter() { const id = createChar(); switchTo(id); closeCharMenu(); location.hash = "#character"; $("#f-name").focus(); toast("New character. Give them a name."); }
 $("#btnNew").onclick = openGuide;
-function renderAll() { fill(document); paintSkills(); renderWeapons(); renderSlots(); renderSpells(); renderItems(); renderFeats(); renderAbilities(); compute(); renderCombat(); renderJournal(); renderClassBox(); applyLock(); renderCharMenu(); }
+function renderAll() { fill(document); paintSkills(); renderWeapons(); renderSlots(); renderSpells(); renderItems(); renderFeats(); renderAbilities(); compute(); renderCombat(); renderJournal(); renderClassBox(); applyLock(); renderCharMenu(); renderParty(); }
 
 bootLocal(); buildAbilities(); buildPickerFilters(); buildGear(); buildItemPickerFilters(); paintDiceOn(); renderAll(); showTab(); connect(); loadBuiltins().catch(() => {});
 </script>
