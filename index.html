@@ -1850,9 +1850,9 @@ $("#btnRest").onclick = $("#cbLongRest").onclick = () => {
   if (state.hpMax !== "") state.hpCur = state.hpMax;
   state.hpTemp = ""; state.dsS = [false,false,false]; state.dsF = [false,false,false]; state.concentration = ""; state.activeForms = []; state.turn = { on: false };
   { const hd = parseHitDice(state.hitDice, state.level); state.hitDiceLeft = String(longRestHitDiceLeft(hd.count, state.hitDiceLeft === "" ? hd.count : state.hitDiceLeft)); }
-  restAbilities(["Short rest", "Long rest", "Dawn"]); renderAbilities(); renderCombat();
+  restAbilities(["Short rest", "Long rest", "Dawn"]); renderAbilities();
   for (let l = 1; l <= 9; l++) state.slots[l].used = [];
-  fill($("#page-character")); renderSlots(); renderSpells(); compute(); touch(); luUndo = { id: activeId, snap };
+  fill(document); renderSlots(); renderSpells(); compute(); renderCombat(); touch(); luUndo = { id: activeId, snap };
   toastUndo("Long rest: HP, spell slots, hit dice and abilities restored.");
 };
 
