@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dungeon Master's Grimoire</title>
-<meta name="claude:search" content="Dungeon Master's Grimoire is a DM screen for D&amp;D 5e, in the style of the Adventurer's Ledger character sheet. The DM runs battles with an initiative tracker, hit points and conditions, adds monsters from a searchable bestiary, rolls their attacks, plays scene music, looks up quick rules and keeps private session notes. Parchment and brass in light mode, dark leather tones in dark mode.">
+<meta name="claude:search" content="Dungeon Master's Grimoire is a DM screen for D&amp;D 5e, in the style of the Adventurer's Ledger character sheet. The DM runs battles with an initiative tracker, hit points and conditions, prepares encounters, adds monsters from a searchable bestiary, makes new ones, rolls attacks, looks up spells and rules, rolls names and loot, plays scene music, keeps private notes, and shows players the turn order on a second screen. Parchment and brass in light mode, dark leather tones in dark mode.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -397,12 +397,30 @@ body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
 .en-bar > span { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--card); } .en-marks { position: relative; height: 18px; font-size: 12px; color: var(--muted); } .en-marks span { position: absolute; transform: translateX(-100%); padding-right: 2px; white-space: nowrap; }
 .en-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .en-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; background: var(--gold-soft); border-radius: var(--r); } .en-ask > span { flex: 1 1 200px; }
+.det-track { display: grid; gap: 6px; } .pips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .pips > span:first-child { flex: 1 1 150px; font-weight: 500; }
+.pip { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; } .pip::before { content: ""; width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--gold); background: var(--gold); transition: background-color 150ms ease; } .pip.off::before { background: transparent; }
+.cr-act.spent > div > b { color: var(--muted); text-decoration: line-through; } .cr-act > .cr-btns { display: grid; gap: 4px; flex: none; justify-items: end; }
+.cond-help .rounds { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; } .cond-help .rounds input { width: 56px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); padding: 2px 6px; }
+.fight-hints { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; } .fight-hints:empty { display: none; }
+.sp-chips { padding-top: 4px; } .sp-text { white-space: pre-wrap; font-size: 14px; background: var(--paper); border-radius: var(--r); padding: 8px 12px; margin-top: 6px; }
+.me-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 12px; align-items: end; } .me-grid .w2 { grid-column: span 2; } .me-grid .w3 { grid-column: span 3; }
+.me-line { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: 8px 12px; align-items: end; border-top: 1px dotted var(--line); padding-top: 10px; } .me-line textarea { grid-column: 1 / -1; min-height: 58px; } .me-lines { display: grid; gap: 12px; }
+.id-res { display: grid; gap: 2px; background: var(--paper); border-radius: var(--r); padding: 10px 12px; overflow-wrap: anywhere; } .id-res > b { font-size: 17px; } .id-res details { font-size: 14px; } .id-res details p { margin: 4px 0; white-space: pre-line; }
+.id-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; } .id-head .f { flex: 1 1 130px; }
+.im-box { display: grid; gap: 8px; } .im-box textarea { min-height: 70px; }
+body[data-players] > header, body[data-players] > .dice, body[data-players] > .dice-open, body[data-players] > .toast, body[data-players] > .stage { display: none !important; }
+#page-players { display: grid; gap: 16px; align-content: start; } .pv-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; } .pv-top h1 { margin: 0; flex: 1 1 auto; font-size: clamp(28px, 5vw, 56px); } .pv-top span { font-size: clamp(18px, 2.4vw, 28px); color: var(--muted); }
+.pv-list { display: grid; gap: 8px; } .pv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 10px 18px; background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--r); font-size: clamp(20px, 2.8vw, 34px); } .pv-row b { flex: 1 1 auto; overflow-wrap: anywhere; } .pv-row .side-dot { width: 14px; height: 14px; margin-right: 12px; } .pv-row .ord-tag { font-size: .55em; padding: 2px 10px; }
+.pv-row.now { background: var(--gold-soft); box-shadow: inset 0 0 0 2px var(--gold); font-size: clamp(26px, 3.8vw, 46px); } .pv-row.down b { text-decoration: line-through; color: var(--muted); }
 .plan { font-size: 14px; background: var(--paper); border-radius: var(--r); padding: 8px 12px; } .plan p { margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; } .plan summary { cursor: pointer; }
-@media (max-width: 1020px) { .dm-grid { grid-template-columns: minmax(0, 1fr); } .dm-side { position: static; max-height: none; } }
+@media (max-width: 1020px) { .tabs { flex-wrap: wrap; } .dm-grid { grid-template-columns: minmax(0, 1fr); } .dm-side { position: static; max-height: none; } }
 @media (max-width: 700px) {
   .add-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .add-grid .wide { grid-column: 1 / -1; }
   .ord-row { grid-template-columns: 46px minmax(0, 1fr); } .ord-hp { grid-column: 1 / -1; }
+  .bar .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 0; } .bar .tabs a { padding: 4px 2px; font-size: 13px; text-align: center; } .bar .brand { flex: 1; }
+  .bar .bar-tools { order: -1; } .bar .brand { order: -2; }
   .en-row { grid-template-columns: auto minmax(0, 1fr) auto; } .en-row > div:nth-child(2) { grid-column: 1 / -1; order: -1; } .en-row > .x { justify-self: end; } .en-row > .cond { justify-self: start; } .en-own { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .me-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .me-grid .w2, .me-grid .w3 { grid-column: 1 / -1; } .me-line { grid-template-columns: minmax(0, 1fr) 120px auto; }
   .f input, .f select, .cb-search, textarea, .hp-adjust input { font-size: 16px; }
 }
 </style></head><body>
@@ -412,6 +430,8 @@ body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
     <a href="#combat" data-tab="combat">Combat</a>
     <a href="#encounters" data-tab="encounters">Encounters</a>
     <a href="#monsters" data-tab="monsters">Monsters</a>
+    <a href="#spells" data-tab="spells">Spells</a>
+    <a href="#ideas" data-tab="ideas">Ideas</a>
     <a href="#music" data-tab="music">Music</a>
     <a href="#rules" data-tab="rules">Rules</a>
     <a href="#notes" data-tab="notes">Notes</a>
@@ -442,6 +462,7 @@ body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
           <label class="f"><input id="adSpeed"><span>Speed</span></label>
         </div>
         <div class="hint" id="adHint"></div>
+        <div class="im-box" id="adImport" data-import hidden></div>
         <div class="pk-list quick-list" id="adList" hidden></div>
         <div class="add-foot"><button class="btn primary" type="submit" id="adGo">Add</button></div>
         <div class="add-foot" id="partyRow"></div>
@@ -461,26 +482,56 @@ body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
     <div class="box-head"><h3>Your party</h3></div>
     <div class="en-party" id="enParty"></div>
     <div class="hint" id="enPartyHint"></div>
+    <div class="im-box" data-import></div>
   </div>
   <div class="add-foot"><button class="btn primary" type="button" id="enAdd">New encounter</button></div>
   <div class="en-list" id="enList"></div>
 </section>
 <!-- ===================== MONSTERS ===================== -->
 <section class="page" id="page-monsters" data-page="monsters" hidden>
+  <form class="box" id="moEdit" autocomplete="off" hidden></form>
   <div class="box">
-    <div class="box-head"><h3>Monsters</h3><span class="hint" id="moCount"></span></div>
+    <div class="box-head"><h3>Monsters</h3><span class="hint" id="moCount"></span><button class="btn small" type="button" id="moNew">Make your own</button></div>
     <div class="mo-tools">
       <label class="f grow"><input id="moSearch" type="search" placeholder="Name or type"><span>Search</span></label>
       <label class="f"><select id="moType"></select><span>Type</span></label>
       <label class="f"><select id="moMin"></select><span>Lowest CR</span></label>
       <label class="f"><select id="moMax"></select><span>Highest CR</span></label>
-      <label class="f"><select id="moEd"><option value="">2014 and 2024</option><option value="2014">2014 rules</option><option value="2024">2024 rules</option></select><span>Rules</span></label>
+      <label class="f"><select id="moEd"><option value="">2014 and 2024</option><option value="2014">2014 rules</option><option value="2024">2024 rules</option><option value="hb">Only my own</option></select><span>Rules</span></label>
       <label class="f"><select id="moHp"><option value="">Average</option><option value="roll">Rolled for each one</option></select><span>Hit points</span></label>
       <label class="f"><input id="moNum" class="num" type="number" min="1" max="30" value="1" inputmode="numeric"><span>How many to add</span></label>
       <label class="f"><select id="moTo"></select><span>Add to</span></label>
     </div>
     <div class="pk-list" id="moList"></div>
   </div>
+</section>
+<!-- ===================== SPELLS ===================== -->
+<section class="page" id="page-spells" data-page="spells" hidden>
+  <div class="box">
+    <div class="box-head"><h3>Spells</h3><span class="hint" id="spCount"></span></div>
+    <div class="mo-tools">
+      <label class="f grow"><input id="spSearch" type="search" placeholder="Name, or words in the text"><span>Search</span></label>
+      <label class="f"><select id="spLevel"></select><span>Level</span></label>
+      <label class="f"><select id="spClass"></select><span>Class</span></label>
+      <label class="f"><select id="spEd"><option value="">2014 and 2024</option><option value="2014">2014 rules</option><option value="2024">2024 rules</option></select><span>Rules</span></label>
+    </div>
+    <div class="pk-list" id="spList" style="max-height:70vh"></div>
+  </div>
+</section>
+<!-- ===================== IDEAS ===================== -->
+<section class="page" id="page-ideas" data-page="ideas" hidden>
+  <div class="rule-cols" id="idGens"></div>
+  <div class="box">
+    <div class="box-head"><h3>Your own tables</h3><button class="btn small" type="button" id="taAdd">New table</button></div>
+    <div class="hint">One result per line. Repeat a line to make it more likely. {2d6} rolls dice, and {name of a table} picks from another of your tables.</div>
+  </div>
+  <div class="en-list" id="taList"></div>
+</section>
+<!-- ===================== PLAYER VIEW ===================== -->
+<section class="page" id="page-players" data-page="players" hidden>
+  <div class="pv-top"><h1 id="pvTitle"></h1><span id="pvNext"></span></div>
+  <div class="pv-list" id="pvList"></div>
+  <div><button class="btn small quiet" type="button" id="pvBack">Back to the DM screen</button></div>
 </section>
 <!-- ===================== MUSIC ===================== -->
 <section class="page" id="page-music" data-page="music" hidden>
@@ -500,7 +551,7 @@ body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
   <input class="cb-search" id="ruSearch" type="search" placeholder="Search the rules, like prone, cover or falling" aria-label="Search the rules">
   <div class="rule-cols" id="ruList"></div>
   <details class="hint"><summary>About and credits</summary>
-    <p>Rules summaries are in our own words. Monsters come from the free rules:</p>
+    <p>Rules summaries are in our own words. Monsters, spells and magic items come from the free rules. Those marked “(summary)” are described in our own words:</p>
     <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
     <p>This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
     <p>This is an unofficial fan tool. It is not approved or endorsed by Wizards of the Coast or Blizzard Entertainment.</p>
@@ -940,8 +991,8 @@ paintStageOn();
 /* ---------- saving ---------- */
 /* Everything is kept in this browser under "dnd5e-dm-v1:*". On Claude, signed in, it is also in your private space:
    data/users/<id>/table is the battle and party, and data/users/<id>/note_<id> is one note each. The newer copy wins.
-   data/users/<id>/enc_<id> is one prepared encounter each, kept here under ":encs".
-   Deleted notes and encounters stay as {del: true}, so another device doesn't bring them back. */
+   data/users/<id>/enc_<id> is one prepared encounter each, mon_<id> one monster of your own, and tab_<id> one random table
+   of your own. They are kept here under ":encs", ":mons" and ":tabs" (see STORES). What you delete stays as {del: true}, so another device doesn't bring them back. */
 const LS = {
   get(k) { try { const v = localStorage.getItem(k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -950,30 +1001,44 @@ const copy = x => JSON.parse(JSON.stringify(x)), newId = () => Date.now().toStri
 const str = (v, n) => String(v == null ? "" : v).slice(0, n), whole = v => { const n = parseInt(v, 10); return isFinite(n) ? n : null; };
 const STATUS = { local: "Saved in this browser", cloud: "Saved to your account", saving: "Saving…", error: "Couldn't reach your account. Saved in this browser." };
 const setStatus = s => { const e = $("#status"); e.dataset.s = s; e.textContent = e.title = STATUS[s]; };
+const counts = o => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).map(([k, v]) => [str(k, 90), n0(v)]).filter(x => x[1] > 0));
 const level = v => { const n = whole(v); return n >= 1 ? Math.min(20, n) : null; };
 // The battle. A creature's rules text is in `cards` once, however many of it are fighting.
 function readTable(d) {
   const f = (d && d.fight) || {}, arr = x => Array.isArray(x) ? x : [];
-  return { at: n0(d && d.at), party: arr(d && d.party).map(p => ({ n: str(p.n, 60), ac: whole(p.ac), max: whole(p.max), mod: whole(p.mod) || 0, sp: str(p.sp, 60), lv: level(p.lv) })),
+  return { at: n0(d && d.at), party: arr(d && d.party).map(p => ({ n: str(p.n, 60), ac: whole(p.ac), max: whole(p.max), mod: whole(p.mod) || 0, sp: str(p.sp, 60), lv: level(p.lv), pp: whole(p.pp) })),
     size: { n: Math.max(1, Math.min(12, whole(d && d.size && d.size.n) || 4)), lv: level(d && d.size && d.size.lv) },   // used while no players are remembered
     fight: { on: !!f.on, round: n0(f.round), turn: str(f.turn, 40), plan: f.plan && typeof f.plan === "object" ? { t: str(f.plan.t, 300), x: str(f.plan.x, 10000) } : null, cards: f.cards && typeof f.cards === "object" ? f.cards : {}, log: arr(f.log).map(l => ({ r: n0(l.r), x: str(l.x, 300) })).slice(0, 200),
       list: arr(f.list).map(c => ({ id: str(c.id, 40) || newId(), n: str(c.n, 80), side: ["pc", "foe", "ally"].includes(c.side) ? c.side : "foe", init: whole(c.init), mod: whole(c.mod) || 0, hp: whole(c.hp), max: whole(c.max), tmp: whole(c.tmp) || 0, hurt: n0(c.hurt),
-        ac: whole(c.ac), sp: str(c.sp, 80), conds: arr(c.conds).map(x => str(x, 30)), conc: !!c.conc, ex: Math.min(6, n0(c.ex)), note: str(c.note, 5000), card: str(c.card, 120) })) } };
+        ac: whole(c.ac), sp: str(c.sp, 80), conds: arr(c.conds).map(x => str(x, 30)), conc: !!c.conc, ex: Math.min(6, n0(c.ex)), note: str(c.note, 5000), card: str(c.card, 120),
+        used: counts(c.used), dur: counts(c.dur), re: !!c.re, la: n0(c.la), lair: !!c.lair, hid: !!c.hid, alias: str(c.alias, 80), pp: whole(c.pp) })) } };
 }
 // A prepared encounter. Each line keeps the basics, so it still works if the monster leaves the list. own: typed in by hand.
 function readEnc(d) {
   const l = Array.isArray(d && d.list) ? d.list : [];
-  return { t: str(d && d.t, 100), x: str(d && d.x, 5000), made: n0(d && d.made), at: n0(d && d.at), list: l.filter(g => g && g.n).slice(0, 40).map(g => ({ n: str(g.n, 80), e: str(g.e, 10), own: !!g.own, side: g.side === "ally" ? "ally" : "foe", k: Math.max(1, Math.min(30, whole(g.k) || 1)),
+  return { t: str(d && d.t, 100), x: str(d && d.x, 5000), made: n0(d && d.made), at: n0(d && d.at), list: l.filter(g => g && g.n).slice(0, 40).map(g => ({ n: str(g.n, 80), e: str(g.e, 40), own: !!g.own, side: g.side === "ally" ? "ally" : "foe", k: Math.max(1, Math.min(30, whole(g.k) || 1)),
     cr: CR_XP[g.cr] === undefined ? null : +g.cr, mod: whole(g.mod) || 0, ac: whole(g.ac), max: whole(g.max), sp: str(g.sp, 80) })) };
 }
 const CR_XP = { 0: 10, .125: 25, .25: 50, .5: 100, 1: 200, 2: 450, 3: 700, 4: 1100, 5: 1800, 6: 2300, 7: 2900, 8: 3900, 9: 5000, 10: 5900, 11: 7200, 12: 8400, 13: 10000, 14: 11500, 15: 13000, 16: 15000, 17: 18000, 18: 20000, 19: 22000, 20: 25000, 21: 33000, 22: 41000, 23: 50000, 24: 62000, 25: 75000, 26: 90000, 27: 105000, 28: 120000, 29: 135000, 30: 155000 };
-let encs = LS.get(KEY + ":encs") || {}; Object.keys(encs).forEach(id => { if (!encs[id] || !encs[id].del) encs[id] = readEnc(encs[id]); });
+// One of your own monsters. lines: its traits and actions as {n, x, k}. monCreature() turns it into the format of creatures.json.
+const KINDS = ["Trait", "Action", "Bonus action", "Reaction", "Legendary"], MON_TEXT = ["sp", "hd", "sv", "sk", "se", "l", "rs", "im", "vu", "ci"];
+function readMon(d) {
+  const o = { n: str(d && d.n, 60), z: str(d && d.z, 20) || "Medium", y: str(d && d.y, 40) || "Humanoid", cr: CR_XP[d && d.cr] === undefined ? 0 : +d.cr, ac: whole(d && d.ac), hp: whole(d && d.hp), made: n0(d && d.made), at: n0(d && d.at) };
+  MON_TEXT.forEach(k => { o[k] = str(d && d[k], 400); }); o.s = [0, 1, 2, 3, 4, 5].map(i => { const v = whole(d && d.s && d.s[i]); return v == null ? 10 : v; });
+  o.lines = (Array.isArray(d && d.lines) ? d.lines : []).slice(0, 60).map(l => ({ n: str(l.n, 100), x: str(l.x, 4000), k: KINDS.includes(l.k) ? l.k : "Action" })); return o;
+}
+const readTab = d => ({ t: str(d && d.t, 100), x: str(d && d.x, 50000), made: n0(d && d.made), at: n0(d && d.at) });
+const openStore = (key, read) => { const all = LS.get(KEY + key) || {}; Object.keys(all).forEach(id => { if (!all[id] || !all[id].del) all[id] = read(all[id]); }); return all; };
+const encs = openStore(":encs", readEnc), mons = openStore(":mons", readMon), tabs = openStore(":tabs", readTab);
+const STORES = { enc: { key: ":encs", all: encs, read: readEnc, draw: () => renderEncs() }, mon: { key: ":mons", all: mons, read: readMon, draw: () => monstersChanged() }, tab: { key: ":tabs", all: tabs, read: readTab, draw: () => renderTabs() } };
 let table = readTable(LS.get(KEY + ":table")), notes = LS.get(KEY + ":notes") || {}, prefs = LS.get(KEY + ":prefs") || {};
 let col = null, ready = { table: false, notes: false }, waitingSave = new Set(), saveTimer = null, writing = Promise.resolve();
 const savePrefs = () => LS.set(KEY + ":prefs", prefs);
-const isEnc = k => k.startsWith("enc_");   // what is waiting to be saved: "table", "enc_<id>" or a note's id
+// What is waiting to be saved: "table", "enc_<id>", "mon_<id>", "tab_<id>", or a note's id on its own.
+const storeOf = k => { const m = /^(enc|mon|tab)_(.+)$/.exec(k); return m ? { ...STORES[m[1]], id: m[2] } : null; };
 function save(what) {
-  if (what === "table") { table.at = Date.now(); LS.set(KEY + ":table", table); } else if (isEnc(what)) { encs[what.slice(4)].at = Date.now(); LS.set(KEY + ":encs", encs); } else { notes[what].at = Date.now(); LS.set(KEY + ":notes", notes); }
+  const st = storeOf(what);
+  if (what === "table") { table.at = Date.now(); LS.set(KEY + ":table", table); } else if (st) { st.all[st.id].at = Date.now(); LS.set(KEY + st.key, st.all); } else { notes[what].at = Date.now(); LS.set(KEY + ":notes", notes); }
   if (!col) return;
   waitingSave.add(what); setStatus("saving"); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 900);
 }
@@ -981,7 +1046,7 @@ function flush() {
   saveTimer = null; if (!col) return;
   // Nothing is written before the account has answered, so an older device can't replace a newer copy.
   const now = [...waitingSave].filter(k => k === "table" ? ready.table : ready.notes); now.forEach(k => waitingSave.delete(k));
-  now.forEach(k => { const body = copy(k === "table" ? table : isEnc(k) ? encs[k.slice(4)] : notes[k]), ref = col.doc(k === "table" || isEnc(k) ? k : "note_" + k);
+  now.forEach(k => { const st = storeOf(k), body = copy(k === "table" ? table : st ? st.all[st.id] : notes[k]), ref = col.doc(k === "table" || st ? k : "note_" + k);
     writing = writing.then(() => ref.set(body)).then(() => { if (!waitingSave.size) setStatus("cloud"); }, () => { waitingSave.add(k); setStatus("error"); }); });
 }
 async function connect() {
@@ -993,16 +1058,19 @@ async function connect() {
     c.doc("table").onSnapshot(s => {
       if (s.metadata.hasPendingWrites || s.metadata.fromCache) return;
       const d = s.exists ? s.data() : null, theirs = n0(d && d.at), first = !ready.table; ready.table = true; clearTimeout(slow);
-      if (theirs > table.at) { waitingSave.delete("table"); table = readTable(copy(d)); LS.set(KEY + ":table", table); undo.length = 0; renderFight(); renderEncs(); if (!first) toast("Updated from another device"); }
+      if (theirs > table.at) { waitingSave.delete("table"); table = readTable(copy(d)); LS.set(KEY + ":table", table); undo.length = 0; renderFight(); renderEncs(); renderPlayers(); if (!first) toast("Updated from another device"); }
       else if (table.at > theirs && first) waitingSave.add("table");
       if (waitingSave.size) { if (!saveTimer) flush(); } else setStatus("cloud");
     }, fail);
     c.onSnapshot(s => {
       if (s.metadata.hasPendingWrites || s.metadata.fromCache) return;
-      const first = !ready.notes, seen = {}, seenEnc = {}; let changed = false, encChanged = false; ready.notes = true;
-      s.docs.forEach(x => { if (!isEnc(x.id)) return; const id = x.id.slice(4), d = x.data(); seenEnc[id] = n0(d.at); if (n0(d.at) > n0(encs[id] && encs[id].at)) { const old = encs[id]; encs[id] = d.del ? copy(d) : old && !old.del ? Object.assign(old, readEnc(copy(d))) : readEnc(copy(d)); waitingSave.delete(x.id); encChanged = true; } });
-      if (first) Object.keys(encs).forEach(id => { if (n0(encs[id].at) > n0(seenEnc[id])) waitingSave.add("enc_" + id); });
-      if (encChanged) { LS.set(KEY + ":encs", encs); renderEncs(); }
+      const first = !ready.notes, seen = {}, seenIn = {}, fresh = new Set(); let changed = false; ready.notes = true;
+      s.docs.forEach(x => {
+        const st = storeOf(x.id); if (!st) return; const d = x.data(), old = st.all[st.id]; seenIn[x.id] = n0(d.at); if (n0(d.at) <= n0(old && old.at)) return;
+        st.all[st.id] = d.del ? copy(d) : old && !old.del ? Object.assign(old, st.read(copy(d))) : st.read(copy(d)); waitingSave.delete(x.id); fresh.add(x.id.slice(0, 3));
+      });
+      if (first) Object.entries(STORES).forEach(([k, st]) => Object.keys(st.all).forEach(id => { if (n0(st.all[id].at) > n0(seenIn[`${k}_${id}`])) waitingSave.add(`${k}_${id}`); }));
+      fresh.forEach(k => { LS.set(KEY + STORES[k].key, STORES[k].all); STORES[k].draw(); });
       s.docs.forEach(x => { if (!/^note_/.test(x.id)) return; const id = x.id.slice(5), d = x.data(); seen[id] = n0(d.at); if (n0(d.at) > n0(notes[id] && notes[id].at)) { notes[id] = copy(d); waitingSave.delete(id); changed = true; } });
       if (first) Object.keys(notes).forEach(id => { if (n0(notes[id].at) > n0(seen[id])) waitingSave.add(id); });
       if (changed) { LS.set(KEY + ":notes", notes); renderNotes(); }
@@ -1011,11 +1079,18 @@ async function connect() {
   } catch (e) { col = null; setStatus("local"); }
 }
 
+// Another tab of this browser changed the battle: the player view in a second window follows along.
+addEventListener("storage", e => {
+  if (e.key !== KEY + ":table" || !e.newValue) return; let d = null; try { d = JSON.parse(e.newValue); } catch (x) { return; }
+  if (n0(d && d.at) <= table.at) return; table = readTable(d); undo.length = 0; renderFight(); renderEncs(); renderPlayers();
+});
+
 /* ---------- pages ---------- */
-const PAGES = ["combat", "encounters", "monsters", "music", "rules", "notes"], openPage = () => { const h = location.hash.slice(1); return PAGES.includes(h) ? h : "combat"; };
+const PAGES = ["combat", "encounters", "monsters", "spells", "ideas", "music", "rules", "notes", "players"], openPage = () => { const h = location.hash.slice(1); return PAGES.includes(h) ? h : "combat"; };
 function showPage() {
   const t = openPage();
-  PAGES.forEach(p => { $("#page-" + p).hidden = p !== t; const a = $(`.tabs [data-tab="${p}"]`); if (p === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  PAGES.forEach(p => { $("#page-" + p).hidden = p !== t; const a = $(`.tabs [data-tab="${p}"]`); if (!a) return; if (p === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  document.body.toggleAttribute("data-players", t === "players"); if (t === "players") renderPlayers(); if (t === "spells") openSpells(); if (t === "ideas") openIdeas();
   if (t === "encounters") renderEncs(true); if (t === "monsters") { renderMoTo(); openMonsters(); } if (t === "music") openMusic(); if (t === "rules") renderRules(); if (t === "notes") renderNotes(); if (t === "combat") renderFight();
 }
 addEventListener("hashchange", () => { showPage(); scrollTo(0, 0); });
@@ -1042,7 +1117,7 @@ function freeNames(base, count) {
 function join(base, count, init, hp) {
   count = Math.max(1, Math.min(30, count || 1)); const names = freeNames(base.n, count); let rolled = "";
   if (init == null && base.side !== "pc") { const d = rollDie(20); init = d + base.mod; rolled = ` (rolled ${d} ${base.mod < 0 ? "−" : "+"} ${Math.abs(base.mod)})`; }
-  names.forEach(n => { const m = hp ? hp() : base.max; place({ id: newId(), n, side: base.side, init, mod: base.mod, hp: m, max: m, tmp: 0, hurt: 0, ac: base.ac, sp: base.sp || "", conds: [], conc: false, ex: 0, note: "", card: base.card || "" }); });
+  names.forEach(n => { const m = hp ? hp() : base.max; place({ id: newId(), n, side: base.side, init, mod: base.mod, hp: m, max: m, tmp: 0, hurt: 0, ac: base.ac, sp: base.sp || "", conds: [], conc: false, ex: 0, note: "", card: base.card || "", used: {}, dur: {}, re: false, la: 0, lair: false, hid: false, alias: "", pp: base.pp == null ? null : base.pp }); });
   say(`${names.length > 1 ? `${names.length} × ${base.n}` : names[0]} joined` + (init == null ? "" : `, initiative ${init}${rolled}`)); return names;
 }
 const dexMod = c => Math.floor((n0((c.s || [])[1]) - 10) / 2);
@@ -1053,7 +1128,7 @@ function bring(c, as, count, init) {
 }
 function addMonster(c, count, init) { change(() => { const names = bring(c, side === "ally" ? "ally" : "foe", count, init); toast(`Added ${names.length > 1 ? `${names.length} × ${c.n}` : names[0]}`); }); }
 const partyLeft = () => table.party.filter(p => !table.fight.list.some(c => c.side === "pc" && c.n === p.n));
-const joinParty = left => left.forEach(p => join({ n: p.n, side: "pc", mod: p.mod, ac: p.ac, max: p.max, sp: p.sp }, 1, null));
+const joinParty = left => left.forEach(p => join({ n: p.n, side: "pc", mod: p.mod, ac: p.ac, max: p.max, sp: p.sp, pp: p.pp }, 1, null));
 const dropCards = () => { const f = table.fight, used = new Set(f.list.map(c => c.card)); Object.keys(f.cards).forEach(k => { if (!used.has(k)) delete f.cards[k]; }); };
 function addParty(only) {
   const left = partyLeft().filter(p => !only || p.n === only); if (!left.length) { toast("They're already in the battle"); return; }
@@ -1065,17 +1140,45 @@ function startFight() {
   change(() => { f.on = true; f.round = 1; picked = ""; f.turn = (f.list.find(c => !(c.side === "foe" && isDown(c))) || f.list[0]).id; say("The battle begins"); say(`${who(f.turn).n}'s turn`); });
   if (none.length) toast(`No initiative yet: ${none.join(", ")}. They go last until you fill it in.`);
 }
+/* What a creature has spent: `used` counts limited traits and actions by usedKey(), `la` legendary actions, `re` its reaction.
+   `dur` is how many more of its turns a condition lasts. All of it moves on by itself in step(). */
+const usedKey = a => "u" + norm(`${a.k || ""} ${a.n}`).replace(/ /g, "_").slice(0, 80), bareName = n => n.replace(/\s*\([^)]*\)$/, "");
+function limitOf(n, lair) {
+  let m = /\(Recharge (\d)/i.exec(n); if (m) return { max: 1, rc: +m[1] };
+  m = /\((\d+)\/Day(?:, or (\d+)\/Day in Lair)?/i.exec(n); if (m) return { max: +(lair && m[2] ? m[2] : m[1]) };
+  return /\(Recharges? after/i.test(n) ? { max: 1 } : null;
+}
+const lairCounts = card => [...(card.traits || []), ...card.acts].some(x => /in Lair\b/i.test(x.n)), legendMax = (c, card) => card && card.acts.some(a => a.k === "Legendary") ? 3 + (c.lair && lairCounts(card) ? 1 : 0) : 0;
+function turnStarts(c, msgs) {
+  c.re = false; c.la = 0; const card = table.fight.cards[c.card]; if (!card || isDown(c)) return;
+  card.acts.concat(card.traits || []).forEach(a => {
+    const lim = limitOf(a.n), k = usedKey(a); if (!lim || !lim.rc || !c.used[k]) return; const d = rollDie(6), ok = d >= lim.rc; if (ok) delete c.used[k];
+    const x = `${c.n}: ${bareName(a.n)} ${ok ? "is ready again" : "doesn't recharge"} (rolled ${d})`; say(x); msgs.push(x + ".");
+  });
+}
+function turnEnds(c, msgs) {
+  Object.keys(c.dur).forEach(x => { if (--c.dur[x] > 0) return; delete c.dur[x]; if (!c.conds.includes(x)) return; c.conds = c.conds.filter(y => y !== x); const t = `${c.n} is no longer ${x.toLowerCase()}`; say(t); msgs.push(t + "."); });
+}
+function spend(c, a) {
+  change(() => { const lim = limitOf(a.n, c.lair), k = usedKey(a); if (lim) c.used[k] = Math.min(lim.max, (c.used[k] || 0) + 1); if (a.k === "Legendary") c.la++; if (a.k === "Reaction") c.re = true; say(`${c.n} uses ${bareName(a.n)}`); });
+}
+// Dots for what is left. Pressing a full one spends it, and pressing an empty one gives it back.
+function pips(label, max, used, set, id) {
+  const box = el("div", "pips"); box.append(el("span", null, label)); const left = Math.max(0, max - used);
+  for (let i = 0; i < max; i++) { const on = i < left, b = mk("pip" + (on ? "" : " off"), null, () => change(() => set(on ? used + 1 : Math.max(0, used - 1))), on ? "Use one" : "Give one back"); b.id = `${id}-${i}`; b.setAttribute("aria-label", `${label}: ${on ? "use one" : "give one back"}, ${left} of ${max} left`); box.append(b); } return box;
+}
 // Defeated monsters are skipped. A player at 0 HP still gets a turn, for the death save.
 function step(by) {
   const f = table.fight, l = f.list; if (!f.on || !l.length) return;
   let i = l.findIndex(c => c.id === f.turn), r = f.round, n = 0;
   do { i += by; if (i >= l.length) { i = 0; r++; } if (i < 0) { if (r <= 1) return; i = l.length - 1; r--; } n++; } while (n <= l.length && l[i].side === "foe" && isDown(l[i]));
   if (n > l.length) { toast("Every monster is down"); return; }
-  change(() => { f.round = r; f.turn = l[i].id; picked = ""; if (by > 0) say(`${l[i].n}'s turn`); });
+  const msgs = []; change(() => { const was = who(f.turn), next = l[i]; if (by > 0 && was) turnEnds(was, msgs); f.round = r; f.turn = next.id; picked = ""; if (by > 0) { say(`${next.n}'s turn`); turnStarts(next, msgs); } });
+  if (msgs.length) toast(msgs.join(" "));
   const row = $(".ord-row.now"); if (row) row.scrollIntoView({ block: "nearest" });
 }
 function endFight() {
-  change(() => { const f = table.fight; say(`The battle ends after ${f.round} round${f.round === 1 ? "" : "s"}`); f.on = false; f.round = 0; f.turn = ""; f.list = f.list.filter(c => c.side !== "foe"); f.list.forEach(c => { c.init = null; }); f.plan = null; dropCards(); picked = ""; });
+  change(() => { const f = table.fight; say(`The battle ends after ${f.round} round${f.round === 1 ? "" : "s"}`); f.on = false; f.round = 0; f.turn = ""; f.list = f.list.filter(c => c.side !== "foe"); f.list.forEach(c => { c.init = null; c.re = false; c.la = 0; }); f.plan = null; dropCards(); picked = ""; });
   toastUndo("Battle over. Monsters are cleared, and players keep their hit points.");
 }
 function leave(c) {
@@ -1130,10 +1233,11 @@ function renderBar() {
   const plan = table.fight.plan; $("#plan").hidden = !plan; if (plan) { $("#planName").textContent = (plan.t || "Encounter") + ": your notes"; $("#planText").textContent = plan.x; }
   const box = $("#fightBar"), f = table.fight; box.textContent = "";
   const u = mk("btn small", "Undo", undoLast, "Takes back the last change"); u.disabled = !undo.length; u.id = "btnUndo";
-  if (!f.on) { const s = mk("btn primary", "Start battle", startFight); s.id = "btnStart"; box.append(s, u); if (f.list.some(c => c.side !== "pc")) box.append(mk("btn small", "Save as encounter", saveAsEnc, "Keeps these monsters so you can use them again")); if (f.list.length) box.append(mk("btn small", "Clear everyone", () => { change(() => { f.list = []; f.cards = {}; f.plan = null; picked = ""; }); toastUndo("Cleared."); })); return; }
+  if (!f.on) { const s = mk("btn primary", "Start battle", startFight); s.id = "btnStart"; box.append(s, u); if (f.list.some(c => c.side !== "pc")) box.append(mk("btn small", "Save as encounter", saveAsEnc, "Keeps these monsters so you can use them again")); if (f.list.length) box.append(mk("btn small", "Clear everyone", () => { change(() => { f.list = []; f.cards = {}; f.plan = null; picked = ""; }); toastUndo("Cleared."); }), playersButton()); return; }
   const r = el("div", "round"), now = who(f.turn); r.append(el("b", null, "Round " + f.round), el("span", "hint", now ? `${now.n}'s turn` : "")); 
   const nx = mk("btn primary", "Next turn", () => step(1), "Right arrow key"), pv = mk("btn", "Back", () => step(-1), "Left arrow key"); nx.id = "btnNext"; pv.id = "btnPrev";
-  box.append(r, pv, nx, u, mk("btn small", "End battle", endFight));
+  box.append(r, pv, nx, u, mk("btn small", "End battle", endFight), playersButton());
+  const hints = el("div", "fight-hints"); f.list.forEach(c => { const left = legendMax(c, f.cards[c.card]) - c.la; if (c.id !== f.turn && !isDown(c) && left > 0) hints.append(mk("cond", `${c.n}: ${left} legendary action${left === 1 ? "" : "s"} left`, () => { picked = c.id; renderFight(); if (innerWidth <= 1020) $("#detail").scrollIntoView({ block: "start", behavior: "smooth" }); }, "Show them")); }); box.append(hints);
 }
 function hpBar(c) { const bar = el("div", "hpbar"), i = el("i"), p = Math.max(0, Math.min(100, c.hp / c.max * 100)); bar.dataset.hpbar = ""; bar.dataset.state = p <= 25 ? "crit" : p <= 50 ? "low" : "ok"; i.style.width = p + "%"; bar.append(i); return bar; }
 function renderOrder() {
@@ -1143,8 +1247,8 @@ function renderOrder() {
     const row = el("div", "ord-row" + (f.on && c.id === f.turn ? " now" : "") + (shown === c ? " sel" : "") + (isDown(c) ? " down" : ""));
     const ini = el("input", "ord-init num"); ini.id = "in-" + c.id; ini.type = "number"; ini.defaultValue = c.init == null ? "" : c.init; ini.placeholder = "–"; ini.setAttribute("aria-label", `Initiative for ${c.n}`); ini.onchange = () => change(() => setInit(c, whole(ini.value)));
     const nm = mk("ord-name", null, () => { picked = c.id; renderFight(); if (innerWidth <= 1020) $("#detail").scrollIntoView({ block: "start", behavior: "smooth" }); }, "Show details"), b = el("b"); b.append(sideDot(c), c.n);
-    nm.append(b, el("span", "hint", [c.ac != null && `AC ${c.ac}`, c.sp].filter(Boolean).join(" · ") || "No AC yet"));
-    const tags = el("span", "ord-tags"); c.conds.forEach(x => tags.append(el("span", "ord-tag", x))); if (c.ex) tags.append(el("span", "ord-tag", `Exhaustion ${c.ex}`)); if (c.conc) tags.append(el("span", "ord-tag c", "Concentrating")); if (tags.childElementCount) nm.append(tags);
+    nm.append(b, el("span", "hint", [c.ac != null && `AC ${c.ac}`, c.sp, c.pp != null && `passive Perception ${c.pp}`].filter(Boolean).join(" · ") || "No AC yet"));
+    const tags = el("span", "ord-tags"); c.conds.forEach(x => tags.append(el("span", "ord-tag", x + (c.dur[x] ? ` ${c.dur[x]}` : "")))); if (c.re) tags.append(el("span", "ord-tag c", "Reaction used")); if (c.hid) tags.append(el("span", "ord-tag c", "Hidden from players")); if (c.ex) tags.append(el("span", "ord-tag", `Exhaustion ${c.ex}`)); if (c.conc) tags.append(el("span", "ord-tag c", "Concentrating")); if (tags.childElementCount) nm.append(tags);
     const hp = el("div", "ord-hp"), nums = el("div", "nums");
     if (c.max > 0) { nums.append(el("b", "num", String(c.hp)), el("span", "hint num", `of ${c.max} HP` + (c.tmp ? ` + ${c.tmp} temporary` : ""))); hp.append(nums, hpBar(c)); }
     else { nums.append(el("b", "num", String(c.hurt)), el("span", "hint", "damage taken")); hp.append(nums); }
@@ -1163,18 +1267,27 @@ function renderDetail() {
   const g = el("div", "det-nums"), field = (label, key, set) => { const l = el("label", "f"), x = el("input", "num"); x.id = "de-" + key; x.type = "number"; x.inputMode = "numeric"; x.defaultValue = c[key] == null ? "" : c[key]; x.onchange = () => change(() => set(whole(x.value))); l.append(x, el("span", null, label)); g.append(l); };
   field("HP", "hp", v => { c.hp = v == null ? 0 : Math.max(0, v); if (!c.max && c.hp) c.max = c.hp; }); field("Max HP", "max", v => { const was = c.max; c.max = v; c.hp = !v ? null : !was ? Math.max(0, v - c.hurt) : Math.min(c.hp, v); if (v) c.hurt = 0; }); field("Temp HP", "tmp", v => { c.tmp = Math.max(0, v || 0); }); field("AC", "ac", v => { c.ac = v; }); field("Init. bonus", "mod", v => { c.mod = v || 0; }); box.append(g);
   const cs = el("div", "chips"), chip = (name, on, set) => { const b = mk("cond" + (on ? " on" : ""), name, () => change(set)); b.id = "cd-" + name; b.setAttribute("aria-pressed", String(on)); cs.append(b); };
-  CONDITIONS.forEach(x => chip(x, c.conds.includes(x), () => { const on = c.conds.includes(x); c.conds = on ? c.conds.filter(y => y !== x) : [...c.conds, x]; say(on ? `${c.n} is no longer ${x.toLowerCase()}` : `${c.n} is ${x.toLowerCase()}`); }));
+  CONDITIONS.forEach(x => chip(x, c.conds.includes(x), () => { const on = c.conds.includes(x); c.conds = on ? c.conds.filter(y => y !== x) : [...c.conds, x]; delete c.dur[x]; say(on ? `${c.n} is no longer ${x.toLowerCase()}` : `${c.n} is ${x.toLowerCase()}`); }));
   chip("Concentrating", c.conc, () => { c.conc = !c.conc; });
   const ex = el("label", "cond exh" + (c.ex ? " on" : ""), "Exhaustion "), sel = el("select"); sel.id = "de-ex"; for (let i = 0; i <= 6; i++) sel.append(new Option(i, i)); sel.value = String(c.ex); sel.onchange = () => change(() => { c.ex = +sel.value; say(`${c.n}: exhaustion ${c.ex}`); }); ex.append(sel); cs.append(ex); box.append(cs);
-  const help = c.conds.map(x => [x, RULES[0].r.find(r => r[0] === x)]).filter(x => x[1]); if (help.length) { const h = el("div", "cond-help"); help.forEach(([x, r]) => { const p = el("div"); p.append(el("b", null, x + ". "), r[1]); h.append(p); }); box.append(h); }
+  const help = c.conds.map(x => [x, RULES[0].r.find(r => r[0] === x)]).filter(x => x[1]); if (help.length) { const h = el("div", "cond-help"); help.forEach(([x, r]) => { const p = el("div"); p.append(el("b", null, x + ". "), r[1]);
+      const l = el("label", "rounds hint"), n = el("input", "num"); n.id = "du-" + x; n.type = "number"; n.min = "1"; n.inputMode = "numeric"; n.placeholder = "–"; n.defaultValue = c.dur[x] || ""; n.onchange = () => change(() => { const v = whole(n.value); if (v > 0) c.dur[x] = Math.min(99, v); else delete c.dur[x]; }); l.append("Ends after", n, "of its turns"); l.title = "Counts down at the end of its turn. Leave empty to remove it yourself."; const w = el("div"); w.append(l); p.append(w); h.append(p); }); box.append(h); }
+  const track = el("div", "det-track"), lm = legendMax(c, card), left = lm - c.la; if (lm) track.append(pips("Legendary actions", lm, c.la, v => { c.la = v; }, "la"));
+  ((card && card.traits) || []).forEach((t, i) => { const lim = limitOf(t.n, c.lair), k = usedKey(t); if (lim) track.append(pips(bareName(t.n) + (lim.rc ? ` (recharges on ${lim.rc}+)` : ""), lim.max, c.used[k] || 0, v => { if (v) c.used[k] = v; else delete c.used[k]; say(`${c.n}: ${bareName(t.n)}, ${lim.max - v} of ${lim.max} left`); }, "tr" + i)); });
+  const tg = el("div", "chips"), flip = (id, name, k, title) => { const b = mk("cond" + (c[k] ? " on-tag" : ""), name, () => change(() => { c[k] = !c[k]; }), title); b.id = id; b.setAttribute("aria-pressed", String(!!c[k])); tg.append(b); };
+  flip("tg-re", "Reaction used", "re", "Comes back when its turn starts"); if (card && lairCounts(card)) flip("tg-lair", "In its lair", "lair", "One more legendary action and resistance"); flip("tg-hid", "Hidden from players", "hid", "Left out of the player view"); track.append(tg); box.append(track);
   if (card) {
-    card.acts.forEach(a => {
-      const row = el("div", "cr-act"), r = creatureRolls(a.x), tx = el("div"), nm = el("b", null, a.n); if (a.k) nm.append(el("span", "pk-tag r", a.k)); const x = el("span", "hint", a.x); x.style.webkitLineClamp = "none"; tx.append(nm, x); row.append(tx);
-      if (r.hit != null || r.opts.length) row.append(mk("btn small", r.hit != null ? `Attack ${fmt(r.hit)}` : "Roll", () => rollCard(c, a))); box.append(row);
+    card.acts.forEach((a, ai) => {
+      const lim = limitOf(a.n, c.lair), key = usedKey(a), out = lim && (c.used[key] || 0) >= lim.max, gone = out || (a.k === "Legendary" && left <= 0) || (a.k === "Reaction" && c.re), costs = lim || a.k === "Legendary" || a.k === "Reaction";
+      const row = el("div", "cr-act" + (gone ? " spent" : "")), r = creatureRolls(a.x), tx = el("div"), nm = el("b", null, a.n); if (a.k) nm.append(el("span", "pk-tag r", a.k)); const x = el("span", "hint", a.x); x.style.webkitLineClamp = "none"; tx.append(nm, x); row.append(tx);
+      const bs = el("div", "cr-btns"), rolls = r.hit != null || r.opts.length; if (rolls || costs) { const b = mk("btn small", r.hit != null ? `Attack ${fmt(r.hit)}` : rolls ? "Roll" : "Use", () => { if (costs) spend(c, a); if (rolls) rollCard(c, a); }); b.id = "ac-" + ai; b.disabled = !!gone; bs.append(b); }
+      if (lim && out) bs.append(mk("btn small", "Ready again", () => change(() => { delete c.used[key]; }))); if (lim) bs.append(el("span", "hint", lim.rc ? (out ? `Needs ${lim.rc}+` : "Ready") : `${lim.max - (c.used[key] || 0)} of ${lim.max} left`)); if (bs.childElementCount) row.append(bs); box.append(row);
+      if (/spellcasting/i.test(a.n)) spellChips(box, a.x, f.cards[c.card], c);
     });
-    const sv = el("div", "chips cr-saves"); sv.append(el("span", "lbl", "Saves")); ABIL.forEach((a, k) => { const m = card.sv && card.sv[a] !== undefined ? num(card.sv[a]) : Math.floor((num(card.s[k]) - 10) / 2); sv.append(mk("cond", `${a.toUpperCase()} ${fmt(m)}`, () => rollD20({ title: `${c.n}: ${ABN[a]} save`, mod: m, reminders: a === "dex" && c.conds.includes("Restrained") ? ["Restrained: disadvantage"] : (a === "str" || a === "dex") && c.conds.some(x => ["Paralyzed", "Petrified", "Stunned", "Unconscious"].includes(x)) ? ["Fails automatically"] : [] }), `Roll a ${ABN[a]} save`)); }); box.append(sv, creatureBlock(card));
+    const sv = el("div", "chips cr-saves"); sv.append(el("span", "lbl", "Saves")); ABIL.forEach((a, k) => { const m = card.sv && card.sv[a] !== undefined ? num(card.sv[a]) : Math.floor((num(card.s[k]) - 10) / 2); sv.append(mk("cond", `${a.toUpperCase()} ${fmt(m)}`, () => rollD20({ title: `${c.n}: ${ABN[a]} save`, mod: m, reminders: a === "dex" && c.conds.includes("Restrained") ? ["Restrained: disadvantage"] : (a === "str" || a === "dex") && c.conds.some(x => ["Paralyzed", "Petrified", "Stunned", "Unconscious"].includes(x)) ? ["Fails automatically"] : [] }), `Roll a ${ABN[a]} save`)); }); box.append(sv, creatureBlock(card)); (card.traits || []).forEach(t => { if (/spellcasting/i.test(t.n)) spellChips(box, t.x, card, c); });
   }
   const nl = el("label", "f"), nt = el("textarea"); nt.id = "de-note"; nt.defaultValue = c.note; nt.placeholder = "Tactics, loot, who it's angry at…"; nt.style.minHeight = "56px"; nt.onchange = () => change(() => { c.note = nt.value; }); nl.append(nt, el("span", null, "Private note")); box.append(nl);
+  if (c.side !== "pc") { const al = el("label", "f"), ai = el("input"); ai.id = "de-alias"; ai.maxLength = 80; ai.defaultValue = c.alias; ai.placeholder = c.n; ai.onchange = () => change(() => { c.alias = ai.value.trim(); }); al.append(ai, el("span", null, "Name in the player view")); box.append(al); }
   const i = f.list.indexOf(c), move = by => change(() => { f.list.splice(i, 1); f.list.splice(i + by, 0, c); }), up = mk("btn small", "Move up", () => move(-1), "Goes earlier in the order"), dn = mk("btn small", "Move down", () => move(1), "Goes later in the order"); up.disabled = !i; dn.disabled = i === f.list.length - 1; up.id = "mvUp"; dn.id = "mvDn";
   const foot = el("div", "add-foot"); foot.append(up, dn, mk("btn small warn", "Remove", () => leave(c))); box.append(foot); if (same) box.scrollTop = at;
 }
@@ -1192,24 +1305,61 @@ addEventListener("keydown", e => {
 /* ---------- adding to the battle ---------- */
 function renderSide() {
   const box = $("#sidePick"); box.textContent = ""; SIDES.forEach(([k, n]) => { const b = mk("cond" + (side === k ? " on-tag" : ""), n, () => { side = k; renderSide(); suggest(); $("#adName").focus(); }); b.setAttribute("aria-pressed", String(side === k)); box.append(b); });
+  $("#adImport").hidden = side !== "pc";
   $("#adNameLbl").textContent = side === "pc" ? "Player's character" : side === "ally" ? "Name" : "Monster name";
   $("#adHint").textContent = side === "pc" ? "Players are remembered, so next time one press adds the whole party. Hit points are optional." : "Type a name to pick from the monster list, or fill in your own. Leave initiative empty to roll it.";
 }
+/* Players from a character exported from Adventurer's Ledger. parseExport() is the same as in index.html. */
+function parseExport(text) {
+  const t = String(text || ""), read = x => { try { return JSON.parse(x); } catch (e) { return null; } };
+  let o = read(t) || read(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  if (o.sheet && typeof o.sheet === "object" && !Array.isArray(o.sheet)) o = o.sheet;
+  return ["name", "str", "spells", "items"].some(k => k in o) ? o : null;
+}
+function sheetPlayer(o) {
+  const lv = Math.min(20, Math.max(1, Math.floor(num(o.level)) || 1)), pb = Math.ceil(lv / 4) + 1, mod = a => Math.floor((num(o[a] == null || o[a] === "" ? 10 : o[a]) - 10) / 2), sp = str(o.speed, 60).trim();
+  return { n: str(o.name, 60).trim() || "Unnamed character", ac: whole(o.ac), max: whole(o.hpMax), mod: mod("dex") + Math.floor(num(o.initMisc)), sp: /^\d+$/.test(sp) ? sp + " ft" : sp, lv, pp: Math.floor(10 + mod("wis") + num((o.skills || {}).perception) * pb) };
+}
+// Someone with the same name is brought up to date, also in the battle. Their current hit points and initiative stay.
+function addSheets(texts) {
+  const found = texts.map(parseExport).filter(Boolean).map(sheetPlayer); if (!found.length) { toast("That isn't a character export. In Adventurer's Ledger, press Export and use that file or text."); return false; }
+  change(() => found.forEach(p => {
+    const i = table.party.findIndex(x => x.n === p.n); if (i < 0) table.party.push(p); else table.party[i] = p;
+    const c = table.fight.list.find(x => x.side === "pc" && x.n === p.n); if (c) { if (p.max && !c.max) c.hp = Math.max(0, p.max - c.hurt); else if (p.max) c.hp = Math.min(c.hp, p.max); Object.assign(c, { ac: p.ac, max: p.max || c.max, mod: p.mod, sp: p.sp, pp: p.pp }); if (c.max) c.hurt = 0; }
+  }));
+  renderEncs(true); toastUndo(`${found.map(p => p.n).join(", ")}: ready${texts.length > found.length ? `. ${texts.length - found.length} file${texts.length - found.length === 1 ? " wasn't a character" : "s weren't characters"}` : ""}.`); return true;
+}
+document.querySelectorAll("[data-import]").forEach(box => {
+  const file = el("input"), row = el("div", "add-foot"), paste = el("div", "im-box"), ta = el("textarea"), go = mk("btn small primary", "Add this character", () => { if (addSheets([ta.value])) { ta.value = ""; paste.hidden = true; } });
+  file.type = "file"; file.multiple = true; file.accept = ".json,.txt,application/json,text/plain"; file.hidden = true; file.onchange = () => { const l = [...file.files]; file.value = ""; if (l.length) Promise.all(l.map(f => f.text().catch(() => ""))).then(addSheets); };
+  ta.setAttribute("aria-label", "Exported character"); ta.placeholder = "Paste the exported character here"; paste.hidden = true; paste.append(ta, go);
+  row.append(mk("btn small", "Add players from character files", () => file.click(), "Files made with Export in Adventurer's Ledger"), mk("btn small", "Paste one", () => { paste.hidden = !paste.hidden; if (!paste.hidden) ta.focus(); }), file); box.append(row, paste);
+});
 function renderParty() {
   const box = $("#partyRow"), p = table.party; box.textContent = ""; box.hidden = !p.length; if (!p.length) return;
   box.append(el("span", "lbl", "Your party")); p.forEach(x => { const s = el("span", "party-chip"), del = mk("x", "×", () => { change(() => { table.party = p.filter(y => y !== x); }); toastUndo(`Forgot ${x.n}.`); }); del.setAttribute("aria-label", `Forget ${x.n}`); s.append(mk("", x.n, () => addParty(x.n), "Add to the battle"), del); box.append(s); });
   box.append(mk("btn small", "Add the party", () => addParty()));
 }
-let monsters = null, monsterPromise = null; const edOf = c => c.e || "2014";
+/* The list is your own monsters and then creatures.json. Yours have "hb:<id>" as their edition, so encounters find them after a new name. */
+let monsters = null, listed = null, monsterPromise = null; const edOf = c => c.e || "2014", isOwn = e => /^hb:/.test(e), edTag = e => e === "2014" || !e ? null : el("span", "pk-tag ed", isOwn(e) ? "Yours" : e);
+const findMon = (n, e) => (monsters || []).find(m => edOf(m) === e && (isOwn(e) || m.n === n)), withSearch = c => ({ ...c, q: norm([c.n, c.y].join(" ")), nn: norm(c.n) });
+function monCreature(id, m) {
+  const sv = {}; for (const x of m.sv.matchAll(/\b(str|dex|con|int|wis|cha)[a-z]*\s*([+−-]?)\s*(\d+)/gi)) sv[x[1].toLowerCase()] = (x[2] && x[2] !== "+" ? -1 : 1) * +x[3];
+  const pair = l => [l.n || "Unnamed", l.x]; return { n: m.n || "Unnamed", b: "Your own", e: "hb:" + id, z: m.z, y: m.y, cr: m.cr, ac: m.ac == null ? 10 : m.ac, hp: m.hp || 1, hd: m.hd, sp: m.sp, s: m.s, sv, sk: m.sk, se: m.se, l: m.l, rs: m.rs, im: m.im, vu: m.vu, ci: m.ci,
+    t: m.lines.filter(l => l.k === "Trait").map(pair), a: m.lines.filter(l => l.k !== "Trait").map(l => l.k === "Action" ? pair(l) : [...pair(l), l.k]) };
+}
+const mixMonsters = () => { monsters = Object.entries(mons).filter(([, m]) => m && !m.del).sort((a, b) => b[1].made - a[1].made).map(([id, m]) => withSearch(monCreature(id, m))).concat(listed); return monsters; };
+function monstersChanged() { if (!listed) return; mixMonsters(); if (!$("#page-monsters").hidden) { fillMoFilters(); renderMonsters(); } }
 function loadMonsters() {
-  if (!monsterPromise) monsterPromise = fetch("creatures.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { monsters = d.filter(c => c.cr !== undefined).map(c => ({ ...c, q: norm([c.n, c.y].join(" ")), nn: norm(c.n) })); return monsters; }).catch(e => { monsterPromise = null; throw e; });
+  if (!monsterPromise) monsterPromise = fetch("creatures.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { listed = d.filter(c => c.cr !== undefined).map(withSearch); return mixMonsters(); }).catch(e => { monsterPromise = null; throw e; });
   return monsterPromise;
 }
-const findMonsters = q => monsters.filter(c => (!prefs.ed || edOf(c) === prefs.ed) && (!q || c.q.includes(q))).sort((a, b) => q ? !a.nn.startsWith(q) - !b.nn.startsWith(q) : 0);
+const findMonsters = q => monsters.filter(c => (!prefs.ed || isOwn(edOf(c)) || edOf(c) === prefs.ed) && (!q || c.q.includes(q))).sort((a, b) => q ? !a.nn.startsWith(q) - !b.nn.startsWith(q) : 0);
 function monsterRow(c, add) {
-  const row = el("div", "pk-row"), main = mk("pk-main"), b = el("b", null, c.n); if (edOf(c) !== "2014") b.append(el("span", "pk-tag ed", edOf(c)));
+  const row = el("div", "pk-row"), main = mk("pk-main"), b = el("b", null, c.n), tag = edTag(edOf(c)); if (tag) b.append(tag);
   main.append(b, el("span", "hint", `${c.z} ${c.y} · CR ${crText(c.cr)} · AC ${c.ac} · ${c.hp} HP · ${c.sp}`)); main.setAttribute("aria-expanded", "false"); main.title = "Show the rules text"; let d = null;
-  main.onclick = () => { if (!d) { const card = creatureCard(c, {}); d = el("div", "pk-desc"); d.hidden = true; d.append(creatureBlock(card)); card.acts.forEach(a => { const p = el("div"); p.append(el("b", null, a.n + (a.k ? ` (${a.k.toLowerCase()})` : "") + ". "), a.x); d.append(p); }); row.append(d); } d.hidden = !d.hidden; main.setAttribute("aria-expanded", String(!d.hidden)); };
+  main.onclick = () => { if (!d) { const card = creatureCard(c, {}); d = el("div", "pk-desc"); d.hidden = true; d.append(creatureBlock(card)); card.acts.forEach(a => { const p = el("div"); p.append(el("b", null, a.n + (a.k ? ` (${a.k.toLowerCase()})` : "") + ". "), a.x); d.append(p); }); const own = isOwn(edOf(c)) && edOf(c).slice(3), foot = el("div", "add-foot"); foot.append(own ? mk("btn small", "Edit", () => editMon(own, copy(mons[own]))) : "", mk("btn small", "Copy and edit", () => editMon("", monDraft(c)))); d.append(foot); row.append(d); } d.hidden = !d.hidden; main.setAttribute("aria-expanded", String(!d.hidden)); };
   row.append(main, mk("btn small primary pk-add", "Add", () => add(c))); return row;
 }
 function clearAdd() { ["adName", "adInit", "adMod", "adHp", "adAc", "adSpeed"].forEach(i => { $("#" + i).value = ""; }); $("#adNum").value = "1"; suggest(); }
@@ -1224,7 +1374,7 @@ $("#addForm").onsubmit = e => {
   if (exact) addMonster(exact, v("adNum"), v("adInit"));
   else { const base = { n, side, mod: v("adMod") || 0, ac: v("adAc"), max: v("adHp") || null, sp: $("#adSpeed").value.trim() };
     if (side === "pc" && table.fight.list.some(c => c.side === "pc" && c.n === n)) { toast(`${n} is already in the battle`); return; }
-    change(() => { join(base, side === "pc" ? 1 : v("adNum"), v("adInit")); if (side === "pc") { const i = table.party.findIndex(x => x.n === n), p = { n, ac: base.ac, max: base.max, mod: base.mod, sp: base.sp, lv: i < 0 ? usualLevel() : table.party[i].lv }; if (i < 0) table.party.push(p); else table.party[i] = p; } }); }
+    change(() => { join(base, side === "pc" ? 1 : v("adNum"), v("adInit")); if (side === "pc") { const i = table.party.findIndex(x => x.n === n), p = { n, ac: base.ac, max: base.max, mod: base.mod, sp: base.sp, lv: i < 0 ? usualLevel() : table.party[i].lv, pp: i < 0 ? null : table.party[i].pp }; if (i < 0) table.party.push(p); else table.party[i] = p; } }); }
   clearAdd(); $("#adName").focus();
 };
 
@@ -1287,7 +1437,7 @@ function encEditor(id, e, go) {
   const paint = () => {
     rows.textContent = ""; meter.textContent = ""; go.disabled = !e.list.length; const redo = () => { keep(); keepFocus(paint); };
     e.list.forEach((g, i) => {
-      const row = el("div", "en-row"), n = el("div", "en-count"), nm = el("div"), b = el("b", null, g.n); if (g.e && g.e !== "2014") b.append(el("span", "pk-tag ed", g.e));
+      const row = el("div", "en-row"), n = el("div", "en-count"), nm = el("div"), b = el("b", null, g.n); const gt = !g.own && edTag(g.e); if (gt) b.append(gt);
       const less = mk("btn small", "−", () => { g.k--; redo(); }), more = mk("btn small", "+", () => { g.k++; redo(); }); less.id = `en-${i}-${id}`; more.id = `ep-${i}-${id}`; less.disabled = g.k < 2; more.disabled = g.k > 29; less.setAttribute("aria-label", `One less ${g.n}`); more.setAttribute("aria-label", `One more ${g.n}`);
       n.append(less, el("b", "num", String(g.k)), more); nm.append(b, el("span", "hint", [g.own ? "Your own" : "", g.cr != null && `CR ${crText(g.cr)}`, !g.own && `AC ${g.ac}`, !g.own && `${g.max} HP`, g.side === "foe" && g.cr != null && `${commas(g.k * CR_XP[g.cr])} XP`].filter(Boolean).join(" · ")));
       const sd = mk("cond" + (g.side === "ally" ? " on-tag" : ""), "Ally", () => { g.side = g.side === "ally" ? "foe" : "ally"; redo(); }, "Fights on the party's side"); sd.id = `es-${i}-${id}`; sd.setAttribute("aria-pressed", String(g.side === "ally"));
@@ -1320,7 +1470,7 @@ function encEditor(id, e, go) {
 }
 function newEnc(d) { const id = newId(); encs[id] = readEnc({ ...d, made: Date.now() }); save("enc_" + id); return id; }
 function putIn(id, c, count) {
-  const e = encs[id], g = e.list.find(x => !x.own && x.n === c.n && x.e === edOf(c)), k = Math.max(1, Math.min(30, count || 1)), card = creatureCard(c, {});
+  const e = encs[id], g = e.list.find(x => !x.own && x.e === edOf(c) && (isOwn(x.e) || x.n === c.n)), k = Math.max(1, Math.min(30, count || 1)), card = creatureCard(c, {});
   if (g) g.k = Math.min(30, g.k + k); else e.list.push({ n: c.n, e: edOf(c), own: false, side: "foe", k, cr: c.cr, mod: dexMod(c), ac: whole(card.ac), max: whole(card.hpMax), sp: card.speed }); save("enc_" + id);
 }
 $("#enAdd").onclick = () => { encOpen = newEnc({}); encAsk = ""; renderEncs(true); $("#et-" + encOpen).focus(); };
@@ -1332,7 +1482,7 @@ function runEnc(id, swap) {
     change(() => {
       if (swap) { f.list = f.list.filter(c => c.side === "pc"); f.on = false; f.round = 0; f.turn = ""; f.plan = null; f.list.forEach(c => { c.init = null; }); dropCards(); }
       picked = ""; say(`Encounter: ${encName(e)}`); if (!f.on) joinParty(partyLeft());
-      e.list.forEach(g => { const c = !g.own && monsters && monsters.find(m => m.n === g.n && edOf(m) === g.e); if (c) bring(c, g.side, g.k, null); else join({ n: g.n, side: g.side, mod: g.mod, ac: g.ac, max: g.max || null, sp: g.sp }, g.k, null); });
+      e.list.forEach(g => { const c = !g.own && findMon(g.n, g.e); if (c) bring(c, g.side, g.k, null); else join({ n: g.n, side: g.side, mod: g.mod, ac: g.ac, max: g.max || null, sp: g.sp }, g.k, null); });
       if (e.x.trim() && !(f.plan && f.plan.x.includes(e.x.trim()))) f.plan = f.plan ? { t: str(`${f.plan.t} + ${encName(e)}`, 300), x: str(`${f.plan.x}\n\n${e.x.trim()}`, 10000) } : { t: encName(e), x: e.x.trim() };
     });
     location.hash = "combat"; const pcs = f.list.some(c => c.side === "pc" && c.init == null);
@@ -1345,7 +1495,7 @@ function saveAsEnc() {
   const go = () => {
     const list = [], f = table.fight, bare = n => n.replace(/ \d+$/, "");
     f.list.filter(c => c.side !== "pc").forEach(c => {
-      const [n, ed] = c.card.split("|"), m = c.card && monsters && monsters.find(x => x.n === n && edOf(x) === ed), base = { n: m ? n : bare(c.n), e: m ? ed : "", own: !m, side: c.side, cr: m ? m.cr : null, mod: c.mod, ac: c.ac, max: m ? whole(creatureCard(m, {}).hpMax) : c.max, sp: c.sp };
+      const cut = c.card.lastIndexOf("|"), n = c.card.slice(0, cut), ed = c.card.slice(cut + 1), m = c.card && findMon(n, ed), base = { n: m ? m.n : bare(c.n), e: m ? ed : "", own: !m, side: c.side, cr: m ? m.cr : null, mod: c.mod, ac: c.ac, max: m ? whole(creatureCard(m, {}).hpMax) : c.max, sp: c.sp };
       const same = list.find(g => g.n === base.n && g.e === base.e && g.own === base.own && g.side === base.side && (m || (g.ac === base.ac && g.max === base.max))); if (same) same.k++; else list.push({ ...base, k: 1, full: c.n });
     });
     list.forEach(g => { if (g.own && g.k === 1) g.n = g.full; });
@@ -1364,20 +1514,161 @@ function addFromList(c) {
   const fresh = moTo === "new"; if (fresh) moTo = newEnc({}); putIn(moTo, c, k); encOpen = moTo; renderMoTo(); const e = encs[moTo], d = difficulty(e); toast(`Added ${k > 1 ? `${k} × ` : ""}${c.n} to ${fresh ? "a new encounter" : encName(e)}.` + (d.name ? ` Difficulty: ${d.name.toLowerCase()}.` : ""));
 }
 function openMonsters() {
-  if (monsters) return renderMonsters(); $("#moCount").textContent = "Loading…";
-  loadMonsters().then(() => {
-    const ty = $("#moType"); ty.append(new Option("All types", "")); [...new Set(monsters.map(c => c.y))].sort().forEach(t => ty.append(new Option(t, t)));
-    const crs = [...new Set(monsters.map(c => c.cr))].sort((a, b) => a - b); [["#moMin", "Any"], ["#moMax", "Any"]].forEach(([s, t]) => { $(s).append(new Option(t, "")); crs.forEach(c => $(s).append(new Option("CR " + crText(c), c))); });
-    $("#moEd").value = prefs.ed || ""; $("#moHp").value = prefs.hp || ""; renderMonsters();
-  }, () => { $("#moCount").textContent = "The list didn't load. Open this tab again to retry."; });
+  if (!monsters) $("#moCount").textContent = "Loading…";
+  loadMonsters().then(() => { fillMoFilters(); $("#moEd").value = prefs.ed || ""; $("#moHp").value = prefs.hp || ""; renderMonsters(); }, () => { $("#moCount").textContent = "The list didn't load. Open this tab again to retry."; });
+}
+function fillMoFilters() {
+  const fill = (s, first, l) => { const e = $(s), was = e.value; e.textContent = ""; e.append(new Option(first, "")); l.forEach(([t, v]) => e.append(new Option(t, v))); e.value = was; if (e.selectedIndex < 0) e.value = ""; };
+  const crs = [...new Set(monsters.map(c => c.cr))].sort((a, b) => a - b).map(c => ["CR " + crText(c), c]); fill("#moType", "All types", [...new Set(monsters.map(c => c.y))].sort().map(t => [t, t])); fill("#moMin", "Any", crs); fill("#moMax", "Any", crs);
 }
 function renderMonsters() {
-  if (!$("#moType").options.length) { monsterPromise.then(() => { if (!$("#moType").options.length) { const m = monsters; monsters = null; openMonsters(); monsters = m; } }); return; }
   const ty = $("#moType").value, lo = $("#moMin").value, hi = $("#moMax").value, hits = findMonsters(norm($("#moSearch").value)).filter(c => (!ty || c.y === ty) && (lo === "" || c.cr >= +lo) && (hi === "" || c.cr <= +hi));
   $("#moCount").textContent = `${hits.length} monster${hits.length === 1 ? "" : "s"}`; showInSteps($("#moList"), hits, c => monsterRow(c, addFromList)); if (!hits.length) $("#moList").append(el("div", "empty", "Nothing matches."));
 }
 $("#moSearch").oninput = () => monsters && renderMonsters(); ["#moType", "#moMin", "#moMax"].forEach(s => { $(s).onchange = renderMonsters; });
 $("#moEd").onchange = () => { prefs.ed = $("#moEd").value; savePrefs(); renderMonsters(); }; $("#moHp").onchange = () => { prefs.hp = $("#moHp").value; savePrefs(); };
+
+/* ---------- your own monsters ---------- */
+let mdId = "", md = null;
+function monDraft(c) {
+  const card = creatureCard(c, {}), d = readMon({ ...c, sv: Object.entries(card.sv).map(([k, v]) => `${ABN[k].slice(0, 3)} ${fmt(v)}`).join(", "), ac: card.ac, hp: card.hpMax, lines: card.traits.map(t => ({ ...t, k: "Trait" })).concat(card.acts.map(a => ({ ...a, k: a.k || "Action" }))) });
+  d.n = str(`${c.n} (copy)`, 60); d.made = 0; return d;
+}
+function editMon(id, d) { mdId = id; md = d; if (openPage() !== "monsters") location.hash = "monsters"; paintMonEdit(); setTimeout(() => { $("#moEdit").scrollIntoView({ block: "start" }); $("#me-n").focus(); }, 60); }
+function closeMonEdit() { md = null; mdId = ""; $("#moEdit").hidden = true; $("#moEdit").textContent = ""; }
+$("#moNew").onclick = () => editMon("", readMon({ sp: "30 ft", ac: 12, hp: 10, lines: [] }));
+function paintMonEdit() {
+  const box = $("#moEdit"); box.hidden = false; box.textContent = ""; const h = el("div", "box-head"); h.append(el("h3", null, mdId ? "Edit your monster" : "Make a monster"));
+  const field = (k, label, cls, kind, opts) => { const l = el("label", "f " + (cls || "")), x = el(kind === "select" ? "select" : "input", kind === "number" ? "num" : ""); x.id = "me-" + k; if (kind === "select") opts.forEach(([t, v]) => x.append(new Option(t, v))); if (kind === "number") { x.type = "number"; x.inputMode = "numeric"; } x.value = md[k] == null ? "" : md[k]; x.oninput = () => { md[k] = kind === "number" ? whole(x.value) : k === "cr" ? +x.value : x.value; }; l.append(x, el("span", null, label)); return l; };
+  const g = el("div", "me-grid"), types = ["Aberration", "Beast", "Celestial", "Construct", "Dragon", "Elemental", "Fey", "Fiend", "Giant", "Humanoid", "Monstrosity", "Ooze", "Plant", "Undead"], opt = l => l.map(x => [x, x]); if (!types.includes(md.y)) types.push(md.y);
+  const sizes = ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"]; if (!sizes.includes(md.z)) sizes.push(md.z);
+  const hd = field("hd", "Hit dice, like 4d8 + 4"); hd.querySelector("input").onchange = () => { const p = parseDice(md.hd); if (!p || !p.dice.length) return; md.hp = Math.max(1, Math.floor(p.dice.reduce((t, x) => t + x.sign * x.n * (x.d + 1) / 2, p.flat))); $("#me-hp").value = md.hp; };
+  g.append(field("n", "Name", "w3"), field("z", "Size", "", "select", opt(sizes)), field("y", "Type", "", "select", opt(types)), field("cr", "CR", "", "select", Object.keys(CR_XP).map(Number).sort((a, b) => a - b).map(v => [crText(v), v])), field("ac", "AC", "", "number"), hd, field("hp", "HP", "", "number"), field("sp", "Speed", "w3"));
+  ABIL.forEach((a, i) => { const l = el("label", "f"), x = el("input", "num"); x.id = "me-" + a; x.type = "number"; x.inputMode = "numeric"; x.value = md.s[i]; x.oninput = () => { md.s[i] = whole(x.value) == null ? 10 : whole(x.value); }; l.append(x, el("span", null, ABN[a])); g.append(l); });
+  const more = el("details"), mg = el("div", "me-grid"); more.append(el("summary", null, "Saves, skills, senses and resistances")); [["sv", "Saves, like Dex +4, Con +6"], ["sk", "Skills"], ["se", "Senses"], ["l", "Languages"], ["rs", "Resists"], ["im", "Immune to"], ["vu", "Vulnerable to"], ["ci", "Can't be"]].forEach(([k, t]) => mg.append(field(k, t, "w3"))); more.append(mg);
+  const lines = el("div", "me-lines"), paint = () => {
+    lines.textContent = ""; md.lines.forEach((l, i) => {
+      const row = el("div", "me-line"), n = el("label", "f"), ni = el("input"), k = el("label", "f"), ks = el("select"), x = el("textarea"); ni.id = "ml-" + i; ni.value = l.n; ni.placeholder = "Fire Breath (Recharge 5-6)"; ni.oninput = () => { l.n = ni.value; }; n.append(ni, el("span", null, "Name")); KINDS.forEach(v => ks.append(new Option(v, v))); ks.value = l.k; ks.onchange = () => { l.k = ks.value; }; k.append(ks, el("span", null, "Kind"));
+      x.value = l.x; x.setAttribute("aria-label", "Text"); x.placeholder = "What it does"; x.oninput = () => { l.x = x.value; }; const del = mk("x", "×", () => { md.lines.splice(i, 1); paint(); }); del.setAttribute("aria-label", `Remove ${l.n || "this line"}`); row.append(n, k, del, x); lines.append(row);
+    });
+  };
+  const add = l => { md.lines.push(l); paint(); $("#ml-" + (md.lines.length - 1)).focus(); };
+  // An attack with the numbers this monster would have.
+  const attack = () => { const st = Math.floor((md.s[0] - 10) / 2), dx = Math.floor((md.s[1] - 10) / 2), m = Math.max(st, dx), pb = md.cr < 5 ? 2 : 2 + Math.floor((md.cr - 1) / 4), sign = m < 0 ? "-" : "+"; add({ n: "Attack", k: "Action", x: `Melee Weapon Attack: ${m + pb < 0 ? "-" : "+"}${Math.abs(m + pb)} to hit, reach 5 ft., one target. Hit: ${Math.max(1, Math.floor(4.5 + m))} (1d8${m ? ` ${sign} ${Math.abs(m)}` : ""}) slashing damage.` }); };
+  paint(); const tools = el("div", "add-foot"); tools.append(mk("btn small", "Add an attack", attack, "Fills in the numbers from the scores and CR"), mk("btn small", "Add something else", () => add({ n: "", x: "", k: "Trait" })));
+  const save1 = el("button", "btn primary", "Save monster"), foot = el("div", "add-foot"); save1.type = "submit"; foot.append(save1, mk("btn", "Cancel", closeMonEdit)); if (mdId) foot.append(mk("btn small warn", "Delete", () => { const id = mdId, was = mons[id]; mons[id] = { del: true, at: 0 }; save("mon_" + id); closeMonEdit(); monstersChanged(); toastUndo(`${was.n} deleted.`, () => { mons[id] = was; save("mon_" + id); monstersChanged(); }); }));
+  box.append(h, g, more, el("div", "hint", "Attacks and damage written like the example get a roll button. “(Recharge 5-6)” and “(2/Day)” after a name are kept track of in battle."), lines, tools, foot);
+}
+$("#moEdit").onsubmit = e => {
+  e.preventDefault(); if (!md) return; if (!md.n.trim()) { toast("Give it a name first"); $("#me-n").focus(); return; }
+  const id = mdId || newId(); md.n = md.n.trim(); if (!md.made) md.made = Date.now(); mons[id] = readMon(md); save("mon_" + id); const n = md.n; closeMonEdit(); $("#moSearch").value = n; loadMonsters().then(() => { monstersChanged(); toast(`${n} is saved. You can add it like any other monster.`); });
+};
+
+/* ---------- spells ---------- */
+/* spells.json and spells-2024.json, the same files as the character sheet. */
+let spells = null, spellPromise = null, spellShown = "";
+function loadSpells() {
+  if (!spellPromise) spellPromise = Promise.all(["spells.json", "spells-2024.json"].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))).then(l => { spells = l.flat().map(s => ({ ...s, nn: norm(s.n), q: norm([s.n, s.a].join(" ")), full: "" })).sort((a, b) => a.n.localeCompare(b.n)); return spells; }).catch(e => { spellPromise = null; throw e; });
+  return spellPromise;
+}
+const spellLine = s => [s.l ? `Level ${s.l} ${s.s.toLowerCase()}` : `${s.s} cantrip`, s.t, s.r, s.c, (s.k && !/concentration/i.test(s.d) ? "Concentration, " : "") + s.d, s.ri && "ritual"].filter(Boolean).join(" · ");
+// c: who casts it, so a press takes the damage off the other side.
+function rollSpell(s, slot, c) {
+  const opts = rollOptions(s.x, { slot, level: 0 }), o = { title: s.n + (slot > s.l ? ` (level ${slot})` : ""), half: /\bhalf\b/i.test(s.x), after: c ? dealTo(c) : null };
+  if (opts.length === 1) rollOption(opts[0], { ...o, acts: [{ label: "Roll again", on: () => rollSpell(s, slot, c) }] }); else showDice({ title: o.title, acts: optionActs(opts, o, false) });
+}
+function spellText(s, c) {
+  const d = el("div"), acts = el("div", "add-foot"); d.append(el("div", null, s.x)); if (!rollOptions(s.x, {}).length) return d; let slot = s.l;
+  if (s.l && s.l < 9 && /higher levels?|higher-level|slot level above|spell slot of/i.test(s.x)) { const sel = el("select"); sel.setAttribute("aria-label", "Cast at level"); for (let i = s.l; i < 10; i++) sel.append(new Option("Level " + i, i)); sel.onchange = () => { slot = +sel.value; }; acts.append(sel); }
+  acts.prepend(mk("btn small", "Roll", () => rollSpell(s, slot, c))); d.append(acts); return d;
+}
+function openSpells() {
+  if (!spells) $("#spCount").textContent = "Loading…";
+  loadSpells().then(() => {
+    if (!$("#spLevel").options.length) { [["All levels", ""], ["Cantrips", "0"], ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(l => ["Level " + l, l])].forEach(([t, v]) => $("#spLevel").append(new Option(t, v))); $("#spClass").append(new Option("All classes", "")); [...new Set(spells.flatMap(s => s.cl))].sort().forEach(c => $("#spClass").append(new Option(c, c))); $("#spEd").value = prefs.spEd || ""; } renderSpells();
+  }, () => { $("#spCount").textContent = "The spells didn't load. Open this tab again to retry."; });
+}
+function renderSpells() {
+  if (!spells) return; const q = norm($("#spSearch").value), lv = $("#spLevel").value, cl = $("#spClass").value, ed = $("#spEd").value, rank = s => s.nn.startsWith(q) ? 0 : s.q.includes(q) ? 1 : 2;
+  const hits = spells.filter(s => (lv === "" || s.l === +lv) && (!cl || s.cl.includes(cl)) && (!ed || edOf(s) === ed) && (!q || s.q.includes(q) || (q.length > 3 && (s.full = s.full || norm(s.x)).includes(q)))); if (q) hits.sort((a, b) => rank(a) - rank(b));
+  $("#spCount").textContent = `${hits.length} spell${hits.length === 1 ? "" : "s"}`; showInSteps($("#spList"), hits, s => {
+    const row = el("div", "pk-row"), main = mk("pk-main"), b = el("b", null, s.n), tag = edTag(edOf(s)); let d = null; if (tag) b.append(tag); if (/\(summary\)/.test(s.b)) b.append(el("span", "pk-tag", "Summary")); main.append(b, el("span", "hint", spellLine(s))); main.setAttribute("aria-expanded", "false"); main.style.gridColumn = "1 / -1";
+    main.onclick = () => { if (!d) { d = el("div", "pk-desc"); d.hidden = true; d.append(spellText(s, table.fight.on ? who(table.fight.turn) : null)); row.append(d); } d.hidden = !d.hidden; main.setAttribute("aria-expanded", String(!d.hidden)); }; row.append(main); return row;
+  }); if (!hits.length) $("#spList").append(el("div", "empty", "Nothing matches."));
+}
+$("#spSearch").oninput = renderSpells; ["#spLevel", "#spClass"].forEach(x => { $(x).onchange = renderSpells; }); $("#spEd").onchange = () => { prefs.spEd = $("#spEd").value; savePrefs(); renderSpells(); };
+// The spells named in a monster's Spellcasting, as buttons that show the text in place.
+function spellChips(box, text, card, c) {
+  if (!spells) { loadSpells().then(() => renderFight(), () => {}); return; }
+  const ed = /\|2024$/.test(c.card) ? "2024" : "2014", out = [];
+  for (const m of text.matchAll(/^\s*[*-][^:\n]*:\s*(.+)$/gm)) m[1].replace(/\([^)]*\)/g, "").split(/[,;]/).forEach(x => { const n = norm(x), same = n && spells.filter(s => s.nn === n || norm(s.a) === n), s = same && (same.find(y => edOf(y) === ed) || same[0]); if (s && !out.includes(s)) out.push(s); });
+  if (!out.length) return; const row = el("div", "chips sp-chips"); row.append(el("span", "lbl", "Spells")); let open = null;
+  out.forEach(s => { const on = spellShown === `${c.card}:${s.n}`; if (on) open = s; const b = mk("cond" + (on ? " on-tag" : ""), s.n, () => { spellShown = on ? "" : `${c.card}:${s.n}`; renderFight(); }); b.id = "sc-" + s.nn.replace(/ /g, "-"); b.setAttribute("aria-pressed", String(on)); row.append(b); }); box.append(row);
+  if (open) { const d = el("div", "sp-text"); d.append(el("b", null, open.n), el("div", "hint", spellLine(open)), spellText(open, c)); box.append(d); }
+}
+
+/* ---------- ideas ---------- */
+/* generators.json has word lists and templates. In both, {list} picks from a list, {2d6*10} rolls, and {magic:rare,uncommon}
+   picks a magic item from items.json or items-2024.json. Your own tables work the same way. */
+let ideas = null, ideaPromise = null, itemDb = null, itemPromise = null; const ideaRes = {}, ideaPick = {}, tabRes = {}; let tabOpen = "";
+const loadIdeas = () => ideaPromise || (ideaPromise = fetch("generators.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { ideas = d; return d; }).catch(e => { ideaPromise = null; throw e; }));
+const loadItems = () => itemPromise || (itemPromise = Promise.all(["items.json", "items-2024.json"].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))).then(l => { itemDb = l.flat().filter(i => i.m && i.r); return itemDb; }).catch(e => { itemPromise = null; throw e; }));
+const oneOf = l => l[rollDie(l.length) - 1], tabList = () => Object.entries(tabs).filter(([, t]) => t && !t.del).sort((a, b) => a[1].made - b[1].made), tabLines = t => t.x.split("\n").map(x => x.trim()).filter(Boolean);
+function fillIn(text, found, deep = 0) {
+  return text.replace(/\{([^{}]+)\}/g, (all, k) => {
+    const d = /^\s*(\d+)d(\d+)\s*(?:([*+-])\s*(\d+))?\s*$/i.exec(k); if (deep > 8) return "…";
+    if (d && +d[1] > 0 && +d[1] <= 100 && +d[2] > 0) { let n = 0; for (let i = 0; i < +d[1]; i++) n += rollDie(+d[2]); return commas(d[3] === "*" ? n * +d[4] : d[3] === "+" ? n + +d[4] : d[3] === "-" ? n - +d[4] : n); }
+    const mg = /^magic:(.+)$/.exec(k); if (mg) { const rs = mg[1].split(","), r = oneOf(rs), l = (itemDb || []).filter(i => i.r === r && (!["2014", "2024"].includes(prefs.ed) || edOf(i) === prefs.ed)), it = l.length ? oneOf(l) : null; if (it) found.push(it); return it ? `${it.n} (${r} magic item)` : `a magic item (${r})`; }
+    const own = tabList().find(([, t]) => norm(t.t) && norm(t.t) === norm(k)); if (own && tabLines(own[1]).length) return fillIn(oneOf(tabLines(own[1])), found, deep + 1);
+    return ideas && Object.hasOwn(ideas.lists, k) ? fillIn(oneOf(ideas.lists[k]), found, deep + 1) : all;
+  });
+}
+const bigStart = t => t.split("\n").map(x => x.charAt(0).toUpperCase() + x.slice(1)).join("\n");
+function ideaBox(res, title) {
+  const d = el("div", "id-res"); d.setAttribute("role", "status"); res.text.split("\n").forEach((x, i) => d.append(el(i || res.flat ? "span" : "b", null, x)));
+  res.found.forEach(it => { const m = el("details"); m.append(el("summary", null, `What ${it.n} does`), el("p", null, it.x || "No text.")); d.append(m); });
+  const f = el("div", "add-foot"); f.append(mk("btn small", "Save to notes", () => { newNote(title, res.text); toast("Saved in your notes"); })); d.append(f); return d;
+}
+function openIdeas() { renderTabs(true); loadIdeas().then(renderIdeas, () => { $("#idGens").textContent = "The lists didn't load. Open this tab again to retry."; }); }
+function renderIdeas() {
+  const box = $("#idGens"); if (box.childElementCount) return; box.textContent = "";
+  ideas.gens.forEach(g => {
+    const b = el("div", "box"), h = el("div", "id-head"), out = el("div"), sel = el("select"); b.append(el("h3", null, g.n)); if (ideaRes[g.id]) out.append(ideaBox(ideaRes[g.id], g.n));
+    if (g.opts.length > 1) { const l = el("label", "f"); g.opts.forEach(([t], i) => sel.append(new Option(t, i))); sel.value = ideaPick[g.id] || "0"; sel.onchange = () => { ideaPick[g.id] = sel.value; }; l.append(sel, el("span", null, "Kind")); h.append(l); }
+    const go = async () => { const t = g.opts[+(ideaPick[g.id] || 0)][1]; if (/\{magic:/.test(t) && !itemDb) await loadItems().catch(() => {}); const found = [], text = bigStart(Array.from({ length: g.many || 1 }, () => fillIn(t, found)).join("\n")); ideaRes[g.id] = { text, found, flat: !!g.many || g.id === "loot" }; out.textContent = ""; out.append(ideaBox(ideaRes[g.id], g.n)); };
+    h.append(mk("btn primary", "Roll", go)); b.append(h, out); box.append(b);
+  });
+}
+function renderTabs(now) {
+  const box = $("#taList"), a = document.activeElement; if ($("#page-ideas").hidden || (now !== true && a && box.contains(a) && a.matches("input, textarea"))) return; box.textContent = "";
+  tabList().forEach(([id, t]) => {
+    const b = el("article", "box"), h = el("div", "en-head"), open = tabOpen === id, out = el("div"), name = () => tabs[id].t.trim() || "Your table"; if (tabRes[id]) out.append(ideaBox(tabRes[id], name()));
+    const flip = () => { tabOpen = open ? "" : id; renderTabs(true); if (tabOpen) $("#tt-" + id).focus(); }, n = tabLines(t).length;
+    if (open) { const l = el("label", "f"), x = el("input"); x.id = "tt-" + id; x.value = t.t; x.maxLength = 100; x.placeholder = "Name this table"; x.oninput = () => { tabs[id].t = x.value; save("tab_" + id); }; l.append(x, el("span", null, "Name")); h.append(l); }
+    else { const m = mk("en-title", null, flip); m.append(el("b", null, name()), el("span", "hint", n ? `${n} result${n === 1 ? "" : "s"}` : "Empty")); h.append(m); }
+    const go = mk("btn primary", "Roll", async () => { const l = tabLines(tabs[id]); if (!l.length) { toast("Write some results first, one per line"); return; } await loadIdeas().catch(() => {}); if (/\{magic:/.test(tabs[id].x) && !itemDb) await loadItems().catch(() => {}); const found = []; tabRes[id] = { text: fillIn(oneOf(l), found), found, flat: false }; out.textContent = ""; out.append(ideaBox(tabRes[id], name())); });
+    h.append(mk("btn", open ? "Done" : "Edit", flip), go); b.append(h, out);
+    if (open) { const l = el("label", "f"), x = el("textarea", "note-text"); x.id = "tx-" + id; x.value = t.x; x.placeholder = "A merchant with {1d4} mules\nBandits asking for directions\nA locked chest on the road"; x.oninput = () => { tabs[id].x = x.value; save("tab_" + id); }; l.append(x, el("span", null, "Results, one per line")); const f = el("div", "add-foot"); f.append(mk("btn small warn", "Delete", () => { const was = tabs[id]; tabs[id] = { del: true, at: 0 }; save("tab_" + id); renderTabs(true); toastUndo("Table deleted.", () => { tabs[id] = was; save("tab_" + id); renderTabs(true); }); })); b.append(l, f); } box.append(b);
+  });
+}
+$("#taAdd").onclick = () => { const id = newId(); tabs[id] = readTab({ made: Date.now() }); save("tab_" + id); tabOpen = id; renderTabs(true); $("#tt-" + id).focus(); };
+
+/* ---------- the player view ---------- */
+/* #players: a page for a second screen, with the turn order and nothing secret. It only reads. It follows the battle through
+   localStorage in the same browser, and through the account on another device. */
+function playersButton() {
+  return mk("btn small", "Player view", () => { if (!window.claude && window.open(location.pathname + "#players", "dmPlayers")) return; location.hash = "players"; }, window.claude ? "To use a second screen, open the Grimoire there too and press this" : "Opens the turn order in its own window, without monster hit points");
+}
+function renderPlayers() {
+  if ($("#page-players").hidden) return; const f = table.fight, box = $("#pvList"), l = f.on ? f.list.filter(c => !c.hid) : [], name = c => c.alias || c.n, at = f.list.findIndex(c => c.id === f.turn), now = f.list[at]; box.textContent = "";
+  $("#pvTitle").textContent = f.on ? `Round ${f.round}` : "No battle right now"; let next = null; for (let i = 1; f.on && i < f.list.length && !next; i++) { const c = f.list[(at + i) % f.list.length]; if (!c.hid && !(c.side === "foe" && isDown(c))) next = c; } $("#pvNext").textContent = next ? `Next: ${name(next)}` : "";
+  l.forEach(c => {
+    const row = el("div", "pv-row" + (c === now ? " now" : "") + (isDown(c) ? " down" : "")), b = el("b"); b.append(sideDot(c), name(c)); row.append(b); if (isDown(c)) row.append(el("span", "ord-tag", "Down")); c.conds.forEach(x => row.append(el("span", "ord-tag", x))); if (c.conc && c.side === "pc") row.append(el("span", "ord-tag c", "Concentrating"));
+    if (c.side === "pc" && c.max > 0) row.append(el("span", "num", `${c.hp} / ${c.max}`)); box.append(row);
+  });
+  const row = $(".pv-row.now"); if (row) row.scrollIntoView({ block: "nearest" });
+}
+$("#pvBack").onclick = () => { location.hash = "combat"; };
 
 /* ---------- music ---------- */
 /* music.json: scenes and YouTube songs. Claude pages block players from other sites, so there every button is a link

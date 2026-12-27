@@ -113,6 +113,15 @@ Songs for the DM screen.
 - `scenes`: `id`, `n` name, `d` one-line description. They are shown in this order.
 - `songs`: `n` name, `v` the YouTube video id (the 11 characters after `v=`), `t` length, `a` album, `s` list of scene ids.
 
+## generators.json
+
+Word lists for the Ideas page of the DM screen. All of it is original.
+
+- `gens`: `id`, `n` name, `many` how many results at once, and `opts` as `[name, template]`. The first line of a result is its title.
+- `lists`: the word lists.
+
+In both, `{list}` picks from a list, `{2d6}` or `{4d6*10}` rolls dice, and `{magic:uncommon,rare}` picks a magic item of one of those rarities.
+
 ## classes-homebrew.json
 
 An object with two lists. The page works without this file.
