@@ -384,10 +384,25 @@ body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
 .rule table { min-width: 0; font-size: 14px; } .rule td { padding: 4px 6px 4px 0; } .rule td + td { text-align: right; } .rule td.num { white-space: nowrap; }
 .note-text { min-height: 220px; font-size: 16px; }
 .quiet { border: 0; background: none; color: var(--muted); }
+.en-party { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; } .en-party .f { flex: 0 1 110px; } .en-party .f > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.en-list { display: grid; gap: 16px; }
+.en-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .en-title { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; } .en-title b { font-size: 19px; overflow-wrap: anywhere; } .en-title:hover b { color: var(--accent); }
+.en-head .f { flex: 1 1 220px; } .en-head .f input { font-size: 19px; }
+.en-tag { font-size: 13px; font-weight: 700; border-radius: var(--r-sm); padding: 2px 8px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; } .en-tag[data-d="mid"] { background: var(--gold-soft); color: var(--gold-ink); } .en-tag[data-d="high"] { background: var(--danger-soft); color: var(--danger); } .en-tag[data-d="over"] { background: var(--danger); color: var(--card); }
+.en-edit { display: grid; gap: 14px; } .en-edit textarea { min-height: 64px; }
+.en-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px 12px; align-items: center; padding: 8px 0; border-bottom: 1px dotted var(--line); } .en-row > div:nth-child(2) { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.en-count { display: flex; align-items: center; gap: 6px; } .en-count b { min-width: 24px; text-align: center; font-size: 18px; } .en-count .btn { min-width: 32px; }
+.en-own { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 110px)); gap: 12px; }
+.en-meter { display: grid; gap: 4px; } .en-bar { position: relative; height: 14px; border-radius: var(--r-sm); background: var(--line-soft); overflow: hidden; } .en-bar > i { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width 350ms var(--ease-out), background-color 350ms ease; } .en-bar[data-d="mid"] > i { background: var(--gold); } .en-bar[data-d="high"] > i, .en-bar[data-d="over"] > i { background: var(--danger); }
+.en-bar > span { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--card); } .en-marks { position: relative; height: 18px; font-size: 12px; color: var(--muted); } .en-marks span { position: absolute; transform: translateX(-100%); padding-right: 2px; white-space: nowrap; }
+.en-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.en-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; background: var(--gold-soft); border-radius: var(--r); } .en-ask > span { flex: 1 1 200px; }
+.plan { font-size: 14px; background: var(--paper); border-radius: var(--r); padding: 8px 12px; } .plan p { margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; } .plan summary { cursor: pointer; }
 @media (max-width: 1020px) { .dm-grid { grid-template-columns: minmax(0, 1fr); } .dm-side { position: static; max-height: none; } }
 @media (max-width: 700px) {
   .add-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .add-grid .wide { grid-column: 1 / -1; }
   .ord-row { grid-template-columns: 46px minmax(0, 1fr); } .ord-hp { grid-column: 1 / -1; }
+  .en-row { grid-template-columns: auto minmax(0, 1fr) auto; } .en-row > div:nth-child(2) { grid-column: 1 / -1; order: -1; } .en-row > .x { justify-self: end; } .en-row > .cond { justify-self: start; } .en-own { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .f input, .f select, .cb-search, textarea, .hp-adjust input { font-size: 16px; }
 }
 </style></head><body>
@@ -395,6 +410,7 @@ body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
   <span class="brand">Dungeon Master's Grimoire</span>
   <nav class="tabs" aria-label="Pages">
     <a href="#combat" data-tab="combat">Combat</a>
+    <a href="#encounters" data-tab="encounters">Encounters</a>
     <a href="#monsters" data-tab="monsters">Monsters</a>
     <a href="#music" data-tab="music">Music</a>
     <a href="#rules" data-tab="rules">Rules</a>
@@ -410,6 +426,7 @@ body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
       <div class="box">
         <div class="box-head"><h3>Initiative</h3></div>
         <div class="fight-bar" id="fightBar"></div>
+        <details class="plan" id="plan" hidden><summary id="planName"></summary><p id="planText"></p></details>
         <div class="ord" id="order"></div>
       </div>
       <form class="box" id="addForm" autocomplete="off">
@@ -438,6 +455,16 @@ body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
     <div class="box dm-side" id="detail"></div>
   </div>
 </section>
+<!-- ===================== ENCOUNTERS ===================== -->
+<section class="page" id="page-encounters" data-page="encounters" hidden>
+  <div class="box">
+    <div class="box-head"><h3>Your party</h3></div>
+    <div class="en-party" id="enParty"></div>
+    <div class="hint" id="enPartyHint"></div>
+  </div>
+  <div class="add-foot"><button class="btn primary" type="button" id="enAdd">New encounter</button></div>
+  <div class="en-list" id="enList"></div>
+</section>
 <!-- ===================== MONSTERS ===================== -->
 <section class="page" id="page-monsters" data-page="monsters" hidden>
   <div class="box">
@@ -450,6 +477,7 @@ body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
       <label class="f"><select id="moEd"><option value="">2014 and 2024</option><option value="2014">2014 rules</option><option value="2024">2024 rules</option></select><span>Rules</span></label>
       <label class="f"><select id="moHp"><option value="">Average</option><option value="roll">Rolled for each one</option></select><span>Hit points</span></label>
       <label class="f"><input id="moNum" class="num" type="number" min="1" max="30" value="1" inputmode="numeric"><span>How many to add</span></label>
+      <label class="f"><select id="moTo"></select><span>Add to</span></label>
     </div>
     <div class="pk-list" id="moList"></div>
   </div>
@@ -912,7 +940,8 @@ paintStageOn();
 /* ---------- saving ---------- */
 /* Everything is kept in this browser under "dnd5e-dm-v1:*". On Claude, signed in, it is also in your private space:
    data/users/<id>/table is the battle and party, and data/users/<id>/note_<id> is one note each. The newer copy wins.
-   Deleted notes stay as {del: true}, so another device doesn't bring them back. */
+   data/users/<id>/enc_<id> is one prepared encounter each, kept here under ":encs".
+   Deleted notes and encounters stay as {del: true}, so another device doesn't bring them back. */
 const LS = {
   get(k) { try { const v = localStorage.getItem(k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -921,19 +950,30 @@ const copy = x => JSON.parse(JSON.stringify(x)), newId = () => Date.now().toStri
 const str = (v, n) => String(v == null ? "" : v).slice(0, n), whole = v => { const n = parseInt(v, 10); return isFinite(n) ? n : null; };
 const STATUS = { local: "Saved in this browser", cloud: "Saved to your account", saving: "Saving…", error: "Couldn't reach your account. Saved in this browser." };
 const setStatus = s => { const e = $("#status"); e.dataset.s = s; e.textContent = e.title = STATUS[s]; };
+const level = v => { const n = whole(v); return n >= 1 ? Math.min(20, n) : null; };
 // The battle. A creature's rules text is in `cards` once, however many of it are fighting.
 function readTable(d) {
   const f = (d && d.fight) || {}, arr = x => Array.isArray(x) ? x : [];
-  return { at: n0(d && d.at), party: arr(d && d.party).map(p => ({ n: str(p.n, 60), ac: whole(p.ac), max: whole(p.max), mod: whole(p.mod) || 0, sp: str(p.sp, 60) })),
-    fight: { on: !!f.on, round: n0(f.round), turn: str(f.turn, 40), cards: f.cards && typeof f.cards === "object" ? f.cards : {}, log: arr(f.log).map(l => ({ r: n0(l.r), x: str(l.x, 300) })).slice(0, 200),
+  return { at: n0(d && d.at), party: arr(d && d.party).map(p => ({ n: str(p.n, 60), ac: whole(p.ac), max: whole(p.max), mod: whole(p.mod) || 0, sp: str(p.sp, 60), lv: level(p.lv) })),
+    size: { n: Math.max(1, Math.min(12, whole(d && d.size && d.size.n) || 4)), lv: level(d && d.size && d.size.lv) },   // used while no players are remembered
+    fight: { on: !!f.on, round: n0(f.round), turn: str(f.turn, 40), plan: f.plan && typeof f.plan === "object" ? { t: str(f.plan.t, 300), x: str(f.plan.x, 10000) } : null, cards: f.cards && typeof f.cards === "object" ? f.cards : {}, log: arr(f.log).map(l => ({ r: n0(l.r), x: str(l.x, 300) })).slice(0, 200),
       list: arr(f.list).map(c => ({ id: str(c.id, 40) || newId(), n: str(c.n, 80), side: ["pc", "foe", "ally"].includes(c.side) ? c.side : "foe", init: whole(c.init), mod: whole(c.mod) || 0, hp: whole(c.hp), max: whole(c.max), tmp: whole(c.tmp) || 0, hurt: n0(c.hurt),
         ac: whole(c.ac), sp: str(c.sp, 80), conds: arr(c.conds).map(x => str(x, 30)), conc: !!c.conc, ex: Math.min(6, n0(c.ex)), note: str(c.note, 5000), card: str(c.card, 120) })) } };
 }
+// A prepared encounter. Each line keeps the basics, so it still works if the monster leaves the list. own: typed in by hand.
+function readEnc(d) {
+  const l = Array.isArray(d && d.list) ? d.list : [];
+  return { t: str(d && d.t, 100), x: str(d && d.x, 5000), made: n0(d && d.made), at: n0(d && d.at), list: l.filter(g => g && g.n).slice(0, 40).map(g => ({ n: str(g.n, 80), e: str(g.e, 10), own: !!g.own, side: g.side === "ally" ? "ally" : "foe", k: Math.max(1, Math.min(30, whole(g.k) || 1)),
+    cr: CR_XP[g.cr] === undefined ? null : +g.cr, mod: whole(g.mod) || 0, ac: whole(g.ac), max: whole(g.max), sp: str(g.sp, 80) })) };
+}
+const CR_XP = { 0: 10, .125: 25, .25: 50, .5: 100, 1: 200, 2: 450, 3: 700, 4: 1100, 5: 1800, 6: 2300, 7: 2900, 8: 3900, 9: 5000, 10: 5900, 11: 7200, 12: 8400, 13: 10000, 14: 11500, 15: 13000, 16: 15000, 17: 18000, 18: 20000, 19: 22000, 20: 25000, 21: 33000, 22: 41000, 23: 50000, 24: 62000, 25: 75000, 26: 90000, 27: 105000, 28: 120000, 29: 135000, 30: 155000 };
+let encs = LS.get(KEY + ":encs") || {}; Object.keys(encs).forEach(id => { if (!encs[id] || !encs[id].del) encs[id] = readEnc(encs[id]); });
 let table = readTable(LS.get(KEY + ":table")), notes = LS.get(KEY + ":notes") || {}, prefs = LS.get(KEY + ":prefs") || {};
 let col = null, ready = { table: false, notes: false }, waitingSave = new Set(), saveTimer = null, writing = Promise.resolve();
 const savePrefs = () => LS.set(KEY + ":prefs", prefs);
+const isEnc = k => k.startsWith("enc_");   // what is waiting to be saved: "table", "enc_<id>" or a note's id
 function save(what) {
-  if (what === "table") { table.at = Date.now(); LS.set(KEY + ":table", table); } else { notes[what].at = Date.now(); LS.set(KEY + ":notes", notes); }
+  if (what === "table") { table.at = Date.now(); LS.set(KEY + ":table", table); } else if (isEnc(what)) { encs[what.slice(4)].at = Date.now(); LS.set(KEY + ":encs", encs); } else { notes[what].at = Date.now(); LS.set(KEY + ":notes", notes); }
   if (!col) return;
   waitingSave.add(what); setStatus("saving"); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 900);
 }
@@ -941,7 +981,7 @@ function flush() {
   saveTimer = null; if (!col) return;
   // Nothing is written before the account has answered, so an older device can't replace a newer copy.
   const now = [...waitingSave].filter(k => k === "table" ? ready.table : ready.notes); now.forEach(k => waitingSave.delete(k));
-  now.forEach(k => { const body = copy(k === "table" ? table : notes[k]), ref = col.doc(k === "table" ? "table" : "note_" + k);
+  now.forEach(k => { const body = copy(k === "table" ? table : isEnc(k) ? encs[k.slice(4)] : notes[k]), ref = col.doc(k === "table" || isEnc(k) ? k : "note_" + k);
     writing = writing.then(() => ref.set(body)).then(() => { if (!waitingSave.size) setStatus("cloud"); }, () => { waitingSave.add(k); setStatus("error"); }); });
 }
 async function connect() {
@@ -953,13 +993,16 @@ async function connect() {
     c.doc("table").onSnapshot(s => {
       if (s.metadata.hasPendingWrites || s.metadata.fromCache) return;
       const d = s.exists ? s.data() : null, theirs = n0(d && d.at), first = !ready.table; ready.table = true; clearTimeout(slow);
-      if (theirs > table.at) { waitingSave.delete("table"); table = readTable(copy(d)); LS.set(KEY + ":table", table); undo.length = 0; renderFight(); if (!first) toast("Updated from another device"); }
+      if (theirs > table.at) { waitingSave.delete("table"); table = readTable(copy(d)); LS.set(KEY + ":table", table); undo.length = 0; renderFight(); renderEncs(); if (!first) toast("Updated from another device"); }
       else if (table.at > theirs && first) waitingSave.add("table");
       if (waitingSave.size) { if (!saveTimer) flush(); } else setStatus("cloud");
     }, fail);
     c.onSnapshot(s => {
       if (s.metadata.hasPendingWrites || s.metadata.fromCache) return;
-      const first = !ready.notes, seen = {}; let changed = false; ready.notes = true;
+      const first = !ready.notes, seen = {}, seenEnc = {}; let changed = false, encChanged = false; ready.notes = true;
+      s.docs.forEach(x => { if (!isEnc(x.id)) return; const id = x.id.slice(4), d = x.data(); seenEnc[id] = n0(d.at); if (n0(d.at) > n0(encs[id] && encs[id].at)) { const old = encs[id]; encs[id] = d.del ? copy(d) : old && !old.del ? Object.assign(old, readEnc(copy(d))) : readEnc(copy(d)); waitingSave.delete(x.id); encChanged = true; } });
+      if (first) Object.keys(encs).forEach(id => { if (n0(encs[id].at) > n0(seenEnc[id])) waitingSave.add("enc_" + id); });
+      if (encChanged) { LS.set(KEY + ":encs", encs); renderEncs(); }
       s.docs.forEach(x => { if (!/^note_/.test(x.id)) return; const id = x.id.slice(5), d = x.data(); seen[id] = n0(d.at); if (n0(d.at) > n0(notes[id] && notes[id].at)) { notes[id] = copy(d); waitingSave.delete(id); changed = true; } });
       if (first) Object.keys(notes).forEach(id => { if (n0(notes[id].at) > n0(seen[id])) waitingSave.add(id); });
       if (changed) { LS.set(KEY + ":notes", notes); renderNotes(); }
@@ -969,11 +1012,11 @@ async function connect() {
 }
 
 /* ---------- pages ---------- */
-const PAGES = ["combat", "monsters", "music", "rules", "notes"], openPage = () => { const h = location.hash.slice(1); return PAGES.includes(h) ? h : "combat"; };
+const PAGES = ["combat", "encounters", "monsters", "music", "rules", "notes"], openPage = () => { const h = location.hash.slice(1); return PAGES.includes(h) ? h : "combat"; };
 function showPage() {
   const t = openPage();
   PAGES.forEach(p => { $("#page-" + p).hidden = p !== t; const a = $(`.tabs [data-tab="${p}"]`); if (p === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  if (t === "monsters") openMonsters(); if (t === "music") openMusic(); if (t === "rules") renderRules(); if (t === "notes") renderNotes(); if (t === "combat") renderFight();
+  if (t === "encounters") renderEncs(true); if (t === "monsters") { renderMoTo(); openMonsters(); } if (t === "music") openMusic(); if (t === "rules") renderRules(); if (t === "notes") renderNotes(); if (t === "combat") renderFight();
 }
 addEventListener("hashchange", () => { showPage(); scrollTo(0, 0); });
 const mk = (cls, text, on, title) => { const b = el("button", cls, text); b.type = "button"; b.onclick = on; if (title) b.title = title; return b; };
@@ -986,7 +1029,7 @@ const who = id => table.fight.list.find(c => c.id === id), isDown = c => c.max >
 const say = x => { const l = table.fight.log; l.unshift({ r: table.fight.on ? table.fight.round : 0, x }); l.length = Math.min(l.length, 200); };
 // Every change to the battle goes through here, so all of it can be undone.
 function change(fn) { undo.push(JSON.stringify(table)); if (undo.length > 40) undo.shift(); fn(); save("table"); renderFight(); }
-function undoLast() { const s = undo.pop(); if (!s) return; table = readTable(JSON.parse(s)); save("table"); renderFight(); toast("Undone"); }
+function undoLast() { const s = undo.pop(); if (!s) return; table = readTable(JSON.parse(s)); save("table"); renderFight(); renderEncs(true); toast("Undone"); }
 // Higher initiative first, then the higher bonus. New ones go in after equals, so an order you changed by hand stays.
 const goesBefore = (a, b) => a.init == null ? false : b.init == null ? true : a.init !== b.init ? a.init > b.init : a.mod > b.mod;
 function place(c) { const l = table.fight.list, i = l.findIndex(x => goesBefore(c, x)); if (i < 0) l.push(c); else l.splice(i, 0, c); }
@@ -1002,15 +1045,19 @@ function join(base, count, init, hp) {
   names.forEach(n => { const m = hp ? hp() : base.max; place({ id: newId(), n, side: base.side, init, mod: base.mod, hp: m, max: m, tmp: 0, hurt: 0, ac: base.ac, sp: base.sp || "", conds: [], conc: false, ex: 0, note: "", card: base.card || "" }); });
   say(`${names.length > 1 ? `${names.length} × ${base.n}` : names[0]} joined` + (init == null ? "" : `, initiative ${init}${rolled}`)); return names;
 }
-function addMonster(c, count, init) {
-  const card = creatureCard(c, {}), key = `${c.n}|${edOf(c)}`, mod = Math.floor((n0((c.s || [])[1]) - 10) / 2), dice = prefs.hp === "roll" ? parseDice(c.hd) : null;
-  change(() => { const { hpCur, hpTemp, notes: _, ...keep } = card; table.fight.cards[key] = keep;
-    const names = join({ n: c.n, side: side === "ally" ? "ally" : "foe", mod, ac: whole(card.ac), max: whole(card.hpMax), sp: card.speed, card: key }, count, init, dice && (() => Math.max(1, rollParsed(dice).total)));
-    toast(`Added ${names.length > 1 ? `${names.length} × ${c.n}` : names[0]}`); });
+const dexMod = c => Math.floor((n0((c.s || [])[1]) - 10) / 2);
+// Puts a monster from the list in the battle. Call it inside change().
+function bring(c, as, count, init) {
+  const card = creatureCard(c, {}), key = `${c.n}|${edOf(c)}`, dice = prefs.hp === "roll" ? parseDice(c.hd) : null, { hpCur, hpTemp, notes: _, ...keep } = card; table.fight.cards[key] = keep;
+  return join({ n: c.n, side: as, mod: dexMod(c), ac: whole(card.ac), max: whole(card.hpMax), sp: card.speed, card: key }, count, init, dice && (() => Math.max(1, rollParsed(dice).total)));
 }
+function addMonster(c, count, init) { change(() => { const names = bring(c, side === "ally" ? "ally" : "foe", count, init); toast(`Added ${names.length > 1 ? `${names.length} × ${c.n}` : names[0]}`); }); }
+const partyLeft = () => table.party.filter(p => !table.fight.list.some(c => c.side === "pc" && c.n === p.n));
+const joinParty = left => left.forEach(p => join({ n: p.n, side: "pc", mod: p.mod, ac: p.ac, max: p.max, sp: p.sp }, 1, null));
+const dropCards = () => { const f = table.fight, used = new Set(f.list.map(c => c.card)); Object.keys(f.cards).forEach(k => { if (!used.has(k)) delete f.cards[k]; }); };
 function addParty(only) {
-  const left = table.party.filter(p => (!only || p.n === only) && !table.fight.list.some(c => c.side === "pc" && c.n === p.n)); if (!left.length) { toast("They're already in the battle"); return; }
-  change(() => left.forEach(p => join({ n: p.n, side: "pc", mod: p.mod, ac: p.ac, max: p.max, sp: p.sp }, 1, null))); toast("Ask the players for their initiative and type it in");
+  const left = partyLeft().filter(p => !only || p.n === only); if (!left.length) { toast("They're already in the battle"); return; }
+  change(() => joinParty(left)); toast("Ask the players for their initiative and type it in");
 }
 function startFight() {
   const f = table.fight; if (!f.list.length) { toast("Add someone to the battle first"); $("#adName").focus(); return; }
@@ -1028,7 +1075,7 @@ function step(by) {
   const row = $(".ord-row.now"); if (row) row.scrollIntoView({ block: "nearest" });
 }
 function endFight() {
-  change(() => { const f = table.fight; say(`The battle ends after ${f.round} round${f.round === 1 ? "" : "s"}`); f.on = false; f.round = 0; f.turn = ""; f.list = f.list.filter(c => c.side !== "foe"); f.list.forEach(c => { c.init = null; }); const used = new Set(f.list.map(c => c.card)); Object.keys(f.cards).forEach(k => { if (!used.has(k)) delete f.cards[k]; }); picked = ""; });
+  change(() => { const f = table.fight; say(`The battle ends after ${f.round} round${f.round === 1 ? "" : "s"}`); f.on = false; f.round = 0; f.turn = ""; f.list = f.list.filter(c => c.side !== "foe"); f.list.forEach(c => { c.init = null; }); f.plan = null; dropCards(); picked = ""; });
   toastUndo("Battle over. Monsters are cleared, and players keep their hit points.");
 }
 function leave(c) {
@@ -1080,9 +1127,10 @@ function keepFocus(draw) {
 }
 function renderFight() { if ($("#page-combat").hidden) return; keepFocus(() => { renderBar(); renderOrder(); renderDetail(); renderLog(); renderParty(); }); }
 function renderBar() {
+  const plan = table.fight.plan; $("#plan").hidden = !plan; if (plan) { $("#planName").textContent = (plan.t || "Encounter") + ": your notes"; $("#planText").textContent = plan.x; }
   const box = $("#fightBar"), f = table.fight; box.textContent = "";
   const u = mk("btn small", "Undo", undoLast, "Takes back the last change"); u.disabled = !undo.length; u.id = "btnUndo";
-  if (!f.on) { const s = mk("btn primary", "Start battle", startFight); s.id = "btnStart"; box.append(s, u); if (f.list.length) box.append(mk("btn small", "Clear everyone", () => { change(() => { f.list = []; f.cards = {}; picked = ""; }); toastUndo("Cleared."); })); return; }
+  if (!f.on) { const s = mk("btn primary", "Start battle", startFight); s.id = "btnStart"; box.append(s, u); if (f.list.some(c => c.side !== "pc")) box.append(mk("btn small", "Save as encounter", saveAsEnc, "Keeps these monsters so you can use them again")); if (f.list.length) box.append(mk("btn small", "Clear everyone", () => { change(() => { f.list = []; f.cards = {}; f.plan = null; picked = ""; }); toastUndo("Cleared."); })); return; }
   const r = el("div", "round"), now = who(f.turn); r.append(el("b", null, "Round " + f.round), el("span", "hint", now ? `${now.n}'s turn` : "")); 
   const nx = mk("btn primary", "Next turn", () => step(1), "Right arrow key"), pv = mk("btn", "Back", () => step(-1), "Left arrow key"); nx.id = "btnNext"; pv.id = "btnPrev";
   box.append(r, pv, nx, u, mk("btn small", "End battle", endFight));
@@ -1158,16 +1206,16 @@ function loadMonsters() {
   return monsterPromise;
 }
 const findMonsters = q => monsters.filter(c => (!prefs.ed || edOf(c) === prefs.ed) && (!q || c.q.includes(q))).sort((a, b) => q ? !a.nn.startsWith(q) - !b.nn.startsWith(q) : 0);
-function monsterRow(c, count, after) {
+function monsterRow(c, add) {
   const row = el("div", "pk-row"), main = mk("pk-main"), b = el("b", null, c.n); if (edOf(c) !== "2014") b.append(el("span", "pk-tag ed", edOf(c)));
   main.append(b, el("span", "hint", `${c.z} ${c.y} · CR ${crText(c.cr)} · AC ${c.ac} · ${c.hp} HP · ${c.sp}`)); main.setAttribute("aria-expanded", "false"); main.title = "Show the rules text"; let d = null;
   main.onclick = () => { if (!d) { const card = creatureCard(c, {}); d = el("div", "pk-desc"); d.hidden = true; d.append(creatureBlock(card)); card.acts.forEach(a => { const p = el("div"); p.append(el("b", null, a.n + (a.k ? ` (${a.k.toLowerCase()})` : "") + ". "), a.x); d.append(p); }); row.append(d); } d.hidden = !d.hidden; main.setAttribute("aria-expanded", String(!d.hidden)); };
-  row.append(main, mk("btn small primary pk-add", "Add", () => { const [n, init] = count(); addMonster(c, n, init); if (after) after(); })); return row;
+  row.append(main, mk("btn small primary pk-add", "Add", () => add(c))); return row;
 }
 function clearAdd() { ["adName", "adInit", "adMod", "adHp", "adAc", "adSpeed"].forEach(i => { $("#" + i).value = ""; }); $("#adNum").value = "1"; suggest(); }
 function suggest() {
   const q = norm($("#adName").value), box = $("#adList"); if (side === "pc" || q.length < 2) { box.hidden = true; box.textContent = ""; return; }
-  loadMonsters().then(() => { if (norm($("#adName").value) !== q || side === "pc") return; const hits = findMonsters(q); box.hidden = !hits.length; showInSteps(box, hits, c => monsterRow(c, () => [whole($("#adNum").value), whole($("#adInit").value)], () => { clearAdd(); $("#adName").focus(); }), 20); }, () => { box.hidden = false; box.textContent = "The monster list didn't load. Check your connection and type again."; });
+  loadMonsters().then(() => { if (norm($("#adName").value) !== q || side === "pc") return; const hits = findMonsters(q); box.hidden = !hits.length; showInSteps(box, hits, c => monsterRow(c, () => { addMonster(c, whole($("#adNum").value), whole($("#adInit").value)); clearAdd(); $("#adName").focus(); }), 20); }, () => { box.hidden = false; box.textContent = "The monster list didn't load. Check your connection and type again."; });
 }
 $("#adName").oninput = suggest;
 $("#addForm").onsubmit = e => {
@@ -1176,11 +1224,145 @@ $("#addForm").onsubmit = e => {
   if (exact) addMonster(exact, v("adNum"), v("adInit"));
   else { const base = { n, side, mod: v("adMod") || 0, ac: v("adAc"), max: v("adHp") || null, sp: $("#adSpeed").value.trim() };
     if (side === "pc" && table.fight.list.some(c => c.side === "pc" && c.n === n)) { toast(`${n} is already in the battle`); return; }
-    change(() => { join(base, side === "pc" ? 1 : v("adNum"), v("adInit")); if (side === "pc") { const p = { n, ac: base.ac, max: base.max, mod: base.mod, sp: base.sp }, i = table.party.findIndex(x => x.n === n); if (i < 0) table.party.push(p); else table.party[i] = p; } }); }
+    change(() => { join(base, side === "pc" ? 1 : v("adNum"), v("adInit")); if (side === "pc") { const i = table.party.findIndex(x => x.n === n), p = { n, ac: base.ac, max: base.max, mod: base.mod, sp: base.sp, lv: i < 0 ? usualLevel() : table.party[i].lv }; if (i < 0) table.party.push(p); else table.party[i] = p; } }); }
   clearAdd(); $("#adName").focus();
 };
 
+/* ---------- encounters ---------- */
+/* Fights prepared before the session. The estimate is the one in the 2024 free rules: each character adds to an XP budget
+   for a low, moderate or high fight, and the monsters spend it. BUDGET[level - 1] is [low, moderate, high]. */
+const BUDGET = [[50, 75, 100], [100, 150, 200], [150, 225, 400], [250, 375, 500], [500, 750, 1100], [600, 1000, 1400], [750, 1300, 1700], [1000, 1700, 2100], [1300, 2000, 2600], [1600, 2300, 3100], [1900, 2900, 4100], [2200, 3700, 4700], [2600, 4200, 5400], [2900, 4900, 6200], [3300, 5400, 7800], [3800, 6100, 9800], [4500, 7200, 11700], [5000, 8700, 14200], [5500, 10700, 17200], [6400, 13200, 22000]];
+const encList = () => Object.entries(encs).filter(([, e]) => e && !e.del).sort((a, b) => n0(b[1].made) - n0(a[1].made)), commas = n => n.toLocaleString("en-US");
+let encOpen = "", encAsk = "", moTo = "";   // the encounter being edited, the one asking what to do, and where the Monsters page adds to
+const partyLevels = () => { const l = table.party.length ? table.party.map(p => p.lv) : Array(table.size.n).fill(table.size.lv); return l.every(Boolean) ? l : null; };
+const usualLevel = () => { const l = table.party.map(p => p.lv).filter(Boolean); return l.length ? l.sort((a, b) => l.filter(x => x === b).length - l.filter(x => x === a).length)[0] : table.size.lv; };
+const encSummary = e => e.list.map(g => (g.k > 1 ? `${g.k} × ` : "") + g.n + (g.side === "ally" ? " (ally)" : "")).join(", ");
+const encName = e => e.t.trim() || str(encSummary(e), 60) || "New encounter";
+function difficulty(e) {
+  const foes = e.list.filter(g => g.side === "foe"), xp = foes.reduce((s, g) => s + g.k * (g.cr == null ? 0 : CR_XP[g.cr]), 0), count = foes.reduce((s, g) => s + g.k, 0), lv = partyLevels(), tips = [], out = { xp, tips };
+  const none = foes.filter(g => g.cr == null).map(g => g.n); if (none.length) tips.push(`Not counted, because there is no CR: ${none.join(", ")}.`);
+  if (!lv) return out;
+  const cap = out.cap = [0, 1, 2].map(i => lv.reduce((s, l) => s + BUDGET[l - 1][i], 0)), low = Math.min(...lv);
+  [out.name, out.d] = !xp ? ["", ""] : xp < cap[0] / 2 ? ["Very easy", "low"] : xp <= cap[0] ? ["Low", "low"] : xp <= cap[1] ? ["Moderate", "mid"] : xp <= cap[2] ? ["High", "high"] : ["Beyond high", "over"];
+  if (count > lv.length * 2) tips.push("There are more than two monsters for each player. Lucky rolls add up, so this can be harder than it looks.");
+  const big = foes.filter(g => g.cr > low).map(g => g.n); if (big.length) tips.push(`Above the party's level, so one turn could take a character down: ${big.join(", ")}.`);
+  return out;
+}
+const encTag = d => { const t = el("span", "en-tag", d.name); t.dataset.d = d.d; return t; };
+function renderPartyLevels() {
+  const box = $("#enParty"), p = table.party; box.textContent = "";
+  const field = (id, label, v, max, set) => { const l = el("label", "f"), x = el("input", "num"); x.id = id; x.type = "number"; x.min = "1"; x.max = String(max); x.inputMode = "numeric"; x.value = v == null ? "" : v; x.onchange = () => { change(() => set(whole(x.value))); renderEncs(true); }; const s = el("span", null, label); s.title = label; l.append(x, s); box.append(l); };
+  if (!p.length) { field("enSize", "Players", table.size.n, 12, v => { table.size.n = Math.max(1, Math.min(12, v || 4)); }); field("enLevel", "Level", table.size.lv, 20, v => { table.size.lv = level(v); }); }
+  // The first level you type is filled in for everyone who has none.
+  p.forEach((x, i) => field("enLv" + i, `${x.n}'s level`, x.lv, 20, v => { x.lv = level(v); if (x.lv) p.forEach(y => { if (!y.lv) y.lv = x.lv; }); }));
+  if (p.length && p.some(x => x.lv && x.lv < 20)) box.append(mk("btn small", "Level everyone up", () => { change(() => p.forEach(x => { if (x.lv) x.lv = level(x.lv + 1); })); renderEncs(true); toastUndo("Everyone went up a level."); }));
+  $("#enPartyHint").textContent = !partyLevels() ? "Fill in the level to see how hard each encounter is." : p.length ? "" : "Players you add on the Combat page show up here by name.";
+  $("#enPartyHint").hidden = !$("#enPartyHint").textContent;
+}
+function renderEncs(now) {
+  if ($("#page-encounters").hidden) return; const a = document.activeElement; if (now !== true && a && $("#page-encounters").contains(a) && a.matches("input, textarea, select")) return;   // never redraw under someone typing
+  keepFocus(() => {
+    renderPartyLevels(); const box = $("#enList"), all = encList(); box.textContent = "";
+    if (!all.length) box.append(el("div", "box empty", "Prepare your fights here before the session. At the table, one press puts the monsters and your players in the battle, with the monsters' initiative rolled."));
+    all.forEach(([id, e]) => box.append(encCard(id, e)));
+  });
+}
+function encCard(id, e) {
+  const box = el("article", "box"), head = el("div", "en-head"), open = encOpen === id, d = difficulty(e);
+  const t = mk("en-title", null, () => { encOpen = open ? "" : id; renderEncs(true); }); t.id = "et-" + id; t.setAttribute("aria-expanded", String(open)); t.append(el("b", null, encName(e)), el("span", "hint", e.t.trim() ? encSummary(e) || "No monsters yet" : e.list.length ? "" : "No monsters yet"));
+  const go = mk("btn primary", "Load into battle", () => askRun(id)); go.id = "eg-" + id; go.disabled = !e.list.length;
+  const ed = mk("btn", open ? "Done" : "Edit", t.onclick); ed.id = "ee-" + id;
+  head.append(open ? encField(id, e, "input", "t", "Name", "Name this encounter") : t); if (d.name && !open) head.append(encTag(d)); head.append(ed, go); box.append(head);
+  if (encAsk === id) {
+    const q = el("div", "en-ask"), on = table.fight.on, no = () => { encAsk = ""; renderEncs(true); };
+    q.append(el("span", null, on ? "A battle is already running." : "There are already monsters in the battle."), mk("btn primary", on ? "Add as reinforcements" : "Add to them", () => runEnc(id, false)), mk("btn", on ? "Start over with this" : "Replace them", () => runEnc(id, true)), mk("btn", "Cancel", no)); box.append(q);
+  }
+  if (open) box.append(encEditor(id, e, go)); return box;
+}
+function encField(id, e, tag, key, label, hint) {
+  const l = el("label", "f"), x = el(tag); x.id = `e${key}-${id}`; x.value = e[key]; x.placeholder = hint; x.maxLength = key === "t" ? 100 : 5000; x.oninput = () => { e[key] = x.value; save("enc_" + id); }; l.append(x, el("span", null, label)); return l;
+}
+function encEditor(id, e, go) {
+  const box = el("div", "en-edit"), rows = el("div"), meter = el("div", "en-meter"), keep = () => save("enc_" + id);
+  const paint = () => {
+    rows.textContent = ""; meter.textContent = ""; go.disabled = !e.list.length; const redo = () => { keep(); keepFocus(paint); };
+    e.list.forEach((g, i) => {
+      const row = el("div", "en-row"), n = el("div", "en-count"), nm = el("div"), b = el("b", null, g.n); if (g.e && g.e !== "2014") b.append(el("span", "pk-tag ed", g.e));
+      const less = mk("btn small", "−", () => { g.k--; redo(); }), more = mk("btn small", "+", () => { g.k++; redo(); }); less.id = `en-${i}-${id}`; more.id = `ep-${i}-${id}`; less.disabled = g.k < 2; more.disabled = g.k > 29; less.setAttribute("aria-label", `One less ${g.n}`); more.setAttribute("aria-label", `One more ${g.n}`);
+      n.append(less, el("b", "num", String(g.k)), more); nm.append(b, el("span", "hint", [g.own ? "Your own" : "", g.cr != null && `CR ${crText(g.cr)}`, !g.own && `AC ${g.ac}`, !g.own && `${g.max} HP`, g.side === "foe" && g.cr != null && `${commas(g.k * CR_XP[g.cr])} XP`].filter(Boolean).join(" · ")));
+      const sd = mk("cond" + (g.side === "ally" ? " on-tag" : ""), "Ally", () => { g.side = g.side === "ally" ? "foe" : "ally"; redo(); }, "Fights on the party's side"); sd.id = `es-${i}-${id}`; sd.setAttribute("aria-pressed", String(g.side === "ally"));
+      const x = mk("x", "×", () => { e.list.splice(i, 1); redo(); toastUndo(`Removed ${g.n}.`, () => { e.list.splice(i, 0, g); keep(); renderEncs(true); }); }); x.setAttribute("aria-label", `Remove ${g.n}`); row.append(n, nm, sd, x);
+      if (g.own) {
+        const own = el("div", "en-own"), cr = el("label", "f"), sel = el("select"); sel.id = `ec-${i}-${id}`; sel.append(new Option("None", "")); Object.keys(CR_XP).map(Number).sort((p, q) => p - q).forEach(v => sel.append(new Option(crText(v), v))); sel.value = g.cr == null ? "" : String(g.cr); sel.onchange = () => { g.cr = sel.value === "" ? null : +sel.value; redo(); }; cr.append(sel, el("span", null, "CR")); own.append(cr);
+        [["max", "HP"], ["ac", "AC"], ["mod", "Init. bonus"]].forEach(([k, label]) => { const l = el("label", "f"), y = el("input", "num"); y.id = `e${k}-${i}-${id}`; y.type = "number"; y.inputMode = "numeric"; y.value = g[k] == null ? "" : g[k]; y.oninput = () => { const v = whole(y.value); g[k] = k === "mod" ? v || 0 : v == null ? null : Math.max(0, v); keep(); }; l.append(y, el("span", null, label)); own.append(l); }); row.append(own);
+      }
+      rows.append(row);
+    });
+    const d = difficulty(e), sum = el("div", "en-sum"); if (d.name) sum.append(encTag(d)); if (e.list.length) sum.append(el("span", "hint", `${commas(d.xp)} XP` + (d.cap ? ` for ${partyLevels().length} player${partyLevels().length === 1 ? "" : "s"}` : ". Fill in the party's level above to see how hard this is."))); if (sum.childElementCount) meter.append(sum);
+    if (d.cap && e.list.length) {
+      const top = Math.max(d.cap[2] * 1.15, d.xp), bar = el("div", "en-bar"), fill = el("i"), marks = el("div", "en-marks"); bar.dataset.d = d.d; bar.setAttribute("aria-hidden", "true"); fill.style.width = (paint.was || 0) + "%"; paint.was = d.xp / top * 100; bar.append(fill); requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = d.xp / top * 100 + "%"; }));
+      ["Low", "Moderate", "High"].forEach((n, i) => { const at = d.cap[i] / top * 100 + "%", s = el("span"), m = el("span", null, n); s.style.left = m.style.left = at; m.title = `Up to ${commas(d.cap[i])} XP`; bar.append(s); marks.append(m); }); meter.append(bar, marks);
+    }
+    d.tips.forEach(x => meter.append(el("div", "hint", x)));
+  };
+  const find = el("input", "cb-search"), hits = el("div", "pk-list quick-list"); find.id = "eq-" + id; find.type = "search"; find.placeholder = "Add a monster: type its name"; find.setAttribute("aria-label", "Add a monster"); find.autocomplete = "off"; hits.hidden = true;
+  const added = () => { find.value = ""; look(); paint(); find.focus(); };
+  const look = () => {
+    const q = norm(find.value); if (q.length < 2) { hits.hidden = true; hits.textContent = ""; return; }
+    loadMonsters().then(() => {
+      if (norm(find.value) !== q) return; const l = findMonsters(q); hits.hidden = false; showInSteps(hits, l, c => monsterRow(c, () => { putIn(id, c, 1); added(); }), 20);
+      if (!l.some(c => c.nn === q)) { const n = find.value.trim().slice(0, 60); hits.append(mk("btn small", `Add “${n}” as your own`, () => { e.list.push({ n, e: "", own: true, side: "foe", k: 1, cr: null, mod: 0, ac: null, max: null, sp: "" }); keep(); added(); const i = e.list.length - 1; $(`#ec-${i}-${id}`).focus(); })); }
+    }, () => { hits.hidden = false; hits.textContent = "The monster list didn't load. Check your connection and type again."; });
+  };
+  find.oninput = look; paint();
+  const foot = el("div", "add-foot"); foot.append(mk("btn small", "Browse all monsters", () => { moTo = id; location.hash = "monsters"; }), mk("btn small", "Make a copy", () => { const n = newEnc({ ...copy(e), t: `${encName(e)} (copy)` }); encOpen = n; renderEncs(true); $("#et-" + n).focus(); }), mk("btn small warn", "Delete", () => { const was = e; encs[id] = { del: true, at: 0 }; keep(); renderEncs(true); toastUndo("Encounter deleted.", () => { encs[id] = was; save("enc_" + id); renderEncs(true); }); }));
+  box.append(rows, find, hits, meter, encField(id, e, "textarea", "x", "Notes for you, shown during the battle", "Tactics, terrain, treasure…"), foot); return box;
+}
+function newEnc(d) { const id = newId(); encs[id] = readEnc({ ...d, made: Date.now() }); save("enc_" + id); return id; }
+function putIn(id, c, count) {
+  const e = encs[id], g = e.list.find(x => !x.own && x.n === c.n && x.e === edOf(c)), k = Math.max(1, Math.min(30, count || 1)), card = creatureCard(c, {});
+  if (g) g.k = Math.min(30, g.k + k); else e.list.push({ n: c.n, e: edOf(c), own: false, side: "foe", k, cr: c.cr, mod: dexMod(c), ac: whole(card.ac), max: whole(card.hpMax), sp: card.speed }); save("enc_" + id);
+}
+$("#enAdd").onclick = () => { encOpen = newEnc({}); encAsk = ""; renderEncs(true); $("#et-" + encOpen).focus(); };
+const askRun = id => { if (table.fight.on || table.fight.list.some(c => c.side === "foe")) { encAsk = id; renderEncs(true); } else runEnc(id, false); };
+// One press: the monsters (initiative rolled) and any players who aren't in yet. One Undo takes it all back.
+function runEnc(id, swap) {
+  const go = failed => {
+    const e = encs[id], f = table.fight; if (!e || e.del || !e.list.length) return; encAsk = "";
+    change(() => {
+      if (swap) { f.list = f.list.filter(c => c.side === "pc"); f.on = false; f.round = 0; f.turn = ""; f.plan = null; f.list.forEach(c => { c.init = null; }); dropCards(); }
+      picked = ""; say(`Encounter: ${encName(e)}`); if (!f.on) joinParty(partyLeft());
+      e.list.forEach(g => { const c = !g.own && monsters && monsters.find(m => m.n === g.n && edOf(m) === g.e); if (c) bring(c, g.side, g.k, null); else join({ n: g.n, side: g.side, mod: g.mod, ac: g.ac, max: g.max || null, sp: g.sp }, g.k, null); });
+      if (e.x.trim() && !(f.plan && f.plan.x.includes(e.x.trim()))) f.plan = f.plan ? { t: str(`${f.plan.t} + ${encName(e)}`, 300), x: str(`${f.plan.x}\n\n${e.x.trim()}`, 10000) } : { t: encName(e), x: e.x.trim() };
+    });
+    location.hash = "combat"; const pcs = f.list.some(c => c.side === "pc" && c.init == null);
+    toastUndo(failed ? "Loaded, but the monster list didn't load, so there is no rules text." : f.on ? "Reinforcements joined, with initiative rolled." : pcs ? "Loaded. Type in the players' initiative, then press Start battle." : "Loaded. The monsters' initiative is rolled.");
+  };
+  loadMonsters().then(() => go(false), () => go(encs[id].list.some(g => !g.own)));
+}
+// The monsters and allies in the battle, counted by kind, as a new encounter.
+function saveAsEnc() {
+  const go = () => {
+    const list = [], f = table.fight, bare = n => n.replace(/ \d+$/, "");
+    f.list.filter(c => c.side !== "pc").forEach(c => {
+      const [n, ed] = c.card.split("|"), m = c.card && monsters && monsters.find(x => x.n === n && edOf(x) === ed), base = { n: m ? n : bare(c.n), e: m ? ed : "", own: !m, side: c.side, cr: m ? m.cr : null, mod: c.mod, ac: c.ac, max: m ? whole(creatureCard(m, {}).hpMax) : c.max, sp: c.sp };
+      const same = list.find(g => g.n === base.n && g.e === base.e && g.own === base.own && g.side === base.side && (m || (g.ac === base.ac && g.max === base.max))); if (same) same.k++; else list.push({ ...base, k: 1, full: c.n });
+    });
+    list.forEach(g => { if (g.own && g.k === 1) g.n = g.full; });
+    encOpen = newEnc({ list }); location.hash = "encounters"; toast("Saved. Give it a name.");
+  };
+  loadMonsters().then(go, go);
+}
+
 /* ---------- monsters ---------- */
+function renderMoTo() {
+  const s = $("#moTo"), all = encList(); if (moTo && !all.some(([id]) => id === moTo)) moTo = ""; s.textContent = ""; s.append(new Option("The battle", "")); all.forEach(([id, e]) => s.append(new Option(encName(e), id))); s.append(new Option("New encounter", "new")); s.value = moTo;
+}
+$("#moTo").onchange = () => { moTo = $("#moTo").value; };
+function addFromList(c) {
+  const k = whole($("#moNum").value); if (!moTo) { addMonster(c, k, null); return; }
+  const fresh = moTo === "new"; if (fresh) moTo = newEnc({}); putIn(moTo, c, k); encOpen = moTo; renderMoTo(); const e = encs[moTo], d = difficulty(e); toast(`Added ${k > 1 ? `${k} × ` : ""}${c.n} to ${fresh ? "a new encounter" : encName(e)}.` + (d.name ? ` Difficulty: ${d.name.toLowerCase()}.` : ""));
+}
 function openMonsters() {
   if (monsters) return renderMonsters(); $("#moCount").textContent = "Loading…";
   loadMonsters().then(() => {
@@ -1192,7 +1374,7 @@ function openMonsters() {
 function renderMonsters() {
   if (!$("#moType").options.length) { monsterPromise.then(() => { if (!$("#moType").options.length) { const m = monsters; monsters = null; openMonsters(); monsters = m; } }); return; }
   const ty = $("#moType").value, lo = $("#moMin").value, hi = $("#moMax").value, hits = findMonsters(norm($("#moSearch").value)).filter(c => (!ty || c.y === ty) && (lo === "" || c.cr >= +lo) && (hi === "" || c.cr <= +hi));
-  $("#moCount").textContent = `${hits.length} monster${hits.length === 1 ? "" : "s"}`; showInSteps($("#moList"), hits, c => monsterRow(c, () => [whole($("#moNum").value), null])); if (!hits.length) $("#moList").append(el("div", "empty", "Nothing matches."));
+  $("#moCount").textContent = `${hits.length} monster${hits.length === 1 ? "" : "s"}`; showInSteps($("#moList"), hits, c => monsterRow(c, addFromList)); if (!hits.length) $("#moList").append(el("div", "empty", "Nothing matches."));
 }
 $("#moSearch").oninput = () => monsters && renderMonsters(); ["#moType", "#moMin", "#moMax"].forEach(s => { $(s).onchange = renderMonsters; });
 $("#moEd").onchange = () => { prefs.ed = $("#moEd").value; savePrefs(); renderMonsters(); }; $("#moHp").onchange = () => { prefs.hp = $("#moHp").value; savePrefs(); };
