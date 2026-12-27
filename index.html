@@ -433,7 +433,7 @@ body[data-guide] main > .page { display: none; }
 .gd-ab { display: grid; gap: 6px; max-width: 460px; } .gd-abil { display: grid; grid-template-columns: 1fr 80px 34px 74px; gap: 10px; align-items: center; } .gd-abil select, .gd-abil input { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); padding: 5px 8px; width: 100%; } .gd-tot { font-weight: 700; text-align: right; }
 .gd-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 10px; }
 .gd-gear { border: 1px solid var(--line-soft); border-radius: var(--r); padding: 8px 12px; margin: 0; display: grid; gap: 6px; min-width: 0; } .gd-gear .f { max-width: 320px; }
-.gd-nav { align-items: center; }
+.gd-nav { align-items: center; } .gd-suggest { display: grid; gap: 8px; }
 .pt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; margin-top: 10px; }
 .pt-card { display: grid; gap: 8px; align-content: start; } .pt-head { display: flex; gap: 10px; align-items: flex-start; }
 @media (max-width: 480px) { .gd-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gd-abil { grid-template-columns: 1fr 72px 26px 66px; } }
@@ -5874,6 +5874,19 @@ function gdSuggest(values, pri) {
   const order = [...new Set([...(pri || []), "con", "dex", "wis", "str", "cha", "int"])], sorted = [...values].sort((a, b) => b - a);
   return Object.fromEntries(order.map((a, i) => [a, sorted[i]]));
 }
+// How well a species (2014) or background (2024) raises what a class needs. Each point counts 3 for the main score,
+// 2 for the second, 1 for Constitution and a little for the rest. Returns [{o, up, score}], best first, only those that raise the main score.
+function gdRank(list, pri, skillsOf) {
+  const w = a => a === pri[0] ? 3 : a === pri[1] ? 2 : a === "con" ? 1 : a === "dex" || a === "wis" ? .1 : .05, byNeed = l => [...l].sort((a, b) => w(b) - w(a));
+  return list.map(o => {
+    const up = { ...(o.asi || {}) };
+    if (o.ab) { const [a, b] = byNeed(o.ab); up[a] = 2; up[b] = 1; }
+    if (o.pick) byNeed(["str", "dex", "con", "int", "wis", "cha"].filter(a => !up[a])).slice(0, o.pick[0]).forEach(a => { up[a] = o.pick[1]; });
+    // Equal increases: the third score of a background and skills that use the main score decide.
+    const tie = (o.ab || []).filter(a => !up[a]).reduce((s, a) => s + w(a) * .1, 0) + (skillsOf ? skillsOf(o) * .15 : 0);
+    return { o, up, score: Object.entries(up).reduce((s, [a, n]) => s + w(a) * n, 0) + tie };
+  }).filter(x => x.up[pri[0]]).sort((a, b) => b.score - a.score);
+}
 function traitAbility(name, text) {
   const t = String(text || ""), type = /\bas a bonus action\b|\bbonus action to\b/i.test(t) ? "Bonus action" : /\breaction\b/i.test(t) ? "Reaction" : /\b(?:use your action|as an action|magic action|attack action)\b/i.test(t) ? "Action" : "Passive";
   const pb = /number of times equal to your proficiency bonus/i.test(t), once = /can't (?:use (?:it|this feature|this trait)|do so) again until|once per long rest/i.test(t) && type !== "Passive" || /drop to 1 hit point/i.test(t);
@@ -5882,6 +5895,14 @@ function traitAbility(name, text) {
 /*</pure:guide>*/
 const gdDef = () => gd.cls ? getClass(gd.cls) : null;
 const gdInfo = () => { const d = gdDef(); return (d && guideDb.classes[baseClassName(d.name)]) || null; };
+// The scores that matter most for this character. Some classes can be built on another main score.
+const GD_ALT = { Fighter: "dex", Paladin: "dex" };
+function gdPri() {
+  const d = gdDef(), i = gdInfo(); if (!d) return [];
+  const p = i ? i.pri : d.spellAbility ? [d.spellAbility, "con"] : [], alt = GD_ALT[baseClassName(d.name)];
+  return gd.main && gd.main === alt ? [alt, ...p.slice(1)] : p;
+}
+const gdSkillFit = b => (b.sk || []).filter(k => (SKILLS.find(s => s[0] === k) || [])[2] === gdPri()[0]).length;
 const gdSp = () => guideDb.species.find(s => s.n === gd.sp && spellEd(s) === gd.ed);
 const gdBg = () => guideDb.backgrounds.find(b => b.n === gd.bg && spellEd(b) === gd.ed);
 const gdSkillName = k => (SKILLS.find(s => s[0] === k) || [k, k])[1];
@@ -5913,7 +5934,7 @@ const gdSpent = () => ABIL.reduce((s, a) => s + (GD_COST[num(gd.base[a])] === un
 async function openGuide() {
   closeCharMenu(); const box = $("#guide");
   if (gd && guideDb) { box.hidden = false; document.body.toggleAttribute("data-guide", true); renderGuide(); window.scrollTo(0, 0); return; }
-  gd = { step: 0, ed: "2024", name: "", cls: "", sp: "", spCh: "", size: "", feat: "", bg: "", spread: "21", plus2: "", plus1: "", anywhere: false, pickAb: [], method: "array", base: gdSuggest(GD_ARRAY), rolled: null, touched: false, skills: [], skillsX: [], gear: {}, gearW: {} };
+  gd = { step: 0, ed: "2024", name: "", cls: "", main: "", sp: "", spCh: "", size: "", feat: "", bg: "", spread: "21", plus2: "", plus1: "", anywhere: false, pickAb: [], method: "array", base: gdSuggest(GD_ARRAY), rolled: null, touched: false, skills: [], skillsX: [], gear: {}, gearW: {} };
   const e = charEdition(); if (e) gd.ed = e;
   box.hidden = false; document.body.toggleAttribute("data-guide", true); box.textContent = "Loading the guide…"; window.scrollTo(0, 0);
   try { await loadGuide(); renderGuide(); } catch (e) { closeGuide(); toast("The guide didn't load, so here's a blank sheet."); newCharacter(); }
@@ -5948,13 +5969,29 @@ function renderGuide(keep) {
     else body.append(el("p", "hint", "Ask your DM which rules your group uses, and pick the same."));
     const BLURB = { Artificer: "Inventor who puts magic into objects", Barbarian: "Tough warrior who fights in a rage", Bard: "Performer with magic and many skills", Cleric: "Priest who heals, protects and smites", Druid: "Nature mage who turns into animals", Fighter: "Master of weapons and armor, easy to start with", Monk: "Fast martial artist", Paladin: "Armored holy warrior with some magic", Ranger: "Hunter and scout with some magic", Rogue: "Sneaky expert with one big hit", Sorcerer: "Born with magic, bends spells", Warlock: "Magic from a pact with a powerful being", Wizard: "Learned mage with the most spells" };
     const all = [...Object.values(builtins).filter(c => c.edition === gd.ed), ...Object.values(builtins).filter(c => c.edition === "homebrew")].map(c => ({ v: c.id, t: baseClassName(c.name), sub: BLURB[baseClassName(c.name)] || "Not official, ask your DM" })).concat(listClasses().map(c => ({ v: c.id, t: c.name, sub: "From your library" })));
-    cards("class", all, gd.cls, v => { gd.cls = v; gd.skills = []; gd.gear = {}; gd.gearW = {}; if (!gd.touched) { const i = gdInfo(); gd.base = gdSuggest(gd.rolled || GD_ARRAY, i && i.pri); } if (!getClass(v)) ensureClass(v).then(() => gd && renderGuide(true)); },
+    cards("class", all, gd.cls, v => { gd.cls = v; gd.main = ""; gd.skills = []; gd.gear = {}; gd.gearW = {}; if (!gd.touched) gd.base = gdSuggest(gd.rolled || GD_ARRAY, gdPri()); if (!getClass(v)) ensureClass(v).then(() => gd && renderGuide(true)); },
       def ? info([["Hit die", "d" + def.hitDie], ["Casts with", def.spellAbility && ABN[def.spellAbility]], ["Good at saves", ci && ci.sv.map(a => ABN[a]).join(" and ")], ["Armor", ci && ((gd.ed === "2024" && ci.ar24) || ci.ar || "None")], ["Weapons", ci && ((gd.ed === "2024" && ci.wp24) || ci.wp)], ["Tools", ci && ci.tl], ["At level 1", (def.levels["1"].features || []).filter(x => !x.subclass).map(x => x.name).join(", ")]]) : null);
   }
+  const alt = def && GD_ALT[baseClassName(def.name)];
+  if (gd.step === 0 && alt) body.append(f("Fights with", select("gdMain", [["", `${ABN[ci.pri[0]]}: heavy weapons and armor`], [alt, `${ABN[alt]}: bows and light weapons`]], gd.main, v => { gd.main = v; if (!gd.touched) gd.base = gdSuggest(gd.rolled || GD_ARRAY, gdPri()); })));
+  // The suggestion above the list: what raises this class's key scores the most, with a button to take it.
+  const suggest = (ranked, choose, why) => {
+    const [top, ...rest] = ranked, pri = gdPri(), s = el("div", "lu-note gd-suggest"), who = baseClassName(def.name);
+    const gain = x => pri.filter(a => x.up[a]).map(a => `${ABN[a]} +${x.up[a]}`).join(", ");
+    const p = el("div"); p.append(el("b", null, `Suggested for ${/^[AEIOU]/.test(who) ? "an" : "a"} ${who}: ${top.o.n}`), el("div", "hint", why ? why(top) : gain(top) + (num(gd.base[pri[0]]) ? `. With your scores so far: ${pri.map(a => `${ABN[a]} ${Math.min(20, num(gd.base[a]) + (top.up[a] || 0))}`).join(", ")}.` : ""))); s.append(p);
+    const row = el("div", "spell-tools"); [top, ...rest.slice(0, 2)].forEach((x, i) => { const b = btn((i ? "" : "Choose ") + x.o.n + (i && !why ? ` (${gain(x)})` : ""), i ? "small" : "small primary", () => { choose(x); renderGuide(true); }); if (i === 1) row.append(el("span", "hint", "Also good:")); row.append(b); });
+    s.append(row); body.append(s);
+  };
+  const pickSpecies = v => { gd.sp = v; gd.spCh = ""; gd.feat = ""; gd.pickAb = []; gd.skillsX = []; const s = gdSp(); gd.size = Array.isArray(s.z) ? s.z[0] : s.z; };
+  const pickBg = v => { gd.bg = v; gd.gear = Object.fromEntries(Object.entries(gd.gear).filter(([k]) => k[0] !== "b")); gd.skills = []; gd.skillsX = []; const b = gdBg(), pri = gdPri(); if (b.ab) { const o = [...pri.filter(a => b.ab.includes(a)), ...b.ab.filter(a => !pri.includes(a))]; gd.plus2 = o[0]; gd.plus1 = o[1]; } };
   if (gd.step === 1) {
+    if (gd.ed === "2024") body.append(el("p", "hint", "In the 2024 rules a species doesn't change your ability scores, so pick the one you like. Your background raises them, and the next step suggests one."));
+    else if (gd.anywhere) body.append(el("p", "hint", "You chose to put the increases anywhere, so every species suits your class. Pick the one you like."));
+    else if (!gdPri().length) body.append(el("p", "hint", "Pick a class first to see which species suits it best."));
+    else suggest(gdRank(guideDb.species.filter(s => spellEd(s) === gd.ed), gdPri()), x => { pickSpecies(x.o.n); if (x.o.pick) gd.pickAb = Object.keys(x.up).filter(a => !(x.o.asi || {})[a]); });
     const list = guideDb.species.filter(s => spellEd(s) === gd.ed);
     const ab = s => s.pick && !s.asi ? `+${s.pick[1]} to ${s.pick[0]} scores` : Object.keys(s.asi || {}).length === 6 ? "+1 to every score" : [...Object.entries(s.asi || {}).map(([a, n]) => `${ABN[a]} +${n}`), s.pick ? `+1 to ${s.pick[0]} more` : ""].filter(Boolean).join(", ");
-    cards("species", list.map(s => ({ v: s.n, t: s.n, sub: gd.ed === "2014" ? ab(s) : s.t.map(t => t[0]).filter(n => !/Darkvision/.test(n)).slice(0, 3).join(", ") })), gd.sp, v => { gd.sp = v; gd.spCh = ""; gd.feat = ""; gd.pickAb = []; gd.skillsX = []; const s = gdSp(); gd.size = Array.isArray(s.z) ? s.z[0] : s.z; });
+    cards("species", list.map(s => ({ v: s.n, t: s.n, sub: gd.ed === "2014" ? ab(s) : s.t.map(t => t[0]).filter(n => !/Darkvision/.test(n)).slice(0, 3).join(", ") })), gd.sp, pickSpecies);
     if (sp) {
       const row = el("div", "gd-row");
       if (Array.isArray(sp.z)) row.append(f("Size", select("gdSize", sp.z.map(z => [z, z]), gd.size, v => { gd.size = v; })));
@@ -5966,12 +6003,21 @@ function renderGuide(keep) {
     }
   }
   if (gd.step === 2) {
-    cards("bg", guideDb.backgrounds.filter(b => spellEd(b) === gd.ed).map(b => ({ v: b.n, t: b.n, sub: b.sk.map(gdSkillName).join(", ") + (b.ab ? " · " + b.ab.map(a => a.toUpperCase()).join(", ") : "") })), gd.bg, v => { gd.bg = v; gd.gear = Object.fromEntries(Object.entries(gd.gear).filter(([k]) => k[0] !== "b")); gd.skills = []; gd.skillsX = []; const b = gdBg(), pri = (gdInfo() || {}).pri || []; if (b.ab) { const o = [...pri.filter(a => b.ab.includes(a)), ...b.ab.filter(a => !pri.includes(a))]; gd.plus2 = o[0]; gd.plus1 = o[1]; } });
+    const all = guideDb.backgrounds.filter(b => spellEd(b) === gd.ed), pri = gdPri();
+    if (!pri.length) body.append(el("p", "hint", "Pick a class first to see which background suits it best."));
+    else if (gd.ed === "2024") suggest(gdRank(all, pri, gdSkillFit), x => { gd.spread = "21"; pickBg(x.o.n); });
+    else {
+      // 2014 backgrounds raise no scores, so go by skills that use the main one.
+      const fit = all.map(o => ({ o, up: {}, score: gdSkillFit(o) })).filter(x => x.score).sort((a, b) => b.score - a.score);
+      if (fit.length) suggest(fit, x => pickBg(x.o.n), x => `In the 2014 rules a background doesn't raise your scores. This one gives ${x.o.sk.filter(k => SKILLS.find(s => s[0] === k)[2] === pri[0]).map(gdSkillName).join(" and ")}, which ${x.score > 1 ? "use" : "uses"} your ${ABN[pri[0]]}.`);
+      else body.append(el("p", "hint", "In the 2014 rules a background doesn't raise your scores, so pick the one you like."));
+    }
+    cards("bg", guideDb.backgrounds.filter(b => spellEd(b) === gd.ed).map(b => ({ v: b.n, t: b.n, sub: b.sk.map(gdSkillName).join(", ") + (b.ab ? " · " + b.ab.map(a => a.toUpperCase()).join(", ") : "") })), gd.bg, pickBg);
     if (bg) { const ft = bg.feat && featDb.find(x => x.n === bg.feat.replace(/ \(.*/, "") && spellEd(x) === "2024"); body.append(info([["Skills", bg.sk.map(gdSkillName).join(", ")], ["Raises", bg.ab && bg.ab.map(a => ABN[a]).join(", ")], ["Tools", bg.tl], ["Languages", bg.ln && `${bg.ln} of your choice`], bg.feat && ["Feat: " + bg.feat + ".", ft ? ft.x : ""], bg.ft && [bg.ft[0] + ".", bg.ft[1]], ["From", bookLabel(bg)]])); }
     body.append(el("p", "hint", "A background is what you did before adventuring. You can rename it on your sheet."));
   }
   if (gd.step === 3) {
-    const bonus = gdBonus(gd, sp, bg).out, row = el("div", "gd-row"), pri = (ci && ci.pri) || [];
+    const bonus = gdBonus(gd, sp, bg).out, row = el("div", "gd-row"), pri = gdPri();
     const assign = vals => { gd.base = gdSuggest(vals, pri); };
     row.append(f("How to set your scores", select("gdMethod", [["array", "Standard set: 15, 14, 13, 12, 10, 8"], ["buy", "Point buy: 27 points"], ["roll", "Roll 4d6, drop the lowest"], ["type", "Type them in"]], gd.method, v => { gd.method = v; gd.touched = false; if (v === "array") assign(GD_ARRAY); if (v === "buy") assign([15, 15, 13, 10, 10, 10].map((n, i) => [15, 14, 13, 12, 10, 8][i])); if (v === "roll") { if (gd.rolled) assign(gd.rolled); else gd.base = {}; } })));
     body.append(row);
