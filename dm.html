@@ -1674,7 +1674,7 @@ $("#pvBack").onclick = () => { location.hash = "combat"; };
 /* ---------- music ---------- */
 /* music.json: scenes and YouTube songs. A song without `w` (its world) is from World of Warcraft. Claude pages block players from other sites, so there every button is a link
    that queues the songs on YouTube. Anywhere else they play in a small player that stays while you change tabs. */
-let music = null, musicPromise = null, muScene = "", muPlaying = "";
+let music = null, musicPromise = null, muScene = "", muPlaying = "", muNowList = [], muFails = 0;
 const muWorldOf = s => s.w || "World of Warcraft";
 const muInside = () => !window.claude && /^http/.test(location.protocol);
 function openMusic() {
@@ -1688,21 +1688,28 @@ function openMusic() {
 // YouTube takes up to 50 songs in one queue.
 const muQueue = list => "https://www.youtube.com/watch_videos?video_ids=" + list.slice(0, 50).map(s => s.v).join(",");
 const muShuffled = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = rollDie(i + 1) - 1; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function muPlay(list) {
+function muPlay(list, again) {
+  muNowList = list; if (!again) muFails = 0;
   const d = $("#muDock"), old = d.querySelector("iframe"), f = el("iframe"); if (old) old.remove();
   f.title = "YouTube player"; f.allow = "autoplay; encrypted-media; fullscreen"; f.referrerPolicy = "strict-origin-when-cross-origin";
   // Listing the first song again at the end makes a single song loop too.
   f.src = `https://www.youtube-nocookie.com/embed/${list[0].v}?autoplay=1&loop=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&playlist=${list.slice(0, 50).map(s => s.v).join(",")}`;
-  d.append(f); d.hidden = false; muShow(list[0].v); f.onload = () => f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1 }), "https://www.youtube-nocookie.com");
+  d.append(f); d.hidden = false; muShow(list[0].v); f.onload = () => [{ event: "listening" }, { event: "command", func: "addEventListener", args: ["onError"] }].forEach(m => f.contentWindow.postMessage(JSON.stringify({ ...m, id: 1 }), "https://www.youtube-nocookie.com"));
 }
 function muShow(v) {
   const s = music.songs.find(x => x.v === v); if (!s || v === muPlaying) return;
   muPlaying = v; $("#muNow").textContent = $("#muNow").title = s.n; if (!$("#page-music").hidden) renderMusic();
 }
-// The player says which song it moved on to.
+// A song YouTube refuses is skipped. After three in a row the player closes, so it can't run through the whole list.
+function muSkip() {
+  const i = muNowList.findIndex(s => s.v === muPlaying), s = muNowList[i], rest = [...muNowList.slice(i + 1), ...muNowList.slice(0, Math.max(i, 0))];
+  if (++muFails < 3 && rest.length) { toast(`YouTube won't play ${s ? s.n : "this song"} here, so it was skipped`); muPlay(rest, true); }
+  else { $("#muStop").click(); toast("YouTube won't play these songs here. Try another scene."); }
+}
+// The player says which song it moved on to, and when one can't be played.
 window.addEventListener("message", e => {
   const f = $("#muDock iframe"); if (!f || e.source !== f.contentWindow || e.origin !== "https://www.youtube-nocookie.com") return;
-  try { const d = JSON.parse(e.data), v = d.info && d.info.videoData && d.info.videoData.video_id; if (typeof v === "string") muShow(v); } catch (x) {}
+  try { const d = JSON.parse(e.data), v = d.info && d.info.videoData && d.info.videoData.video_id; if (typeof v === "string") muShow(v); if (d.info && d.info.playerState === 1) muFails = 0; if (d.event === "onError") muSkip(); } catch (x) {}
 });
 function renderMusic() {
   if (!music) return;
@@ -1710,6 +1717,8 @@ function renderMusic() {
   const world = $("#muWorld").value, songs = music.songs.filter(s => !world || muWorldOf(s) === world);
   const list = q ? songs.filter(s => [s.n, s.a, muWorldOf(s), ...s.s.map(name)].join(" ").toLowerCase().includes(q)) : songs.filter(s => s.s.includes(muScene));
   $("#muHow").textContent = inside ? "Pick a scene. The music keeps playing while you use the other tabs." : "Pick a scene. Songs open on YouTube and play one after another. Close the old YouTube tab when you change scene.";
+  // YouTube refuses many record label songs when the address is a number, such as 127.0.0.1.
+  if (inside && /^[\d.]+$/.test(location.hostname)) { const a = el("a", null, "localhost"); a.href = location.href.replace(location.hostname, "localhost"); $("#muHow").append(" YouTube blocks some songs at this address. They play at ", a, ", which has its own separate saves."); }
   const box = $("#muScenes"); box.textContent = "";
   music.scenes.forEach(s => {
     const on = !q && s.id === muScene, b = el("button", "cond" + (on ? " on-tag" : "")); b.type = "button"; b.setAttribute("aria-pressed", String(on));
