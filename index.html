@@ -447,6 +447,14 @@ body[data-guide] main > .page { display: none; }
 .cr-saves { align-items: center; } .cr-warn { color: var(--danger); } .cr-notes { white-space: pre-wrap; font-size: 14px; }
 .cr-wide { grid-column: 1 / -1; }
 #crBox[data-empty] #crCards { display: none; } #crNone, #ptNone { margin: 0; }
+.fold-tools { display: flex; justify-content: flex-end; margin: -6px 0; }
+.fold-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; }
+.fold-btn::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px; border-right: 2px solid var(--gold); border-bottom: 2px solid var(--gold); transform: translateY(-2px) rotate(45deg); transition: transform 150ms ease; }
+.fold-btn[aria-expanded="false"]::before { transform: rotate(-45deg); } .fold-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+.fold-line { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fold-line[hidden] { display: none; } .box-head > .fold-line { flex: 1 1 100%; }
+@media screen { [data-folded] > :not([data-fold-head]):not(.fold-line), [data-folded] > .box-head > :not(h3):not(.fold-line) { display: none !important; } }
+#page-character > .grid2 { align-items: start; }
+@media (prefers-reduced-motion: reduce) { .fold-btn::before { transition: none; } }
 .cb-condbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 10px; } .cb-condbox h3 { margin: 0; } .cb-condbox .chips { align-items: center; flex: 1 1 200px; }
 .cb-allies { display: flex; flex-wrap: wrap; gap: 6px; } .cb-allies[hidden] { display: none; }
 .ally { display: inline-flex; gap: 8px; align-items: baseline; max-width: 100%; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); text-decoration: none; } .ally b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ally span { flex: none; color: var(--accent); }
@@ -965,6 +973,8 @@ td { padding: 4px; }
       <label class="f"><input id="f-player" data-bind="player"><span>Player name</span></label>
     </div>
   </div>
+
+  <div class="fold-tools"><button class="btn small" type="button" id="foldAll">Fold all sections</button></div>
 
   <div class="box edit-only" id="classBox">
     <div class="box-head"><h3>Class &amp; level-up</h3><span class="hint" id="clSummary"></span></div>
@@ -4413,7 +4423,7 @@ function touch() {
   setDirty(true);
   const sm = summaryOf(state), old = index.chars[activeId] || {};
   if (sm.name !== old.name || sm.cls !== old.cls || sm.level !== old.level) { setCharEntry(activeId, state); renderCharMenu(); }
-  queueParty();
+  queueParty(); paintFolds();
   setStatus("saving");
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 900);
 }
@@ -5093,7 +5103,7 @@ function openClassEditor(def) {
     if (isBuiltin(def.id)) { clDraft.id = newId(); clDraft.name = def.name + ", my version"; }   // the built-in stays as it is
     $("#clPasteStep").hidden = true; renderClassReview(); }
   else { clDraft = null; clearClassFile(); $("#clPasteStep").hidden = false; $("#clReview").hidden = true; $("#clPaste").value = ""; clStatus(""); $("#clSplit").hidden = true; prepClaudeButton(); }
-  $("#clEditor").scrollIntoView({ block: "start", behavior: "smooth" });
+  openFold("class-level-up"); $("#clEditor").scrollIntoView({ block: "start", behavior: "smooth" });
 }
 function closeClassEditor() { if (clAbort) clAbort.abort(); $("#clEditor").hidden = true; clDraft = null; clearClassFile(); }
 async function getSample() { try { return window.claude && window.claude.use ? await claude.use("sample") : null; } catch (e) { return null; } }
@@ -5649,7 +5659,7 @@ function openLevelPanel(mode, who = -1) {
     const cancel = el("button", "btn", mode === "up" ? "Cancel" : "Skip, just link"); cancel.type = "button"; cancel.onclick = closeLevelPanel;
     acts.append(apply, cancel); panel.append(missing, acts); refresh();
   };
-  render();
+  render(); openFold("class-level-up");
   panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 function toastUndo(msg) {
@@ -6181,7 +6191,40 @@ function maybeDeviceNote() {
 $("#deviceNoteOk").onclick = () => { $("#deviceNote").hidden = true; try { localStorage.setItem(NOTE_KEY, "1"); } catch (e) {} };
 function newCharacter() { const id = createChar(); switchTo(id); closeCharMenu(); location.hash = "#character"; $("#f-name").focus(); toast("New character. Give them a name."); }
 $("#btnNew").onclick = openGuide;
-function renderAll() { fill(document); paintSkills(); renderWeapons(); renderSlots(); renderSpells(); renderItems(); renderFeats(); renderAbilities(); compute(); renderCombat(); renderJournal(); renderClassBox(); applyLock(); renderCharMenu(); renderParty(); }
+function renderAll() { fill(document); paintSkills(); renderWeapons(); renderSlots(); renderSpells(); renderItems(); renderFeats(); renderAbilities(); compute(); renderCombat(); renderJournal(); renderClassBox(); applyLock(); renderCharMenu(); renderParty(); paintFolds(); }
+
+/* ---------- folding sections on the Character page ---------- */
+/* Each titled box folds from its heading. What is folded is kept on this device, for every character. A folded box shows one line about what is in it. */
+const FOLD_KEY = KEY + ":folds", FOLD_START = { "proficiencies-languages": 1, "personality": 1, "appearance-story": 1 };
+let folds = LS.get(FOLD_KEY); if (!folds || typeof folds !== "object") folds = { ...FOLD_START };
+const foldLine = (...x) => x.map(v => String(v || "").replace(/\s+/g, " ").trim()).filter(Boolean).join(" · "), foldNames = a => a.map(x => x.name).filter(Boolean).join(", ");
+const FOLD_SUMMARY = {
+  "class-level-up": () => classList().map(c => c.name ? `${c.name} ${c.level}` : "").filter(Boolean).join(" / "),
+  "ability-scores": () => ABIL.map(a => `${a.toUpperCase()} ${state[a]}`).join(", "),
+  "saving-throws": () => ABIL.filter(a => state.saves[a]).map(a => `${ABN[a]} ${fmt(saveMod(a))}`).join(", "),
+  "skills": () => SKILLS.filter(s => state.skills[s[0]]).map(s => `${s[1]} ${fmt(skillMod(s[0]))}`).join(", "),
+  "combat": () => foldLine(state.ac && "AC " + state.ac, state.hpMax && `${num(state.hpCur)}/${num(state.hpMax)} HP`),
+  "armor": () => foldLine(state.armor, state.shieldKey && state.shield || state.shieldKey),
+  "defenses": () => foldLine(state.resist && "Resistant: " + state.resist, state.immune && "Immune: " + state.immune, state.vuln && "Vulnerable: " + state.vuln),
+  "weapons-attacks": () => foldNames(state.weapons), "feats": () => foldNames(state.feats),
+  "actions-abilities": () => state.abilities.length ? `${state.abilities.length} ${state.abilities.length === 1 ? "ability" : "abilities"}` : "",
+  "proficiencies-languages": () => foldLine(state.languages, state.weaponProf, state.armorProf, state.toolProf),
+};
+const foldBoxes = [...document.querySelectorAll("#page-character .box")].filter(b => !b.parentElement.closest(".box")).map(box => {
+  const h = box.querySelector(":scope > h3, :scope > .box-head > h3"); if (!h) return null;
+  const id = h.textContent.toLowerCase().replace(/[^a-z]+/g, "-"), b = el("button", "fold-btn", h.textContent), line = el("span", "fold-line hint");
+  b.type = "button"; b.onclick = () => { folds[id] = folds[id] ? 0 : 1; LS.set(FOLD_KEY, folds); paintFolds(); };
+  h.textContent = ""; h.append(b); h.after(line); (h.parentElement === box ? h : h.parentElement).dataset.foldHead = ""; return { id, box, b, line };
+}).filter(Boolean);
+function paintFolds() {
+  foldBoxes.forEach(f => {
+    const shut = !!folds[f.id]; f.box.toggleAttribute("data-folded", shut); f.b.setAttribute("aria-expanded", String(!shut)); f.line.hidden = !shut;
+    if (shut) { let t = ""; if (FOLD_SUMMARY[f.id]) t = FOLD_SUMMARY[f.id](); else t = foldLine(...[...f.box.querySelectorAll("[data-bind]")].map(x => x.type === "checkbox" ? "" : x.value)); f.line.textContent = t || "Empty"; }
+  });
+  const any = foldBoxes.some(f => !folds[f.id]); $("#foldAll").textContent = any ? "Fold all sections" : "Open all sections";
+}
+function openFold(id) { if (folds[id]) { folds[id] = 0; LS.set(FOLD_KEY, folds); paintFolds(); } }
+$("#foldAll").onclick = () => { const v = foldBoxes.some(f => !folds[f.id]) ? 1 : 0; foldBoxes.forEach(f => { folds[f.id] = v; }); LS.set(FOLD_KEY, folds); paintFolds(); };
 
 bootLocal(); buildAbilities(); buildPickerFilters(); buildGear(); buildItemPickerFilters(); paintDiceOn(); renderAll(); showTab(); connect(); loadBuiltins().catch(() => {});
 </script>
