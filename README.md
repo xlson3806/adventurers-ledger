@@ -30,7 +30,7 @@ Opening `index.html` by double-clicking won't fully work, because browsers block
 
 ## Classes
 
-`dm.html` is a DM screen in the same style: an initiative tracker, monsters, music by scene, quick rules, dice and private notes. Open it next to the character sheet, for example at `http://localhost:8000/dm.html`.
+`dm.html` is the Dungeon Master's Grimoire, a DM screen in the same style: an initiative tracker, monsters, music by scene, quick rules, dice and private notes. Open it next to the character sheet, for example at `http://localhost:8000/dm.html`.
 
 `music.json` has 163 songs from the World of Warcraft soundtracks, sorted by scene for the DM screen. It holds only names and links to the official releases on YouTube. The music belongs to Blizzard Entertainment, and this project is not affiliated with them.
 
