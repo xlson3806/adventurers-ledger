@@ -408,6 +408,7 @@ body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
 .me-line { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: 8px 12px; align-items: end; border-top: 1px dotted var(--line); padding-top: 10px; } .me-line textarea { grid-column: 1 / -1; min-height: 58px; } .me-lines { display: grid; gap: 12px; }
 .id-res { display: grid; gap: 2px; background: var(--paper); border-radius: var(--r); padding: 10px 12px; overflow-wrap: anywhere; } .id-res > b { font-size: 17px; } .id-res details { font-size: 14px; } .id-res details p { margin: 4px 0; white-space: pre-line; }
 .id-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; } .id-head .f { flex: 1 1 130px; }
+.bk-ask { padding: 10px 12px; background: var(--gold-soft); border-radius: var(--r); } .bk-check { display: flex; align-items: center; gap: 8px; } #bkUse { justify-self: start; } #bkText { height: 110px; max-height: 110px; overflow: auto; }
 .im-box { display: grid; gap: 8px; } .im-box textarea { min-height: 70px; }
 body[data-players] > header, body[data-players] > .dice, body[data-players] > .dice-open, body[data-players] > .toast, body[data-players] > .stage { display: none !important; }
 #page-players { display: grid; gap: 16px; align-content: start; } .pv-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; } .pv-top h1 { margin: 0; flex: 1 1 auto; font-size: clamp(28px, 5vw, 56px); } .pv-top span { font-size: clamp(18px, 2.4vw, 28px); color: var(--muted); }
@@ -566,6 +567,13 @@ body[data-players] > header, body[data-players] > .dice, body[data-players] > .d
     <div class="jr-head"><input class="cb-search" id="noSearch" type="search" placeholder="Search your notes" aria-label="Search your notes"><button class="btn primary" type="button" id="noAdd">New note</button></div>
   </div>
   <div class="jr-list" id="noList"></div>
+  <div class="box im-box" id="backup">
+    <div class="box-head"><h3>Backup</h3><span class="hint" id="bkLast"></span></div>
+    <p class="hint">One file with your notes, encounters, players, battle, and your own monsters and tables. Use it to keep them safe, or to move them to another browser. Loading one never deletes anything.</p>
+    <div class="add-foot"><button class="btn primary" type="button" id="bkSave">Save a backup</button><button class="btn" type="button" id="bkLoad">Load a backup</button><button class="btn small" type="button" id="bkOpen">Paste one</button><input type="file" id="bkFile" accept=".json,application/json" aria-label="Backup file" hidden></div>
+    <div class="im-box" id="bkPaste" hidden><textarea id="bkText" aria-label="Backup text" placeholder="Paste the backup here"></textarea><button class="btn small" type="button" id="bkUse">Use this backup</button></div>
+    <div class="im-box bk-ask" id="bkAsk" role="group" aria-label="Load this backup?" hidden></div>
+  </div>
 </section>
 </main>
 <div class="mu-dock" id="muDock" role="region" aria-label="Music player" hidden>
@@ -1898,10 +1906,61 @@ function renderNotes(now) {
 $("#noSearch").oninput = renderNotes;
 $("#noAdd").onclick = () => { $("#noSearch").value = ""; const id = newNote(); renderNotes(); $("#nt-" + id).focus(); };
 
+/* ---------- backup ---------- */
+/* One file with everything: {kind, v, made, table, notes, encs, mons, tabs}. Loading adds what is missing and updates what is older here.
+   It never removes anything, and what was deleted after the backup comes back. */
+const BK_KIND = "dm-grimoire-backup", readNote = d => ({ t: str(d && d.t, 200), x: str(d && d.x, 100000), pin: !!(d && d.pin), made: n0(d && d.made), at: n0(d && d.at) });
+const BK_PARTS = [["notes", "", () => notes, readNote, "note"], ["encs", "enc_", () => encs, readEnc, "encounter"], ["mons", "mon_", () => mons, readMon, "monster of your own"], ["tabs", "tab_", () => tabs, readTab, "table of your own"]];
+const manyOf = (n, one) => `${n} ${n === 1 ? one : /^(monster|table) /.test(one) ? one.replace(/^\w+/, "$&s") : one + "s"}`;
+const living = o => Object.fromEntries(Object.entries(o).filter(([, x]) => x && !x.del));
+const bkPack = () => ({ kind: BK_KIND, v: 1, made: Date.now(), table, ...Object.fromEntries(BK_PARTS.map(([k, , all]) => [k, living(all())])) });
+let bkFound = null, linking = false;   // the backup waiting for a yes, and whether the account may still answer
+function paintBkLast() { $("#bkLast").textContent = prefs.bk ? `Last backup from this browser: ${new Date(n0(prefs.bk)).toLocaleDateString()}.` : "No backup made in this browser yet."; }
+async function bkSave() {
+  const text = JSON.stringify(bkPack()), d = new Date(), name = `dm-grimoire-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`, done = msg => { prefs.bk = Date.now(); savePrefs(); paintBkLast(); toast(msg); };
+  if (window.claude) {
+    try { const dl = window.claude.use ? await claude.use("downloads") : null; if (dl) { await dl.save({ filename: name, data: text }); done("Backup saved"); return; } } catch (e) { if (e && e.code === "declined") return; }
+    // No downloads here: show the text, so it can be copied by hand.
+    const ta = $("#bkText"); $("#bkPaste").hidden = false; ta.value = text; ta.focus(); ta.select(); toast("Files can't be saved here. Copy the selected text and keep it somewhere safe."); return;
+  }
+  const a = el("a"), url = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); done("Backup saved in your downloads");
+}
+// Reads a backup without changing anything. Returns null when it isn't one.
+function bkRead(text) {
+  let o = null; try { o = JSON.parse(String(text || "").trim()); } catch (e) { return null; } if (!o || o.kind !== BK_KIND) return null;
+  const out = { made: n0(o.made), table: readTable(o.table) };
+  BK_PARTS.forEach(([k, , , read]) => { out[k] = Object.fromEntries(Object.entries(o[k] && typeof o[k] === "object" ? o[k] : {}).filter(([id, x]) => /^[a-z0-9]{4,40}$/i.test(id) && x && typeof x === "object" && !x.del).map(([id, x]) => [id, read(x)])); });
+  return out;
+}
+function bkOffer(text) {
+  const b = bkRead(text); if (!b) { toast(parseExport(text) ? "That's a character. Add it on the Combat or Encounters page." : "That isn't a backup from the Grimoire"); return; }
+  bkFound = b; const box = $("#bkAsk"), l = BK_PARTS.map(([k, , , , one]) => [Object.keys(b[k]).length, one]).filter(x => x[0]).map(x => manyOf(...x)), f = b.table.fight.list.length, here = table.fight.list.length; box.textContent = "";
+  if (b.table.party.length) l.push(manyOf(b.table.party.length, "player")); if (f) l.push(`a battle with ${f} in it`);
+  box.append(el("b", null, b.made ? `Backup from ${new Date(b.made).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : "Backup"), el("span", null, l.length ? l.join(", ") : "It's empty."));
+  let swap = null; if (f && here) { const lab = el("label", "bk-check"); swap = el("input"); swap.type = "checkbox"; swap.id = "bkSwap"; lab.append(swap, "Replace the battle that is here now"); box.append(lab); }
+  const row = el("div", "add-foot"), go = mk("btn primary", "Load it", () => bkLoad(b, f && (!here || swap.checked))); go.disabled = !l.length; row.append(go, mk("btn", "Cancel", () => { bkFound = null; box.hidden = true; })); box.append(row); box.hidden = false; go.focus();
+}
+function bkLoad(b, battle) {
+  // An older backup must not win from a newer copy in the account that hasn't arrived yet.
+  if (linking || (col && !(ready.table && ready.notes))) { toast("Still reading what's in your account. Try again in a moment."); return; }
+  const bare = x => JSON.stringify({ ...x, at: 0 }), was = [], wasTable = copy(table); let fresh = 0, newer = 0, kept = 0;
+  BK_PARTS.forEach(([k, pre, all, read]) => Object.entries(b[k]).forEach(([id, x]) => {
+    const l = all(), old = l[id], live = old && !old.del; if (live && bare(read(old)) === bare(x)) return; if (live && old.at >= x.at) { kept++; return; }
+    was.push([pre + id, l, id, old ? copy(old) : { del: true, at: 0 }]); l[id] = x; save(pre + id); live ? newer++ : fresh++;
+  }));
+  const add = b.table.party.filter(p => !table.party.some(x => x.n === p.n)); if (!table.party.length && !add.length) table.size = b.table.size; table.party.push(...add); fresh += add.length; if (battle) table.fight = b.table.fight;
+  const redraw = () => { undo.length = 0; save("table"); if (listed) mixMonsters(); showPage(); renderNotes(true); }; redraw(); bkFound = null; $("#bkAsk").hidden = true; $("#bkPaste").hidden = true; $("#bkText").value = "";
+  const said = [fresh && `${fresh} added`, newer && `${newer} updated`, battle && "battle loaded", kept && `${kept} newer here, so kept`].filter(Boolean).join(", ");
+  if (!fresh && !newer && !battle) { toast(kept ? "Nothing changed: what you have here is newer." : "Nothing changed: you already have all of this."); return; }
+  toastUndo(`Backup loaded: ${said}.`, () => { was.forEach(([key, l, id, old]) => { l[id] = old; save(key); }); table = readTable(wasTable); redraw(); toast("Undone"); });
+}
+$("#bkSave").onclick = bkSave; $("#bkLoad").onclick = () => $("#bkFile").click(); $("#bkOpen").onclick = () => { const p = $("#bkPaste"); p.hidden = !p.hidden; if (!p.hidden) $("#bkText").focus(); }; $("#bkUse").onclick = () => bkOffer($("#bkText").value);
+$("#bkFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) f.text().then(bkOffer, () => toast("That file couldn't be read")); }; paintBkLast();
+
 /* ---------- start ---------- */
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600 + msg.length * 25); }
 function toastUndo(msg, back) { toast(msg); clearTimeout(toast.t); $("#toast").append(mk("btn small", "Undo", () => { $("#toast").hidden = true; (back || undoLast)(); })); toast.t = setTimeout(() => { $("#toast").hidden = true; }, 8000); }
 document.body.toggleAttribute("data-dice", true); $("#diceOpen").hidden = false;
-renderSide(); showPage(); connect();
+renderSide(); showPage(); linking = !!(window.claude && window.claude.use); connect().finally(() => { linking = false; });
 </script>
 </body></html>
