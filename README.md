@@ -30,6 +30,10 @@ Opening `index.html` by double-clicking won't fully work, because browsers block
 
 ## Classes
 
+`dm.html` is a DM screen in the same style: an initiative tracker, monsters, music by scene, quick rules, dice and private notes. Open it next to the character sheet, for example at `http://localhost:8000/dm.html`.
+
+`music.json` has 163 songs from the World of Warcraft soundtracks, sorted by scene for the DM screen. It holds only names and links to the official releases on YouTube. The music belongs to Blizzard Entertainment, and this project is not affiliated with them.
+
 `classes.json` has all 12 core classes from the 2014 and 2024 rules, with the Player's Handbook subclasses. The 2014 list also has the Artificer and the subclasses from Xanathar's Guide to Everything and Tasha's Cauldron of Everything. The 12 core classes and one subclass each come from the free rules credited below. The Artificer and the other subclasses are short unofficial summaries written for this project, not text from the books. The free rules text was reformatted for this page, and action types, uses and recharges were added.
 
 `classes-homebrew.json` adds two homebrew classes and one homebrew subclass for each core class, all shortened and reworded. Blood Hunter, Gunslinger, Path of the Juggernaut, Blood Domain, Runechild and Way of the Cerulean Spirit are by Matt Mercer. Warlord is based on Warlord v1.5 by KibblesTasty Homebrew LLC (https://www.kthomebrew.com/krd, [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode)). The other subclasses are from Tome of Heroes by Kobold Press.

@@ -106,6 +106,13 @@ What the new character guide needs. It has four parts:
 
 `gear` is a list of choices, and each choice is a list of options such as `"2 Handaxe + ?martial + 15 GP"`. A `?` asks for a weapon of that kind. Names must match `items.json` or `items-2024.json`; a name that doesn't match is added as a plain item.
 
+## music.json
+
+Songs for the DM screen.
+
+- `scenes`: `id`, `n` name, `d` one-line description. They are shown in this order.
+- `songs`: `n` name, `v` the YouTube video id (the 11 characters after `v=`), `t` length, `a` album, `s` list of scene ids.
+
 ## classes-homebrew.json
 
 An object with two lists. The page works without this file.

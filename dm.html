@@ -1,0 +1,1351 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DM Screen</title>
+<meta name="claude:search" content="A Dungeon Master's screen for D&amp;D 5e, in the style of the Adventurer's Ledger character sheet. The DM runs battles with an initiative tracker, hit points and conditions, adds monsters from a searchable bestiary, rolls their attacks, plays scene music, looks up quick rules and keeps private session notes. Parchment and brass in light mode, dark leather tones in dark mode.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap">
+<style>
+/* The look comes from index.html (the character sheet). Keep the two alike. What only this page needs is at the end. */
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html { scroll-padding-top: 72px; } body { margin: 0; } [hidden] { display: none !important; }
+:root { --paper: #f3ecdc; --card: #fbf7ee; --ink: #2a211a; --muted: #75664f; --line: #d6c8ab; --line-soft: #e6dcc6; --accent: #2f6f62; --accent-soft: #dce9e2; --on-accent: #ffffff; --gold: #a87a2a; --gold-soft: #f1e3c0; --gold-ink: #7d5a1c; --danger: #8e2b25; --danger-soft: #f2dcd6; --indigo: #4a4f8c; --sepia: #7a5a3a; --font-display: "IM Fell English SC", "Palatino Linotype", Palatino, Georgia, serif; --font-body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif; --r: 6px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --paper: #17130f; --card: #211b15; --ink: #efe5d2; --muted: #a8987f; --line: #3a3026; --line-soft: #2c241c; --accent: #6fb3a0; --accent-soft: #1e332d; --on-accent: #14100c; --gold: #d9a84e; --gold-soft: #3a2e18; --gold-ink: #d9a84e; --danger: #e07a64; --danger-soft: #3c221c; --indigo: #9aa0e0; --sepia: #c49a6c; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --paper: #17130f; --card: #211b15; --ink: #efe5d2; --muted: #a8987f; --line: #3a3026; --line-soft: #2c241c; --accent: #6fb3a0; --accent-soft: #1e332d; --on-accent: #14100c; --gold: #d9a84e; --gold-soft: #3a2e18; --gold-ink: #d9a84e; --danger: #e07a64; --danger-soft: #3c221c; --indigo: #9aa0e0; --sepia: #c49a6c; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.4; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--card); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
+.bar-inner { max-width: 1180px; margin: 0 auto; padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.brand { font-family: var(--font-display); font-size: 20px; letter-spacing: .02em; white-space: nowrap; }
+.tabs { display: flex; gap: 4px; background: var(--paper); padding: 3px; border-radius: 999px; border: 1px solid var(--line-soft); }
+.tabs a { text-decoration: none; color: var(--muted); padding: 5px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; }
+.tabs a[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
+.bar-tools { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.status { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.status[data-s="cloud"]::before { background: var(--accent); }
+.status[data-s="saving"]::before { background: var(--gold); }
+.status[data-s="error"]::before { background: var(--danger); }
+.btn { border: 1px solid var(--line); background: var(--card); border-radius: var(--r); padding: 5px 11px; cursor: pointer; font-weight: 500; font-size: 14px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.btn.warn { border-color: var(--danger); color: var(--danger); }
+.btn.small { padding: 3px 9px; font-size: 13px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:disabled:hover { border-color: var(--line); }
+.btn.primary:disabled:hover { border-color: var(--accent); }
+main { max-width: 1180px; margin: 0 auto; padding-block: 20px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.page { display: grid; gap: 16px; }
+h2, h3 { font-family: var(--font-display); font-weight: 400; margin: 0; text-wrap: balance; }
+h3 { font-size: 19px; letter-spacing: .02em; }
+.box { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.box-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.hint { font-size: 13px; color: var(--muted); }
+.f { display: grid; gap: 1px; min-width: 0; }
+.f > span, .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.f input, .f select { width: 100%; min-width: 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 3px 2px; border-radius: 0; }
+.f input:focus, .f select:focus { outline: none; border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
+textarea { width: 100%; min-height: 84px; resize: vertical; border: 1px solid var(--line-soft); background: var(--paper); border-radius: var(--r); padding: 8px 10px; field-sizing: content; }
+textarea:focus { outline: none; border-color: var(--accent); }
+input[type="number"] { -moz-appearance: textfield; }
+input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.sheet { display: grid; grid-template-columns: 250px minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.col { display: grid; gap: 16px; min-width: 0; }
+.list { display: grid; gap: 1px; }
+.row { display: grid; grid-template-columns: 22px 44px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 3px 2px; border-bottom: 1px dotted var(--line-soft); }
+.row:last-child { border-bottom: 0; }
+.passive { text-align: center; border: 1px solid var(--line); border-radius: var(--r); padding: 6px 4px; background: var(--paper); }
+.passive b { display: block; font-size: 20px; }
+.hp { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: var(--r); padding: 10px; background: var(--paper); }
+.hpbar { height: 8px; border-radius: 99px; background: var(--line-soft); overflow: hidden; }
+.hpbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+.hpbar[data-state="low"] i { background: var(--gold); }
+.hpbar[data-state="crit"] i { background: var(--danger); }
+.hp-adjust { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.hp-adjust input { width: 70px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); padding: 4px 6px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.death { display: grid; gap: 4px; }
+.death div { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.death .fail input { accent-color: var(--danger); }
+table { border-collapse: collapse; width: 100%; min-width: 760px; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); font-weight: 700; }
+td { padding: 3px 4px; border-bottom: 1px dotted var(--line-soft); vertical-align: middle; }
+td input:not([type="checkbox"]), td select { width: 100%; border: 0; border-bottom: 1px solid transparent; background: transparent; padding: 4px 2px; }
+td input:focus, td select:focus { outline: none; border-bottom-color: var(--accent); }
+td output { font-weight: 800; white-space: nowrap; }
+.x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: var(--r); }
+.x:hover { color: var(--danger); background: var(--danger-soft); }
+.empty { color: var(--muted); font-style: italic; padding: 10px 2px; }
+.cast { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) repeat(3, minmax(0, .8fr)); gap: 14px; align-items: end; }
+.slots { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; }
+.slot { border: 1px solid var(--line); border-radius: var(--r); padding: 6px; text-align: center; background: var(--paper); display: grid; gap: 4px; align-content: start; }
+.slot input[type="number"] { width: 46px; justify-self: center; text-align: center; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); padding: 1px 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.card .meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+.card textarea { min-height: 60px; font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px 2px 6px; cursor: pointer; user-select: none; background: var(--paper); }
+.chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
+.pk-list { max-height: 60vh; overflow-y: auto; border: 1px solid var(--line-soft); border-radius: var(--r); background: var(--paper); }
+.pk-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 8px 10px; border-bottom: 1px dotted var(--line); }
+.pk-row:last-child { border-bottom: 0; }
+.pk-main { text-align: left; background: none; border: 0; padding: 0; cursor: pointer; display: grid; gap: 1px; min-width: 0; }
+.pk-main b { font-size: 16px; }
+.pk-main .hint { overflow-wrap: anywhere; }
+.pk-tag { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .06em; border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 2px; background: var(--gold-soft); color: var(--gold); }
+.pk-tag.r { background: var(--accent-soft); color: var(--accent); }
+.pk-desc { grid-column: 1 / -1; white-space: pre-wrap; font-size: 14px; background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--r); padding: 8px 10px; }
+.pk-add[disabled], .chips .btn[disabled] { opacity: .5; cursor: default; }
+select optgroup { font-style: normal; font-weight: 700; }
+.total { border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; background: var(--paper); }
+.total b { display: block; font-size: 20px; }
+.total.over { border-color: var(--danger); background: var(--danger-soft); }
+.cond { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 4px 11px; font-size: 14px; cursor: pointer; }
+.cond.on { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); font-weight: 700; }
+.cond.exh { display: inline-flex; align-items: center; gap: 6px; }
+.cond.exh select { border: 0; background: transparent; font-weight: 700; }
+body[data-locked] main .x { display: none !important; }
+body[data-locked] .f input[readonly], body[data-locked] td input[readonly] { border-bottom-color: transparent; }
+body[data-locked] textarea[readonly] { background: transparent; border-color: transparent; resize: none; padding-inline: 0; }
+body[data-locked] select:disabled { opacity: 1; appearance: none; -webkit-appearance: none; border-bottom-color: transparent; color: var(--ink); }
+body[data-locked] input[readonly]::placeholder, body[data-locked] textarea[readonly]::placeholder { color: transparent; }
+.cb-count { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; font-size: 12px; background: var(--line-soft); color: var(--ink); }
+.cb-search { border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); padding: 6px 10px; width: 100%; }
+body[data-guide] main > .page { display: none; }
+.cr-act { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; border-top: 1px dotted var(--line); padding-top: 6px; }
+.cr-act > div { display: grid; min-width: 0; }
+.cr-act .hint { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.cr-act .btn { flex: none; }
+.cr-block { display: grid; gap: 4px; padding-top: 6px; }
+.pk-desc .cr-block { padding: 0 0 6px; }
+.cr-saves { align-items: center; }
+@media screen {
+  [data-folded] > :not([data-fold-head]):not(.fold-line), [data-folded] > .box-head > :not(h3):not(.fold-line) { display: none !important; }
+}
+.ally { display: inline-flex; gap: 8px; align-items: baseline; max-width: 100%; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); text-decoration: none; }
+.ally b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ally span { flex: none; color: var(--accent); }
+.ally:hover { border-color: var(--accent); }
+.ally[data-state="low"] span { color: var(--gold-ink); }
+.ally[data-state="crit"] span { color: var(--danger); }
+.toast .btn { margin-left: 8px; color: var(--ink); }
+.jr-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.jr-head .cb-search { flex: 1 1 200px; width: auto; }
+.jr-list { display: grid; gap: 12px; }
+.jr-card { gap: 6px; }
+.jr-card.pinned { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
+.jr-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.jr-top .name { flex: 1 1 180px; min-width: 0; font-weight: 800; font-size: 17px; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 2px; }
+.jr-top .name:focus, .jr-top input:focus, .jr-top select:focus { outline: none; border-bottom-color: var(--accent); }
+.jr-pin[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); font-weight: 700; }
+.cond.on-tag { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: var(--r); font-size: 14px; z-index: 20; max-width: calc(100% - 32px); }
+@media (max-width: 1020px) {
+  .sheet { grid-template-columns: 250px minmax(0, 1fr); }
+  .sheet .col.combat { grid-column: 1 / -1; grid-row: 1; }
+  .slots { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cast { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .sheet { grid-template-columns: minmax(0, 1fr); }
+  .slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .brand { font-size: 17px; }
+  .tabs a { padding: 5px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hpbar i { transition: none; }
+}
+.stage { position: fixed; inset: 0; z-index: 38; display: grid; place-items: center; overflow: auto; padding: 12px; background: radial-gradient(circle at 50% 42%, rgb(44 30 46 / .93), rgb(9 7 12 / .97) 72%); color: #f3e6c8; animation: stage-in 180ms ease; }
+.stage[hidden] { display: none; }
+.stage[data-rolling] { cursor: pointer; }
+.stage-panel { width: min(620px, 100%); display: grid; justify-items: center; gap: 8px; text-align: center; outline: none; }
+.stage h2 { margin: 0; font-size: 28px; color: #f3e6c8; overflow-wrap: anywhere; }
+.stage-sub, .stage-rem { color: #c9b78f; font-size: 14px; min-height: 1.4em; }
+.stage-rem { color: #e8b95c; }
+.stage-dc { display: grid; gap: 0; font-size: 13px; color: #c9b78f; }
+.stage-dc[hidden] { display: none; }
+.stage-dc b { font-size: 26px; line-height: 1.1; color: #f3e6c8; }
+.stage canvas { -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); display: block; width: 100%; height: clamp(190px, 42vh, 340px); }
+.stage-res { display: grid; justify-items: center; gap: 2px; min-height: 118px; align-content: start; }
+.stage-total { font-size: 60px; line-height: 1; color: #fff3d2; }
+.stage-mod { color: #c9b78f; overflow-wrap: anywhere; }
+.stage-mod.pop { font-size: 24px; color: #e6c478; }
+.stage-total.good, .stage-note.good { color: #8fe0b0; }
+.stage-total.bad, .stage-note.bad { color: #ff8f7d; }
+.stage-note { font-size: 18px; min-height: 1.4em; }
+.stage .pop { animation: stage-pop 320ms cubic-bezier(.2, 1.5, .4, 1); }
+.stage[data-shake] .stage-panel { animation: stage-shake 420ms ease; }
+.stage-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 40px; }
+.stage .btn { background: #1c1520; color: #f3e6c8; border-color: #8a7142; }
+.stage .btn.primary { background: #d9b469; color: #1a1208; border-color: #f0d596; }
+.stage .btn:focus-visible { outline: 2px solid #fff3d2; outline-offset: 2px; }
+.stage-go { min-width: 150px; justify-content: center; }
+.stage:not([data-done]) .stage-go { visibility: hidden; }
+@keyframes stage-in { from { opacity: 0; } }
+@keyframes stage-pop { from { transform: scale(.4); opacity: 0; } }
+@keyframes stage-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+@media (prefers-reduced-motion: reduce) {
+  .stage, .stage .pop, .stage[data-shake] .stage-panel { animation: none; }
+}
+#toast { z-index: 45; }
+.dice-open { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 15; box-shadow: 0 6px 18px -6px rgb(0 0 0 / .45); }
+.dice { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 16; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 100px); overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 10px; box-shadow: 0 1px 2px rgb(0 0 0 / .15), 0 14px 34px -10px rgb(0 0 0 / .5); }
+.dice-head { display: flex; align-items: center; gap: 8px; }
+.dice-head h3 { flex: 1; min-width: 0; margin: 0; }
+.dice-res { display: flex; align-items: center; gap: 14px; }
+.dice-total { font-size: 44px; line-height: 1; font-weight: 800; min-width: 56px; text-align: center; }
+.dice-total.good, .dice-note.good { color: var(--accent); }
+.dice-total.bad, .dice-note.bad { color: var(--danger); }
+.dice-info { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.dice-acts, .dice-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.dice-acts .btn { white-space: normal; text-align: left; }
+.dice-rem { color: var(--gold-ink); }
+.dice-more { display: none; gap: 10px; border-top: 1px solid var(--line-soft); padding-top: 10px; }
+.dice[data-all] .dice-more { display: grid; }
+.dice-form { display: flex; gap: 6px; }
+.dice-form input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); padding: 5px 8px; }
+.dice-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 4px 0; border-bottom: 1px dotted var(--line-soft); }
+.dice-row .hint { grid-column: 1; overflow-wrap: anywhere; }
+.dice-row b { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 18px; }
+body[data-dice] [data-roll] { cursor: pointer; }
+body[data-dice] [data-roll]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  body[data-dice] span[data-roll]:hover, body[data-dice] output[data-roll]:hover, body[data-dice] b[data-roll]:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+}
+body[data-dice] main { padding-bottom: 84px; }
+@media (max-width: 900px) {
+  body[data-dice-open] .toast { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); }
+}
+@media print {
+  .dice, .dice-open { display: none; }
+}
+:root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --r: 5px; --r-sm: 3px; }
+::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); }
+.box, .card { border-color: var(--line-soft); }
+.passive, .slot, .total, .hp, .total.over { border-color: transparent; }
+.slot input[type="number"] { border: 0; border-radius: var(--r-sm); background: var(--card); }
+.jr-card.pinned { box-shadow: none; border-color: color-mix(in srgb, var(--gold) 50%, var(--line-soft)); }
+.f > span, .lbl, th { font-weight: 500; letter-spacing: .07em; }
+.tabs { border-radius: var(--r); border-color: transparent; }
+.tabs a { border-radius: var(--r-sm); transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+.tabs a[aria-current="page"] { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .18); }
+.chip, .cond { border-radius: var(--r-sm); }
+.toast { box-shadow: 0 8px 24px -8px rgb(0 0 0 / .4); transition: opacity 200ms ease, transform 300ms var(--ease-out); }
+@starting-style {
+  .toast { opacity: 0; transform: translate(-50%, 8px); }
+}
+.status::before { transition: background-color 200ms ease; }
+.hpbar i { transition: width 300ms var(--ease-out), background-color 200ms ease; }
+.btn, .x, .cond, .chip, .tabs a, .pk-main { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btn, .x, .cond, .chip { transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease; }
+.btn:active:not(:disabled), .cond:active, .chip:active, .tabs a:active { transform: scale(.97); }
+.x:active { transform: scale(.88); }
+@media (hover: none) {
+  .btn:hover { border-color: var(--line); }
+  .btn.primary:hover { border-color: var(--accent); }
+  .btn.warn:hover { border-color: var(--danger); }
+  .x:hover { color: var(--muted); background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled), .cond:active, .chip:active, .tabs a:active, .x:active { transform: none; }
+  @starting-style {
+  .toast { transform: translateX(-50%); }
+}
+}
+:root { --muted-tint: color-mix(in srgb, var(--muted) 65%, var(--ink)); }
+body { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .44  0 0 0 0 .31  0 0 0 0 .17  0 0 0 .08 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+h2, h3 { letter-spacing: .03em; }
+.box { border: 1px solid var(--line); border-radius: 3px; box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4px var(--line); }
+.box .box { border-color: var(--line-soft); box-shadow: none; }
+.box > h3, .box-head > h3 { padding-bottom: 3px; background: linear-gradient(90deg, var(--gold), color-mix(in srgb, var(--gold) 35%, transparent) 45%, transparent) left bottom / 100% 1px no-repeat; }
+.box-head > h3 { flex: 1 1 auto; }
+.num, .passive b, .total b, td output, .slot input[type="number"] { font-family: var(--font-body); font-variant-numeric: lining-nums tabular-nums; font-weight: 800; }
+.num::placeholder { font-weight: 500; }
+.tabs a[data-tab="combat"] { --ribbon: var(--danger); }
+.tabs a[data-tab="character"] { --ribbon: var(--accent); }
+.tabs a[data-tab="spells"] { --ribbon: var(--indigo); }
+.tabs a[data-tab="inventory"] { --ribbon: var(--gold); }
+.tabs a[data-tab="allies"] { --ribbon: var(--accent); }
+.tabs a[data-tab="journal"] { --ribbon: var(--sepia); }
+.tabs a[aria-current="page"] { border-radius: 0 0 var(--r-sm) var(--r-sm); box-shadow: inset 0 3px 0 var(--ribbon, var(--accent)), inset 0 0 0 1px var(--line), 0 1px 2px rgb(40 25 10 / .18); }
+.hpbar { --hp: var(--accent); height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--hp) 12%, var(--line-soft)); box-shadow: inset 0 1px 2px rgb(40 25 10 / .16); }
+.hpbar[data-state="low"] { --hp: var(--gold); }
+.hpbar[data-state="crit"] { --hp: var(--danger); }
+.hpbar[data-hpbar] i { border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--hp) 55%, var(--card)), var(--hp) 85%); }
+.pk-tag { color: var(--gold-ink); }
+.jr-pin[aria-pressed="true"] { color: var(--gold-ink); }
+.total.over .lbl, .total.over .hint { color: var(--muted-tint); }
+.box { box-shadow: none; }
+.box .box { border: 0; box-shadow: none; background: var(--paper); }
+.box .hp { background: transparent; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; }
+main .page h3, main .box h3 { font-family: var(--font-body); font-weight: 700; font-size: 15px; letter-spacing: .01em; padding-bottom: 0; background: none; }
+main .box > h3:first-child, main .box > .box-head:first-child > h3 { font-family: var(--font-display); font-weight: 400; font-size: 19px; letter-spacing: .03em; padding-bottom: 3px; background: linear-gradient(90deg, var(--gold), color-mix(in srgb, var(--gold) 35%, transparent) 45%, transparent) left bottom / 100% 1px no-repeat; }
+main .box .box > h3:first-child, main .box .box > .box-head > h3 { font-family: var(--font-body); font-weight: 700; font-size: 15px; letter-spacing: .01em; padding-bottom: 0; background: none; }
+.f > span { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+.lbl, .f > span, th, .pk-tag { letter-spacing: 0; }
+.lbl, th { text-transform: none; font-size: 12px; font-weight: 500; }
+b, strong { font-weight: 600; }
+.num, .passive b, .total b, td output, .slot input[type="number"] { font-weight: 600; }
+.num::placeholder { font-weight: 400; }
+.jr-top .name, .pk-main b, .pk-tag, .cond.on, .cond.on-tag, .btn.primary, .tabs a, .jr-pin[aria-pressed="true"], .cond.exh select { font-weight: 500; }
+.empty { font-style: normal; }
+.tabs a[data-tab] { --ribbon: var(--ink); }
+body { background-image: none; }
+.bar-inner { padding-block: 8px; gap: 8px 16px; }
+.tabs { padding: 4px; }
+.tabs a { padding: 4px 16px; }
+.btn { padding: 4px 12px; }
+.btn.small { padding: 4px 8px; }
+.hp-adjust input, .cb-search { padding: 4px 8px; }
+.hp-adjust, .chips { gap: 8px; }
+.box { padding: 16px; gap: 12px; }
+.card { padding: 12px 16px; gap: 8px; }
+.two { gap: 12px; }
+.cast { gap: 16px; }
+.total { padding: 8px 12px; }
+.row { gap: 8px; padding: 4px 0; }
+.pk-row { padding: 8px 12px; }
+.pk-desc { padding: 8px 12px; }
+.chip { gap: 4px; padding: 4px 8px; }
+.cond { padding: 4px 12px; }
+.x { padding: 4px 8px; }
+th { padding: 4px 8px; }
+td { padding: 4px; }
+.slot { padding: 8px; }
+.f { gap: 2px; }
+@media (max-width: 900px) {
+  .status { font-size: 0; gap: 0; }
+}
+@media (max-width: 480px) {
+  .tabs { max-width: 100%; gap: 0; }
+  .tabs a { flex: 1 1 auto; padding: 4px 6px; font-size: 13px; text-align: center; }
+}
+.mu-scenes { display: flex; flex-wrap: wrap; gap: 6px; }
+.mu-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 6px; }
+.mu-head > div { flex: 1 1 200px; min-width: 0; }
+.mu-head h3 { margin: 0; }
+.mu-head .btn, .mu-song { text-decoration: none; }
+.mu-song { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; width: 100%; padding: 9px 4px; border: 0; border-bottom: 1px dotted var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.mu-song:hover b { color: var(--accent); }
+.mu-song > i { font-style: normal; color: var(--accent); }
+.mu-song[aria-current] { background: var(--gold-soft); }
+.mu-song > span { min-width: 0; overflow-wrap: anywhere; }
+.mu-song .hint { display: block; }
+.mu-dock { position: fixed; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 14; width: 300px; max-width: calc(100vw - 32px); background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 6px 18px -6px rgb(0 0 0 / .45); overflow: hidden; }
+body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
+.mu-dock[hidden] { display: none; }
+.mu-dock > div { display: flex; align-items: center; gap: 6px; padding: 6px 8px; }
+.mu-dock b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.mu-dock iframe { display: block; width: 100%; height: 200px; border: 0; }
+.mu-dock[data-small] { width: auto; }
+.mu-dock[data-small] iframe { height: 0; }
+@media print {
+  .mu-dock { display: none; }
+}
+/* ---------- DM screen ---------- */
+.dm-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.dm-side { position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow-y: auto; }
+.fight-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fight-bar .round { flex: 1 1 150px; display: grid; } .fight-bar .round b { font-size: 18px; }
+.ord { display: grid; }
+.ord-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(210px, auto); gap: 6px 12px; align-items: center; padding: 10px 8px; border-bottom: 1px dotted var(--line); border-radius: var(--r-sm); }
+.ord-row:last-child { border-bottom: 0; }
+.ord-row.now { background: var(--gold-soft); box-shadow: inset 0 0 0 1.5px var(--gold); } .ord-row.now .hint { color: var(--muted-tint); }
+.ord-row.sel:not(.now) { background: var(--paper); }
+.ord-row.down .ord-name b { text-decoration: line-through; color: var(--muted); }
+.ord-init { width: 46px; text-align: center; font-size: 20px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); padding: 4px 0; }
+.ord-name { display: grid; gap: 2px; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; } .ord-name b { font-size: 17px; overflow-wrap: anywhere; } .ord-name:hover b { color: var(--accent); }
+.ord-tags { display: flex; flex-wrap: wrap; gap: 4px; } .ord-tag { font-size: 12px; border-radius: var(--r-sm); padding: 0 6px; background: var(--danger-soft); color: var(--danger); } .ord-tag.c { background: var(--gold-soft); color: var(--gold-ink); }
+.side-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--danger); vertical-align: 2px; } .side-dot.pc { background: var(--accent); } .side-dot.ally { background: var(--indigo); }
+.ord-hp { display: grid; gap: 6px; } .ord-hp .nums { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .ord-hp .nums b { font-size: 18px; }
+.ord-hp .hp-adjust { gap: 4px; flex-wrap: nowrap; } .ord-hp .hp-adjust input { width: 60px; min-width: 0; flex: 1; }
+.add-grid { display: grid; grid-template-columns: minmax(0, 2fr) repeat(6, minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
+.add-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.side-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.party-chip { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); padding: 0 0 0 10px; font-size: 14px; } .party-chip button:first-child { border: 0; background: none; padding: 4px 0; cursor: pointer; }
+.quick-list { max-height: 330px; }
+.det-top { display: flex; align-items: flex-start; gap: 10px; } .det-top > div { flex: 1; min-width: 0; } .det-top h2 { font-size: 24px; overflow-wrap: anywhere; }
+.det-nums { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; } .det-nums input { font-size: 18px; }
+.cond-help { display: grid; gap: 4px; font-size: 14px; padding: 8px 12px; background: var(--paper); border-radius: var(--r); }
+.log-list { display: grid; max-height: 260px; overflow-y: auto; font-size: 14px; } .log-list div { padding: 4px 0; border-bottom: 1px dotted var(--line-soft); display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; overflow-wrap: anywhere; }
+.mo-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; } .mo-tools .f { flex: 0 1 150px; } .mo-tools .f.grow { flex: 1 1 220px; }
+#moList { max-height: 70vh; }
+.rule-cols { columns: 3 300px; column-gap: 16px; } .rule-cols .box { break-inside: avoid; margin-bottom: 16px; }
+.rule { display: grid; gap: 2px; } .rule + .rule { border-top: 1px dotted var(--line); padding-top: 8px; } .rule p { margin: 0; white-space: pre-line; } .rule .new { color: var(--gold-ink); font-size: 14px; }
+.rule table { min-width: 0; font-size: 14px; } .rule td { padding: 4px 6px 4px 0; } .rule td + td { text-align: right; } .rule td.num { white-space: nowrap; }
+.note-text { min-height: 220px; font-size: 16px; }
+.quiet { border: 0; background: none; color: var(--muted); }
+@media (max-width: 1020px) { .dm-grid { grid-template-columns: minmax(0, 1fr); } .dm-side { position: static; max-height: none; } }
+@media (max-width: 700px) {
+  .add-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .add-grid .wide { grid-column: 1 / -1; }
+  .ord-row { grid-template-columns: 46px minmax(0, 1fr); } .ord-hp { grid-column: 1 / -1; }
+  .f input, .f select, .cb-search, textarea, .hp-adjust input { font-size: 16px; }
+}
+</style></head><body>
+<header class="bar"><div class="bar-inner">
+  <span class="brand">DM Screen</span>
+  <nav class="tabs" aria-label="Pages">
+    <a href="#combat" data-tab="combat">Combat</a>
+    <a href="#monsters" data-tab="monsters">Monsters</a>
+    <a href="#music" data-tab="music">Music</a>
+    <a href="#rules" data-tab="rules">Rules</a>
+    <a href="#notes" data-tab="notes">Notes</a>
+  </nav>
+  <div class="bar-tools"><span class="status" id="status" data-s="local">Saved in this browser</span></div>
+</div></header>
+<main>
+<!-- ===================== COMBAT ===================== -->
+<section class="page" id="page-combat" data-page="combat">
+  <div class="dm-grid">
+    <div class="col">
+      <div class="box">
+        <div class="box-head"><h3>Initiative</h3></div>
+        <div class="fight-bar" id="fightBar"></div>
+        <div class="ord" id="order"></div>
+      </div>
+      <form class="box" id="addForm" autocomplete="off">
+        <div class="box-head"><h3>Add to the battle</h3></div>
+        <div class="side-pick" id="sidePick" role="group" aria-label="Who is it?"></div>
+        <div class="add-grid">
+          <label class="f wide"><input id="adName"><span id="adNameLbl">Monster name</span></label>
+          <label class="f"><input id="adNum" class="num" type="number" min="1" max="30" value="1" inputmode="numeric"><span>How many</span></label>
+          <label class="f"><input id="adInit" class="num" type="number" inputmode="numeric"><span>Initiative</span></label>
+          <label class="f"><input id="adMod" class="num" type="number" inputmode="numeric"><span>Init. bonus</span></label>
+          <label class="f"><input id="adHp" class="num" type="number" min="0" inputmode="numeric"><span>HP</span></label>
+          <label class="f"><input id="adAc" class="num" type="number" min="0" inputmode="numeric"><span>AC</span></label>
+          <label class="f"><input id="adSpeed"><span>Speed</span></label>
+        </div>
+        <div class="hint" id="adHint"></div>
+        <div class="pk-list quick-list" id="adList" hidden></div>
+        <div class="add-foot"><button class="btn primary" type="submit" id="adGo">Add</button></div>
+        <div class="add-foot" id="partyRow"></div>
+      </form>
+      <div class="box">
+        <div class="box-head"><h3>Combat log</h3></div>
+        <div class="add-foot"><button class="btn small" type="button" id="logSave">Save to notes</button><button class="btn small" type="button" id="logClear">Clear log</button></div>
+        <div class="log-list" id="log"></div>
+      </div>
+    </div>
+    <div class="box dm-side" id="detail"></div>
+  </div>
+</section>
+<!-- ===================== MONSTERS ===================== -->
+<section class="page" id="page-monsters" data-page="monsters" hidden>
+  <div class="box">
+    <div class="box-head"><h3>Monsters</h3><span class="hint" id="moCount"></span></div>
+    <div class="mo-tools">
+      <label class="f grow"><input id="moSearch" type="search" placeholder="Name or type"><span>Search</span></label>
+      <label class="f"><select id="moType"></select><span>Type</span></label>
+      <label class="f"><select id="moMin"></select><span>Lowest CR</span></label>
+      <label class="f"><select id="moMax"></select><span>Highest CR</span></label>
+      <label class="f"><select id="moEd"><option value="">2014 and 2024</option><option value="2014">2014 rules</option><option value="2024">2024 rules</option></select><span>Rules</span></label>
+      <label class="f"><select id="moHp"><option value="">Average</option><option value="roll">Rolled for each one</option></select><span>Hit points</span></label>
+      <label class="f"><input id="moNum" class="num" type="number" min="1" max="30" value="1" inputmode="numeric"><span>How many to add</span></label>
+    </div>
+    <div class="pk-list" id="moList"></div>
+  </div>
+</section>
+<!-- ===================== MUSIC ===================== -->
+<section class="page" id="page-music" data-page="music" hidden>
+  <div class="box">
+    <div class="box-head"><h3>Music</h3></div>
+    <p class="hint" id="muHow"></p>
+    <div class="mu-scenes" id="muScenes" role="group" aria-label="Scene"></div>
+    <div class="mu-head"><div><h3 id="muTitle"></h3><span class="hint" id="muSub"></span></div>
+      <a class="btn small primary" id="muAll" target="_blank" rel="noopener">Play all</a><a class="btn small" id="muMix" target="_blank" rel="noopener">Shuffle</a></div>
+    <input class="cb-search" id="muSearch" type="search" placeholder="Search all songs" aria-label="Search all songs">
+    <div id="muList"></div>
+    <p class="hint">Music from World of Warcraft by Blizzard Entertainment and its composers, played from their official YouTube releases. This page holds only the links. Not affiliated with Blizzard.</p>
+  </div>
+</section>
+<!-- ===================== RULES ===================== -->
+<section class="page" id="page-rules" data-page="rules" hidden>
+  <input class="cb-search" id="ruSearch" type="search" placeholder="Search the rules, like prone, cover or falling" aria-label="Search the rules">
+  <div class="rule-cols" id="ruList"></div>
+  <details class="hint"><summary>About and credits</summary>
+    <p>Rules summaries are in our own words. Monsters come from the free rules:</p>
+    <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
+    <p>This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
+    <p>This is an unofficial fan tool. It is not approved or endorsed by Wizards of the Coast or Blizzard Entertainment.</p>
+  </details>
+</section>
+<!-- ===================== NOTES ===================== -->
+<section class="page" id="page-notes" data-page="notes" hidden>
+  <div class="box">
+    <div class="jr-head"><input class="cb-search" id="noSearch" type="search" placeholder="Search your notes" aria-label="Search your notes"><button class="btn primary" type="button" id="noAdd">New note</button></div>
+  </div>
+  <div class="jr-list" id="noList"></div>
+</section>
+</main>
+<div class="mu-dock" id="muDock" role="region" aria-label="Music player" hidden>
+  <div><b id="muNow"></b><button class="btn small" type="button" id="muSmall">Shrink</button><button class="btn small" type="button" id="muStop">Stop</button></div>
+</div>
+<button class="btn primary dice-open" type="button" id="diceOpen" hidden>Roll dice</button>
+<aside class="dice" id="dice" aria-label="Dice" hidden>
+  <div class="dice-head"><h3 id="diceTitle">Dice</h3><button class="btn small" type="button" id="diceAll" aria-pressed="false">All dice</button><button type="button" class="x" id="diceClose" aria-label="Close dice">×</button></div>
+  <div class="hint" id="diceSub" hidden></div>
+  <div class="dice-res" id="diceRes" role="status" hidden></div>
+  <div class="dice-rem hint" id="diceRem" hidden></div>
+  <div class="dice-acts" id="diceActs" hidden></div>
+  <div class="dice-more">
+    <div class="dice-quick" id="diceQuick"></div>
+    <form class="dice-form" id="diceForm"><input id="diceInput" placeholder="2d6 + 3" aria-label="Dice to roll" autocomplete="off"><button class="btn" type="submit">Roll</button></form>
+    <div><button class="btn small" type="button" id="diceAnim" aria-pressed="true">Animated dice: on</button></div>
+    <div id="diceLogBox" hidden><span class="lbl">Earlier rolls</span><div id="diceLog"></div></div>
+  </div>
+</aside>
+<div class="stage" id="stage" hidden>
+  <div class="stage-panel" id="stagePanel" role="dialog" aria-modal="true" aria-labelledby="stageTitle" tabindex="-1">
+    <h2 id="stageTitle">Dice</h2>
+    <div class="stage-sub" id="stageSub"></div>
+    <div class="stage-dc" id="stageDc" hidden><span>Difficulty class</span><b class="num" id="stageDcN"></b></div>
+    <canvas id="stageCv" aria-hidden="true"></canvas>
+    <div class="stage-res" role="status"><b class="stage-total num" id="stageTotal"></b><span class="stage-mod num" id="stageMod"></span><b class="stage-note" id="stageNote"></b></div>
+    <div class="stage-rem" id="stageRem"></div>
+    <div class="stage-acts" id="stageActs"></div>
+    <button class="btn stage-go" type="button" id="stageGo">Continue</button>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script>
+const KEY = "dnd5e-dm-v1";
+/* From here to "saving", the code is shared with index.html: dice, the dice table and monster cards. */
+const ABIL = ["str","dex","con","int","wis","cha"];
+const ABN = {str:"Strength",dex:"Dexterity",con:"Constitution",int:"Intelligence",wis:"Wisdom",cha:"Charisma"};
+const $ = s => document.querySelector(s);
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const fmt = n => (n >= 0 ? "+" : "−") + Math.abs(n);
+const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const n0 = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const DTYPES = "acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder";
+const UP_CUT = /\bat higher levels?\b|\busing a higher-level\b/i;
+const AB_WORDS = { strength: "str", dexterity: "dex", constitution: "con", intelligence: "int", wisdom: "wis", charisma: "cha" };
+function upScale(text) {
+  const PER = "(?: hit points?)? for (?:each|every)( two)? (?:spell )?(?:slot )?(?:levels? )?above (?:the |level )?(\\d+)", N = "(?:(\\d+)d(\\d+)|(\\d+))", t = String(text || "");
+  // "increases by 1d6 for each …", "roll an additional 2d8 for each …", "gain 5 additional temporary hit points for each …"
+  const m = new RegExp(`increases? by (?:an? (?:additional|extra) )?${N}${PER}`, "i").exec(t) || new RegExp(`roll an additional ${N}${PER}`, "i").exec(t) || new RegExp(`gain ${N} additional temporary${PER}`, "i").exec(t);
+  return m ? { n: +(m[1] || 0), d: +(m[2] || 0), flat: +(m[3] || 0), every: m[4] ? 2 : 1, above: +m[5] } : null;
+}
+// "Both types of damage increase by …", "the fire damage and the radiant damage increase by …"
+const upBoth = text => /\bboth\b[^.]*increases? by/i.test(text) || new RegExp(`(?:${DTYPES}) (?:damage )?and (?:the )?(?:${DTYPES}) damage (?:both )?increases? by`, "i").test(text);
+const upSteps = (up, slot) => up && slot > up.above ? Math.floor((slot - up.above) / up.every) : 0;
+function showInSteps(list, all, make, step = 60) {
+  const more = document.createElement("button"); more.type = "button"; more.className = "btn small"; more.textContent = "Show more";
+  let at = 0; list.textContent = ""; list.append(more);
+  const next = () => { const f = document.createDocumentFragment(); all.slice(at, at += step).forEach(x => f.append(make(x))); more.before(f); if (at >= all.length) { more.remove(); list.onscroll = null; } };
+  list.onscroll = () => { if (list.scrollTop + list.clientHeight > list.scrollHeight - 800) next(); };
+  list.scrollTop = 0; more.onclick = next; next();
+}
+/*<pure:dice>*/
+// "2d6 + 1d4 - 1" -> {dice: [{n, d, sign}], flat}. Damage words are ignored; anything else gives null.
+function parseDice(text) {
+  const t = String(text || "").toLowerCase().replace(/[−–]/g, "-").replace(new RegExp(`\\b(?:${DTYPES}|damage|healing)\\b`, "g"), "").replace(/[\s,]+/g, "");
+  if (!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(t)) return null;
+  const o = { dice: [], flat: 0 };
+  for (const m of t.matchAll(/([+-]?)(?:(\d*)d(\d+)|(\d+))/g)) {
+    const sign = m[1] === "-" ? -1 : 1;
+    if (m[3]) { const n = m[2] === "" ? 1 : +m[2], d = +m[3]; if (n > 200 || d < 2 || d > 1000) return null; if (n) o.dice.push({ n, d, sign }); }
+    else o.flat += sign * +m[4];
+  }
+  return Math.abs(o.flat) < 1e6 ? o : null;
+}
+const diceText = p => [...p.dice.map(g => [g.sign, `${g.n}d${g.d}`]), ...(p.flat || !p.dice.length ? [[p.flat < 0 ? -1 : 1, String(Math.abs(p.flat))]] : [])]
+  .map(([s, x], i) => (i ? (s < 0 ? " − " : " + ") : s < 0 ? "−" : "") + x).join("");
+// Every roll some rules text offers: [{label, parts: [{p, type}], heal, temp}].
+// ctx: {mods: {spellmod, str..cha}, slot, level (cantrips only), heal: "2d8 + 5", temp}
+function rollOptions(text, ctx) {
+  const all = String(text || ""), c = ctx || {}, mods = c.mods || {}, cut = all.search(UP_CUT), main = cut > 0 ? all.slice(0, cut) : all;
+  const MOD = "(?:\\s*(?:\\+|plus)\\s*your (spellcasting ability|strength|dexterity|constitution|intelligence|wisdom|charisma) modifier)?";
+  const DICE = "(\\d+)d(\\d+)(?:\\s*([+−-])\\s*(\\d+)(?!d|\\d))?" + MOD, hits = [];
+  const add = (m, type) => {
+    const k = m[5] ? (/^spell/i.test(m[5]) ? "spellmod" : AB_WORDS[m[5].toLowerCase()]) : "";
+    hits.push({ n: +m[1], d: +m[2], flat: (m[4] ? (m[3] === "+" ? 1 : -1) * +m[4] : 0) + (k ? n0(mods[k]) : 0), type: (type || "").toLowerCase(), at: m.index, end: m.index + m[0].length, extra: /\bextra\b/i.test(m[0]) || /\bextra\s*$/i.test(main.slice(0, m.index)) });
+  };
+  for (const m of main.matchAll(new RegExp(`${DICE}\\s+(?:(?:extra|additional|points of)\\s+)?(?:(${DTYPES})\\b|damage\\b)`, "gi"))) add(m, m[6]);
+  for (const m of main.matchAll(new RegExp(`\\bbase damage is ${DICE}`, "gi"))) add(m, "");
+  // "1d8 necrotic damage, or 1d12 if …"
+  for (const m of main.matchAll(new RegExp(`\\b(${DTYPES}) damage, or (\\d+)d(\\d+)(?=\\s+(?:if|instead)\\b)`, "gi"))) add([m[0], m[2], m[3]].reduce((o, v, i) => (o[i] = v, o), { index: m.index + 1 }), m[1]);
+  for (const m of main.matchAll(new RegExp(`(?:\\b(${DTYPES}) )?damage equal to ${DICE}`, "gi"))) add([m[0], ...m.slice(2), m[1]].reduce((o, v, i) => (o[i] = v, o), { index: m.index }), m[1]);
+  hits.sort((a, b) => a.at - b.at);
+  const swap = /\bdamage is d(\d+)s instead of d(\d+)s/i.exec(main);   // Toll the Dead
+  if (swap && hits.length === 1 && hits[0].d === +swap[2]) hits.push({ ...hits[0], d: +swap[1], at: swap.index, end: swap.index + swap[0].length });
+  // Cantrips: "5th level (2d6)" says how many dice there are now.
+  if (n0(c.level) && hits.length) {
+    let now = 0; for (const m of all.matchAll(/\b(\d+)(?:st|nd|rd|th)?(?: level)? \((\d+)d\d+/gi)) if (+m[1] <= c.level) now = +m[2];
+    if (now) { const base = hits[0].n; hits.forEach(h => { h.n = Math.max(h.n, Math.round(h.n * now / base)); }); }
+    // Booming Blade and Green-Flame Blade: nothing extra on the hit before 5th level, then everything grows together.
+    else if (/both amounts grow by 1d\d+ at 11th and 17th level/i.test(all)) {
+      const tier = [5, 11, 17].filter(x => x <= c.level).length;
+      hits.forEach(h => { h.n = tier + (h.extra ? 0 : 1); });
+    }
+  }
+  const joined = i => i > 0 && /^\s*(?:damage)?\s*,?\s*(?:and|plus)\s+(?:an? )?$/i.test(main.slice(hits[i - 1].end, hits[i].at)) && !/^\s*(?:damage )?at the (?:start|end) of/i.test(main.slice(hits[i].end));   // later damage is its own roll
+  hits.forEach((h, i) => { h.group = joined(i) ? hits[i - 1].group : i; });
+  // Higher slots: grow the part the text means, as slotEffect does.
+  const up = upScale(all), steps = upSteps(up, c.slot);
+  if (steps && hits.length) {
+    const named = new RegExp(`\\b(${DTYPES}) damage increases? by`, "i").exec(all);
+    const h = (named && hits.find(x => x.type === named[1].toLowerCase())) || hits.find(x => x.d === up.d) || (up.d ? null : hits[0]), both = upBoth(all), first = /\binitial\b[^.]*damage[^.]*increases? by/i.test(all);
+    // "3d8 radiant damage or 3d8 necrotic damage" grows either way.
+    const { n, d, group } = h || {};
+    if (h && (!up.d || up.d === d)) hits.filter(x => x === h || (both ? x.d === d : !first && x.n === n && x.d === d && x.group !== group)).forEach(x => { x.n += up.n * steps; x.flat += up.flat * steps; });
+  }
+  const out = [], groups = [];
+  hits.filter(h => h.n > 0).forEach((h, i, a) => { if (i && a[i - 1].group === h.group) groups[groups.length - 1].push(h); else groups.push([h]); });
+  groups.forEach(g => {
+    const parts = g.map(h => ({ p: { dice: [{ n: h.n, d: h.d, sign: 1 }], flat: h.flat }, type: h.type }));
+    out.push({ parts, label: parts.map(x => diceText(x.p) + (x.type ? " " + x.type : "")).join(" + ") });
+  });
+  const hp = c.heal ? parseDice(c.heal) : null;
+  if (hp) out.push({ parts: [{ p: hp, type: "" }], heal: true, temp: !!c.temp, label: diceText(hp) + (c.temp ? " temporary HP" : " healing") });
+  return out.filter((o, i) => out.findIndex(x => x.label === o.label) === i).slice(0, 5);
+}
+/*</pure:dice>*/
+const diceOn = true;
+// A fair 1..sides, from the browser's secure random numbers.
+function rollDie(sides) {
+  const a = new Uint32Array(1), top = Math.floor(4294967296 / sides) * sides;
+  do crypto.getRandomValues(a); while (a[0] >= top);
+  return a[0] % sides + 1;
+}
+let dice = null, diceLog = [];   // the roll on show, and this visit's rolls
+// The result panel. d: {title, sub, res: {total, detail, label, tone, note}, acts: [{label, on, primary, quiet}]}
+function showDice(d, log) {
+  dice = d;
+  if (log && d.res) { diceLog = [{ id: d, title: d.title, label: d.res.label || "", total: d.res.total, detail: d.res.detail }, ...diceLog.filter(x => !(log === "same" && x.id === d))].slice(0, 20); }
+  // A roll with dice goes on the table. Choices without a roll stay in the small panel.
+  if (log && stageOn && d.res && d.res.dice && d.res.dice.length) { paintDice(); Stage.roll(d); return; }
+  Stage.close(false); paintDice(); openTray();
+}
+function openTray(all) {
+  const t = $("#dice"); if (all != null) t.toggleAttribute("data-all", all);
+  t.hidden = false; $("#diceOpen").hidden = true; document.body.toggleAttribute("data-dice-open", true); $("#diceAll").setAttribute("aria-pressed", String(t.hasAttribute("data-all")));
+}
+function closeTray() { Stage.close(false); $("#dice").hidden = true; $("#dice").removeAttribute("data-all"); $("#diceOpen").hidden = !diceOn; document.body.removeAttribute("data-dice-open"); }
+function paintDice() {
+  const d = dice, r = d && d.res;
+  $("#diceTitle").textContent = d ? d.title : "Dice"; $("#diceSub").textContent = (d && d.sub) || ""; $("#diceSub").hidden = !(d && d.sub);
+  const box = $("#diceRes"); box.textContent = ""; box.hidden = !r;
+  if (r) {
+    const n = el("b", "dice-total num" + (r.tone ? " " + r.tone : ""), String(r.total)), s = el("div", "dice-info");
+    if (r.label) s.append(el("span", "lbl", r.label));
+    s.append(el("span", "num", r.detail)); if (r.note) s.append(el("b", "dice-note" + (r.tone ? " " + r.tone : ""), r.note));
+    box.append(n, s);
+  }
+  const rem = $("#diceRem"); rem.textContent = ((d && d.reminders) || []).join(" · "); rem.hidden = !rem.textContent;
+  const acts = $("#diceActs"); acts.textContent = "";
+  ((d && d.acts) || []).forEach(a => { const b = el("button", "btn small" + (a.primary ? " primary" : ""), a.label); b.type = "button"; if (a.title) b.title = a.title; b.onclick = a.on; acts.append(b); });
+  acts.hidden = !acts.childElementCount;
+  const lg = $("#diceLog"), past = diceLog.filter(x => !d || x.id !== d); lg.textContent = "";
+  past.slice(0, 12).forEach(x => { const row = el("div", "dice-row"); row.append(el("span", null, x.title + (x.label ? ` · ${x.label}` : "")), el("span", "hint num", x.detail), el("b", "num", String(x.total))); lg.append(row); });
+  $("#diceLogBox").hidden = !past.length;
+  Stage.refresh();
+}
+// Roll a d20. o: {title, label, mod, sub, kind, abil, judge(total, natural) -> {note, tone, acts}}
+function rollD20(o) {
+  const rolls = [rollDie(20)]; let keep = "";
+  const d = { title: o.title, sub: o.sub || "", reminders: o.reminders || [] };
+  const settle = same => {
+    const nat = keep === "dis" ? Math.min(...rolls) : Math.max(...rolls), total = nat + o.mod, j = (o.judge && o.judge(total, nat)) || {};
+    const out = rolls.length > 1 ? rolls.indexOf(keep === "adv" ? Math.min(...rolls) : Math.max(...rolls)) : -1;   // the d20 that doesn't count
+    d.res = { total, flat: o.mod, dc: o.dc, dice: rolls.map((v, i) => ({ d: 20, v, still: i < rolls.length - 1, drop: i === out })), label: (o.label || "") + (keep ? (o.label ? " with " : "With ") + (keep === "adv" ? "advantage" : "disadvantage") : ""), detail: `d20 (${rolls.join(", ")}) ${o.mod < 0 ? "−" : "+"} ${Math.abs(o.mod)}`, note: j.note || (nat === 20 ? "Natural 20" : nat === 1 ? "Natural 1" : ""), tone: j.tone || (nat === 20 ? "good" : nat === 1 ? "bad" : "") };
+    d.acts = [...(j.acts || [])];
+    const again = (label, k) => d.acts.push({ label, title: "Rolls a second d20 and uses the " + (k === "adv" ? "higher" : "lower"), on: () => { rolls.push(rollDie(20)); keep = k; settle("same"); } });
+    if (!keep) { again("Advantage", "adv"); again("Disadvantage", "dis"); }
+    if (o.more) d.acts.push(...o.more);
+    showDice(d, same || "new");
+  };
+  settle();
+}
+const rollParsed = (p, crit) => {
+  let total = p.flat; const bits = [], dice = [];
+  p.dice.forEach((g, i) => { const r = Array.from({ length: g.n * (crit ? 2 : 1) }, () => rollDie(g.d)), s = r.reduce((a, b) => a + b, 0); total += g.sign * s; r.forEach(v => dice.push({ d: g.d, v }));
+    bits.push((i ? (g.sign < 0 ? " − " : " + ") : g.sign < 0 ? "−" : "") + `${r.length}d${g.d} (${r.length > 14 ? s : r.join(", ")})`); });
+  if (p.flat) bits.push((bits.length ? (p.flat < 0 ? " − " : " + ") : p.flat < 0 ? "−" : "") + Math.abs(p.flat));
+  return { total, detail: bits.join("") || "0", dice, flat: p.flat };
+};
+// Roll one of rollOptions(). o: {title, sub, acts: what stays on offer, half: a save halves it}
+function rollOption(opt, o, crit) {
+  const rs = opt.parts.map(x => ({ ...rollParsed(x.p, crit), type: x.type })), total = Math.max(0, rs.reduce((s, r) => s + Math.max(0, r.total), 0));
+  const d = { title: o.title, sub: o.sub || "", acts: [] };
+  d.res = { total, dice: rs.flatMap(r => r.dice.map(x => ({ ...x, type: opt.heal ? "healing" : r.type }))), flat: rs.every(r => r.total >= 0) ? rs.reduce((s, r) => s + r.flat, 0) : 0, label: opt.heal ? (opt.temp ? "Temporary HP" : "Healing") : (crit ? "Critical damage" : "Damage") + (rs.length === 1 && rs[0].type ? ` · ${rs[0].type}` : ""),
+    detail: rs.map(r => r.detail + (rs.length > 1 ? ` = ${Math.max(0, r.total)} ${r.type}` : "")).join(" + "), note: o.half && !opt.heal ? `Half on a successful save: ${Math.floor(total / 2)}` : "" };
+  const after = opt.heal || !o.after ? [] : o.after(total, opt, o, d);   // who takes the damage
+  d.acts.push(...after, ...(o.acts || []).map(a => after.length ? { ...a, primary: false } : a));
+  showDice(d, "new");
+}
+// Buttons for each option, plus the critical version when a hit can be critical.
+function optionActs(opts, o, canCrit, crit) {
+  const acts = []; const go = { ...o };
+  opts.forEach((x, i) => {
+    if (canCrit && !x.heal && crit) acts.push({ label: `Critical: ${critLabel(x)}`, primary: !i, on: () => rollOption(x, go, true) });
+    else acts.push({ label: (x.heal ? "Roll " : "Damage: ") + x.label, primary: !i, on: () => rollOption(x, go, false) });
+  });
+  if (canCrit && !crit && opts.some(x => !x.heal)) { const x = opts.find(y => !y.heal); acts.push({ label: "Critical", title: critLabel(x), on: () => rollOption(x, go, true) }); }
+  go.acts = acts; return acts;
+}
+const critLabel = x => x.parts.map(q => diceText({ dice: q.p.dice.map(g => ({ ...g, n: g.n * 2 })), flat: q.p.flat }) + (q.type ? " " + q.type : "")).join(" + ");
+function rollAttack(o) {
+  const from = o.crit || 20;
+  rollD20({ title: o.title, label: "Attack", mod: o.mod, sub: o.sub, reminders: o.reminders, more: o.more, judge: (total, nat) => {
+    const after = { title: o.title, after: o.after, sub: `Attack: ${total}${nat >= from ? " (critical hit)" : ""}` };
+    return { note: nat >= from ? "Critical hit" : nat === 1 ? "Natural 1: misses" : "", tone: nat >= from ? "good" : "", acts: optionActs(o.opts, after, true, nat >= from) };
+  } });
+}
+function rollTyped(text) {
+  const p = parseDice(text); if (!p || !p.dice.length) { toast("Type dice like 2d6 + 3"); return false; }
+  const r = rollParsed(p); showDice({ title: diceText(p), res: { ...r, label: "" }, acts: [{ label: "Roll again", on: () => rollTyped(text) }] }, "new"); return true;
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#dice").hidden && $("#dice").contains(document.activeElement)) { closeTray(); $("#diceOpen").focus(); }
+});
+$("#diceQuick").innerHTML = [4, 6, 8, 10, 12, 20, 100].map(n => `<button type="button" class="btn small" data-die="${n}">d${n}</button>`).join("");
+$("#diceQuick").onclick = e => { const b = e.target.closest("[data-die]"); if (b) rollTyped("1d" + b.dataset.die); };
+$("#diceForm").onsubmit = e => { e.preventDefault(); rollTyped($("#diceInput").value); };
+$("#diceOpen").onclick = () => { paintDice(); openTray(true); };
+$("#diceClose").onclick = () => { closeTray(); };
+$("#diceAll").onclick = () => openTray(!$("#dice").hasAttribute("data-all"));
+/*<pure:creatures>*/
+// Numbers that follow the caster: "{11+L}", "{L/2}", "{5+5CL}". Only sums of whole numbers and names, nothing is ever run as code.
+function creatureNum(expr, vars) {
+  let sum = 0;
+  for (const m of String(expr).replace(/\s+/g, "").matchAll(/([+-]?)(\d*)([A-Z]*)(?:\/(\d+))?/g)) {
+    if (!m[2] && !m[3]) continue;
+    const v = (m[2] ? +m[2] : 1) * (m[3] ? n0(vars[m[3]]) : 1);
+    sum += (m[1] === "-" ? -1 : 1) * (m[4] ? Math.floor(v / +m[4]) : v);
+  }
+  return sum;
+}
+function creatureText(t, vars) {
+  if (typeof t !== "string") return t;
+  const out = t.replace(/\{([^}]*)\}/g, (_, x) => { const v = creatureNum(x, vars); return x === "SA" || /\bto hit/.test(t.slice(t.indexOf(_) + _.length, t.indexOf(_) + _.length + 8)) ? (v < 0 ? "−" + -v : "+" + v) : String(v); });
+  return out.replace(/\+ -(\d)/g, "− $1").replace(/(\d+d\d+) [+−] 0\b/g, "$1");
+}
+// A list entry as a card on the sheet. The card keeps its own copy, so the player can change anything.
+function creatureCard(c, vars) {
+  const tx = v => creatureText(v, vars), n = v => typeof v === "number" ? v : Math.max(1, creatureNum(String(v).replace(/[{}]/g, ""), vars));
+  const hp = n(c.hp);
+  return { name: c.n, kind: [c.z, c.y].filter(Boolean).join(" ") + (c.cr !== undefined ? ` · CR ${crText(c.cr)}` : c.fr ? ` · ${c.fr}` : ""), ac: String(n(c.ac)), hpMax: String(hp), hpCur: String(hp), hpTemp: "", speed: c.sp || "", s: c.s || [],
+    sv: Object.fromEntries(Object.entries(c.sv || {}).map(([k, v]) => [k, n0(typeof v === "string" ? creatureNum(v.replace(/[{}]/g, ""), vars) : v)])),
+    info: [["Skills", c.sk], ["Senses", tx(c.se)], ["Languages", c.l], ["Resists", c.rs], ["Immune to", c.im], ["Vulnerable to", c.vu], ["Can't be", c.ci]].filter(x => x[1]),
+    traits: (c.t || []).map(x => ({ n: x[0], x: tx(x[1]) })), acts: (c.a || []).map(x => ({ n: x[0], x: tx(x[1]), k: x[2] || "" })), notes: "" };
+}
+const crText = v => v === .125 ? "1/8" : v === .25 ? "1/4" : v === .5 ? "1/2" : String(v);
+// What an action rolls: its attack bonus (null when it isn't an attack) and the damage.
+function creatureRolls(text) {
+  const t = String(text || ""), h = /([+−-])\s?(\d+) to hit\b|Attack Roll:\s*([+−-])\s?(\d+)/i.exec(t), sign = h && (h[1] || h[3]);
+  const plain = t.replace(/\b\d+ \((\d+d\d+(?:\s*[+−-]\s*\d+)?)\)/g, "$1").replace(/(\d)\s*-\s*(\d)/g, "$1 − $2");
+  const flat = /\b(\d+) (acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder) damage/i.exec(plain);
+  const heal = /\bregains? (\d+d\d+(?:\s*[+−]\s*\d+)?)\b/i.exec(plain);
+  return { hit: h ? (sign === "+" ? 1 : -1) * +(h[2] || h[4]) : null, opts: rollOptions(plain, { mods: {}, heal: heal ? heal[1] : "" }), flat: flat ? `${flat[1]} ${flat[2].toLowerCase()} damage` : "" };
+}
+/*</pure:creatures>*/
+function creatureBlock(card) {
+  const d = el("div", "cr-block");
+  const line = (k, v) => { if (!v) return; const p = el("div"); p.append(el("b", null, k + " "), v); d.append(p); };
+  line("Speed", card.speed);
+  if (card.s && card.s.length) line("Scores", ABIL.map((a, i) => `${a.toUpperCase()} ${card.s[i]} (${fmt(Math.floor((num(card.s[i]) - 10) / 2))})`).join(", "));
+  (card.info || []).forEach(([k, v]) => line(k, v));
+  (card.traits || []).forEach(t => line(t.n + ".", t.x));
+  return d;
+}
+const FX_COLORS = {
+  fire: ["#ffd36b", "#ff8a2b", "#e5451f"], cold: ["#e8fbff", "#8fd8ff", "#3f9ee0"], lightning: ["#fffbe0", "#ffe45c", "#7fb6ff"], thunder: ["#c9f3ef", "#55c2b8", "#2f7f91"],
+  acid: ["#e2ff7a", "#9bd82f", "#5f9e1c"], poison: ["#b7e08a", "#5aa35a", "#3c6e3a"], necrotic: ["#b58be0", "#6d3fa0", "#2c1840"], radiant: ["#fffbe6", "#ffe08a", "#f2b632"],
+  force: ["#e6dcff", "#a98bff", "#6a4be0"], psychic: ["#ffd3ee", "#ec6fbd", "#a03fc0"], healing: ["#e9ffd9", "#7fe0a0", "#3aa776"],
+  slashing: ["#ffffff", "#cfd8e0", "#8d99a6"], piercing: ["#ffffff", "#cfd8e0", "#8d99a6"], bludgeoning: ["#f0e2c8", "#b8a27e", "#7c6a50"],
+  abjuration: ["#e0f0ff", "#7db7f5", "#3c78c8"], conjuration: ["#ffe9c4", "#f0a050", "#b8602a"], divination: ["#ffffff", "#b9d8ff", "#7a8fe0"], enchantment: ["#ffe0f0", "#ff9ccc", "#d45fa0"],
+  illusion: ["#e8d9ff", "#8fd8e8", "#c07be8"], transmutation: ["#fff0b8", "#d9b44a", "#5fae7a"], arcane: ["#fff3cf", "#e0b860", "#a87a2a"],
+};
+/* ---------- the dice table ---------- */
+/* Rolled dice tumble across the screen and land on the numbers that rollDie() already gave. Nothing here decides a result.
+   The solids are drawn on a 2D canvas: turn the corners, keep the faces that point at you, paint them. */
+const STAGE_KEY = KEY + ":dice3d";
+let stageOn = true; try { stageOn = localStorage.getItem(STAGE_KEY) !== "0"; } catch (e) {}
+/*<pure:solids>*/
+const V3 = { dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub: (a, b) => a.map((x, i) => x - b[i]), add: (a, b) => a.map((x, i) => x + b[i]), mul: (a, k) => a.map(x => x * k),
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit: a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); } };
+const M3 = { mul: (a, b) => a.map(r => [0, 1, 2].map(j => r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j])), vec: (m, v) => m.map(r => V3.dot(r, v)),
+  spin: ([x, y, z], t) => { const c = Math.cos(t), s = Math.sin(t), k = 1 - c; return [[c + x * x * k, x * y * k - z * s, x * z * k + y * s], [y * x * k + z * s, c + y * y * k, y * z * k - x * s], [z * x * k - y * s, z * y * k + x * s, c + z * z * k]]; } };
+// A solid with `sides` faces: corners at distance 1, and per face its corners in order, middle, normal, "up" for the number, room for it, and its label.
+function makeSolid(sides) {
+  const g = (1 + Math.sqrt(5)) / 2, pm = [-1, 1], v = [];
+  if (sides === 4) v.push([1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]);
+  else if (sides === 6) pm.forEach(x => pm.forEach(y => pm.forEach(z => v.push([x, y, z]))));
+  else if (sides === 8) pm.forEach(x => v.push([x, 0, 0], [0, x, 0], [0, 0, x]));
+  else if (sides === 10) { const c = (1 - Math.cos(Math.PI / 5)) / (1 + Math.cos(Math.PI / 5)); v.push([0, 0, 1], [0, 0, -1]); for (let i = 0; i < 10; i++) v.push([Math.cos(i * Math.PI / 5), Math.sin(i * Math.PI / 5), i % 2 ? c : -c]); }
+  else if (sides === 12) { pm.forEach(x => pm.forEach(y => pm.forEach(z => v.push([x, y, z])))); pm.forEach(a => pm.forEach(b => v.push([0, a / g, b * g], [a / g, b * g, 0], [a * g, 0, b / g]))); }
+  else pm.forEach(a => pm.forEach(b => v.push([0, a, b * g], [a, b * g, 0], [a * g, 0, b])));
+  const big = Math.max(...v.map(p => Math.hypot(...p))), pts = v.map(p => V3.mul(p, 1 / big)), faces = [];
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) for (let k = j + 1; k < pts.length; k++) {
+    let n = V3.cross(V3.sub(pts[j], pts[i]), V3.sub(pts[k], pts[i])); if (Math.hypot(...n) < 1e-6) continue;
+    n = V3.unit(n); let d = V3.dot(n, pts[i]); if (d < 0) { n = V3.mul(n, -1); d = -d; }
+    if (d < 1e-6 || pts.some(p => V3.dot(n, p) > d + 1e-6) || faces.some(f => V3.dot(f.n, n) > 1 - 1e-6)) continue;
+    const on = pts.map((p, x) => x).filter(x => V3.dot(n, pts[x]) > d - 1e-6), c = V3.mul(on.reduce((s, x) => V3.add(s, pts[x]), [0, 0, 0]), 1 / on.length);
+    const a = V3.unit(V3.sub(pts[on[0]], c)), b = V3.cross(n, a), ang = x => { const q = V3.sub(pts[x], c); return Math.atan2(V3.dot(q, b), V3.dot(q, a)); };
+    on.sort((x, y) => ang(x) - ang(y));
+    const top = sides === 10 ? on.find(x => x < 2) : on[0], up = V3.unit(sides === 6 ? V3.sub(V3.mul(V3.add(pts[on[0]], pts[on[1]]), .5), c) : V3.sub(pts[top], c));
+    const room = Math.min(...on.map((x, q) => { const p = pts[x], e = V3.unit(V3.sub(pts[on[(q + 1) % on.length]], p)), w = V3.sub(c, p); return Math.hypot(...V3.sub(w, V3.mul(e, V3.dot(w, e)))); }));
+    faces.push({ on, c, n, up, room, label: 0 });
+  }
+  // Opposite faces add up to sides + 1, like on real dice.
+  let k = 1; for (let i = 0; i < faces.length; i++) { const f = faces[(i * 7) % faces.length]; if (f.label) continue; f.label = k; const o = faces.find(x => V3.dot(x.n, f.n) < -1 + 1e-6); if (o) o.label = faces.length + 1 - k; k++; }
+  return { pts, faces };
+}
+// The turn that brings a face to the front with its number upright.
+const faceFront = f => [V3.cross(f.up, f.n), f.up, f.n];
+// One rolled number as the dice to draw. d100 is two d10s; sizes without a real die borrow the d20.
+function tableDice(x) {
+  if (x.d === 100) { const t = Math.floor(x.v / 10) % 10, o = x.v % 10; return [{ ...x, shape: 10, face: t || 10, name: n => (n % 10) + "0" }, { ...x, shape: 10, face: o || 10, name: n => String(n % 10) }]; }
+  if ([4, 6, 8, 10, 12, 20].includes(x.d)) return [{ ...x, shape: x.d, face: x.v, name: n => String(n) }];
+  return [{ ...x, shape: 20, face: 1, name: n => String(n === 1 ? x.v : (n * 7 + x.v) % x.d + 1) }];
+}
+/*</pure:solids>*/
+const Stage = (() => {
+  const box = $("#stage"), cv = $("#stageCv"), still = matchMedia("(prefers-reduced-motion: reduce)"), solids = {}, MAX = 30, TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a);
+  let cur = null, raf = 0, timers = [], set = [], sparks = [], t0 = 0, end = 0, landed = true, back = null, W = 0, H = 0, ctx = null;
+  const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k)), css = (c, a) => `rgba(${c.join(",")},${a === undefined ? 1 : a})`;
+  const paint = type => { const f = type !== "arcane" && FX_COLORS[type]; return f ? { body: mix(hex(f[2]), [12, 10, 16], .42), edge: mix(hex(f[1]), [255, 240, 205], .3), ink: mix(hex(f[0]), [255, 255, 255], .4) } : { body: [58, 38, 66], edge: [222, 184, 108], ink: [255, 240, 205] }; };
+  const TILT = { 4: [-.38, .22], 6: [.36, -.42], 8: [.16, -.12], 10: [.12, -.1], 12: [0, 0], 20: [0, 0] }, GROW = { 4: 1.2, 6: 1.04, 8: 1.08 };
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms)), stop = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); raf = 0; };
+  function size() { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx = cv.getContext("2d"); ctx.setTransform(d, 0, 0, d, 0, 0); place(); }
+  // Spread the dice over the table, as large as they fit.
+  function place() {
+    const n = set.length; if (!n) return; let best = { r: 0 };
+    for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c), r = Math.min(W / c, H / rows) * .43; if (r > best.r) best = { r, c, rows }; }
+    const r = Math.min(best.r, n === 1 ? 122 : 84), cw = Math.min(W / best.c, r * 2.5), ch = Math.min(H / best.rows, r * 2.45);
+    set.forEach((x, i) => { const row = Math.floor(i / best.c), inRow = row === best.rows - 1 ? n - row * best.c : best.c; x.r = r; x.x = W / 2 + (i % best.c - (inRow - 1) / 2) * cw; x.y = H / 2 + (row - (best.rows - 1) / 2) * ch; });
+  }
+  function die(x, now) {
+    const t = x.still ? 1 : Math.max(0, Math.min(1, (now - x.wait) / x.dur)); if (!x.still && now < x.wait) return;
+    const s = solids[x.shape] || (solids[x.shape] = makeSolid(x.shape)), go = 1 - Math.pow(1 - t, 2.4), win = s.faces.find(f => f.label === x.face), done = landed && now >= end;
+    const lift = x.r * 1.5 * Math.abs(Math.cos(t * Math.PI * 2.5)) * Math.pow(1 - t, 1.2), X = x.x + (x.from - x.x) * (1 - go), Y = x.y + x.r * x.slide * (1 - go), r = x.r * (GROW[x.shape] || 1) * (1 + lift / x.r * .12), [tx, ty] = TILT[x.shape];
+    const M = M3.mul(M3.spin(x.axis, x.turns * (1 - go)), M3.mul(M3.mul(M3.spin([1, 0, 0], tx), M3.spin([0, 1, 0], ty)), faceFront(win)));
+    ctx.save(); if (done && x.drop) ctx.globalAlpha = .28;
+    const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.15); sh.addColorStop(0, "rgba(0,0,0,.6)"); sh.addColorStop(.6, "rgba(0,0,0,.35)"); sh.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.save(); ctx.translate(X + lift * .35, Y + r * .22 + lift * .5); ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, 0, r * 1.15, 0, TAU); ctx.fill(); ctx.restore();
+    const cy = Y - lift * .5, P = s.pts.map(p => { const q = M3.vec(M, p); return [X + q[0] * r, cy - q[1] * r]; }), c = x.paint, light = V3.unit([-.45, .6, .75]);
+    ctx.lineJoin = "round";
+    s.faces.forEach(f => {
+      const n = M3.vec(M, f.n); if (n[2] <= .01) return;
+      const lit = Math.max(0, V3.dot(n, light)), hot = done && f === win && !x.drop, m = M3.vec(M, f.c), mx = X + m[0] * r, my = cy - m[1] * r;
+      const path = k => { ctx.beginPath(); f.on.forEach((i, q) => { const a = mx + (P[i][0] - mx) * k, b = my + (P[i][1] - my) * k; q ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.closePath(); };
+      const base = mix(mix([8, 6, 12], c.body, .45 + lit * .75), [255, 255, 255], Math.pow(lit, 6) * .16);
+      path(1); ctx.fillStyle = css(hot ? mix(base, c.edge, .24) : base); ctx.fill(); ctx.strokeStyle = css(c.edge, .55 + lit * .45); ctx.lineWidth = Math.max(1, r * .022); ctx.stroke();
+      path(.88); ctx.strokeStyle = css(c.edge, .16 + lit * .2); ctx.lineWidth = Math.max(.5, r * .009); ctx.stroke();
+      // Seen straight on, a face is only stretched and slanted, so its number can be drawn with the same stretch.
+      const a = M3.vec(M, V3.cross(f.up, f.n)), u = M3.vec(M, f.up), text = x.name(f.label), px = f.room * r * (text.length > 2 ? .8 : text.length > 1 ? 1.02 : 1.2) * (x.shape === 6 ? .95 : 1);
+      ctx.save(); ctx.transform(a[0], -a[1], -u[0], u[1], mx, my); ctx.font = `700 ${px}px Cambria, "Times New Roman", serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = css(c.ink, hot ? 1 : .45 + lit * .5);
+      if (hot) { ctx.shadowColor = css(c.edge); ctx.shadowBlur = r * .22; }
+      ctx.fillText(text, 0, px * .34); if ((text === "6" || text === "9") && x.shape > 8) ctx.fillRect(-px * .24, px * .44, px * .48, px * .07); ctx.restore();
+    });
+    ctx.restore();
+  }
+  function ring(now) {
+    const one = set.length === 1 || cur.d20, r = Math.min(W, H) * .47, k = landed ? 1 : Math.min(1, now / 500), col = cur.tone === "bad" && landed ? [190, 70, 60] : [222, 184, 108]; if (!one) return;
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(landed ? 0 : (1 - Math.min(1, now / Math.max(1, end))) * -1.2); ctx.strokeStyle = css(col, .3 * k); ctx.lineWidth = 1.2;
+    [1, .93].forEach(q => { ctx.beginPath(); ctx.arc(0, 0, r * q, 0, TAU); ctx.stroke(); });
+    for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, q = i % 10 ? .955 : 1.05; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * .93, Math.sin(a) * r * .93); ctx.lineTo(Math.cos(a) * r * q, Math.sin(a) * r * q); ctx.stroke(); } ctx.restore();
+  }
+  function frame(now) {
+    ctx.clearRect(0, 0, W, H); ring(now); set.forEach(x => die(x, now));
+    const age = now - end; sparks.forEach(p => { const q = age / p.life; if (q < 0 || q >= 1) return; const s = 1 - Math.pow(1 - q, 2); ctx.fillStyle = css(p.c, 1 - q); ctx.beginPath(); ctx.arc(p.x + p.vx * s, p.y + p.vy * s + 40 * q * q, p.s * (1 - q * .6), 0, TAU); ctx.fill(); });
+  }
+  function loop() { const now = performance.now() - t0; frame(now); if (now < end + (sparks.length ? 1300 : 60)) raf = requestAnimationFrame(loop); else raf = 0; }
+  function land() {
+    if (landed || !cur) return; stop(); landed = true; end = performance.now() - t0; box.removeAttribute("data-rolling");
+    const good = cur.tone === "good", bad = cur.tone === "bad", r = cur.d.res;
+    sparks = []; if (!still.matches) set.forEach(x => { if (x.drop || x.still && !good) return; const n = Math.round((good ? 70 : bad ? 0 : 18) / Math.sqrt(set.length)); for (let i = 0; i < n; i++) { const a = R(0, TAU), v = R(.8, good ? 2.4 : 1.5) * x.r; sparks.push({ x: x.x, y: x.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: R(1, good ? 3.6 : 2.4), life: R(500, 1250), c: x.paint.edge }); } });
+    if (bad && !still.matches) { box.dataset.shake = "1"; later(() => box.removeAttribute("data-shake"), 450); }
+    loop();
+    // The dice first, then the modifier, then the total.
+    const flat = r.flat || 0, tot = $("#stageTotal"), mod = $("#stageMod"), fin = () => {
+      tot.textContent = r.total; mod.textContent = r.detail; tot.className = "stage-total num" + (cur.tone ? " " + cur.tone : "") + (still.matches ? "" : " pop"); box.dataset.done = "1"; text();
+      const f = $("#stageActs .primary") || $("#stageGo"); f.focus({ preventScroll: true }); };
+    if (!flat || still.matches) return fin();
+    tot.textContent = r.total - flat; tot.className = "stage-total num"; mod.textContent = `${flat < 0 ? "−" : "+"} ${Math.abs(flat)}`; mod.className = "stage-mod num pop"; later(() => { mod.className = "stage-mod num"; fin(); }, 650);
+  }
+  function text() {
+    const d = cur.d, r = d.res || {}; $("#stageTitle").textContent = d.title; $("#stageSub").textContent = [r.label, d.sub].filter(Boolean).join(" · ");
+    const done = !!box.dataset.done, note = $("#stageNote"); note.textContent = done ? r.note || "" : ""; note.className = "stage-note" + (cur.tone ? " " + cur.tone : "");
+    $("#stageRem").textContent = (d.reminders || []).join(" · ") + (cur.hidden ? `${(d.reminders || []).length ? " · " : ""}and ${cur.hidden} more dice` : ""); $("#stageDc").hidden = !r.dc; $("#stageDcN").textContent = r.dc || "";
+    const acts = $("#stageActs"); acts.textContent = ""; if (done) (d.acts || []).forEach(a => { const b = el("button", "btn" + (a.primary ? " primary" : ""), a.label); b.type = "button"; if (a.title) b.title = a.title; b.onclick = a.on; acts.append(b); });
+  }
+  const others = on => [...document.body.children].forEach(x => { if (x !== box && x.id !== "toast" && x.tagName !== "SCRIPT") x.inert = on; });
+  function roll(d) {
+    const r = d.res; stop(); if (box.hidden) back = { focus: document.activeElement, all: !$("#dice").hidden && $("#dice").hasAttribute("data-all") };
+    const all = r.dice.flatMap(tableDice); cur = { d, tone: r.tone || "", hidden: Math.max(0, all.length - MAX), d20: r.dice.every(x => x.d === 20) && r.dice.length < 3 };
+    box.removeAttribute("data-done"); box.removeAttribute("data-shake"); box.dataset.rolling = "1"; $("#stageTotal").textContent = "\u00a0"; $("#stageTotal").className = "stage-total num"; $("#stageMod").textContent = "\u00a0"; $("#stageMod").className = "stage-mod num";
+    box.hidden = false; $("#dice").hidden = true; $("#diceOpen").hidden = true; others(true); text(); $("#stagePanel").focus({ preventScroll: true });
+    const calm = still.matches || document.hidden, side = Math.random() < .5 ? -1 : 1;
+    set = all.slice(0, MAX).map((x, i) => ({ ...x, paint: paint(x.type), still: calm || x.still, wait: Math.min(450, i * 45), dur: R(1150, 1500), axis: V3.unit([R(-.6, .6), -side, R(-.35, .35)]), turns: R(9, 15), slide: R(-1.2, 1.4) }));
+    size(); set.forEach(x => { x.from = side < 0 ? -x.r * 2 : W + x.r * 2; }); sparks = []; landed = false; t0 = performance.now(); end = Math.max(...set.map(x => x.still ? 0 : x.wait + x.dur));
+    if (!end) return land();
+    // The timer ends the roll even if the browser pauses the drawing.
+    later(land, end + 20); loop();
+  }
+  function close(tray) {
+    if (box.hidden) return; stop(); box.hidden = true; others(false); set = []; sparks = []; landed = true; const b = back || {}; cur = back = null;
+    if (tray !== false && b.all) { paintDice(); openTray(true); } else if (tray !== false) $("#diceOpen").hidden = !diceOn;
+    const f = b.focus; if (f && f.isConnected && f !== document.body) f.focus({ preventScroll: true }); else if (!$("#diceOpen").hidden) $("#diceOpen").focus({ preventScroll: true });
+  }
+  box.addEventListener("click", e => { if (e.target.closest("button")) return; if (!landed) { t0 -= Math.max(0, end - (performance.now() - t0)); land(); } else if (e.target === box && box.dataset.done) close(); });
+  document.addEventListener("keydown", e => { if (box.hidden) return; if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } else if (!landed && (e.key === " " || e.key === "Enter")) { e.preventDefault(); land(); } }, true);
+  $("#stageGo").onclick = () => close();
+  addEventListener("resize", () => { if (box.hidden) return; size(); if (!raf) frame(performance.now() - t0); });
+  return { roll, close, get open() { return !box.hidden; }, refresh: () => { if (!box.hidden && cur && cur.d === dice) text(); }, peek: () => ({ set, landed, solids }) };
+})();
+function paintStageOn() { const b = $("#diceAnim"); b.textContent = stageOn ? "Animated dice: on" : "Animated dice: off"; b.setAttribute("aria-pressed", String(stageOn)); }
+$("#diceAnim").onclick = () => { stageOn = !stageOn; try { localStorage.setItem(STAGE_KEY, stageOn ? "1" : "0"); } catch (e) {} paintStageOn(); };
+paintStageOn();
+
+/* ---------- saving ---------- */
+/* Everything is kept in this browser under "dnd5e-dm-v1:*". On Claude, signed in, it is also in your private space:
+   data/users/<id>/table is the battle and party, and data/users/<id>/note_<id> is one note each. The newer copy wins.
+   Deleted notes stay as {del: true}, so another device doesn't bring them back. */
+const LS = {
+  get(k) { try { const v = localStorage.getItem(k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const copy = x => JSON.parse(JSON.stringify(x)), newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const str = (v, n) => String(v == null ? "" : v).slice(0, n), whole = v => { const n = parseInt(v, 10); return isFinite(n) ? n : null; };
+const STATUS = { local: "Saved in this browser", cloud: "Saved to your account", saving: "Saving…", error: "Couldn't reach your account. Saved in this browser." };
+const setStatus = s => { const e = $("#status"); e.dataset.s = s; e.textContent = e.title = STATUS[s]; };
+// The battle. A creature's rules text is in `cards` once, however many of it are fighting.
+function readTable(d) {
+  const f = (d && d.fight) || {}, arr = x => Array.isArray(x) ? x : [];
+  return { at: n0(d && d.at), party: arr(d && d.party).map(p => ({ n: str(p.n, 60), ac: whole(p.ac), max: whole(p.max), mod: whole(p.mod) || 0, sp: str(p.sp, 60) })),
+    fight: { on: !!f.on, round: n0(f.round), turn: str(f.turn, 40), cards: f.cards && typeof f.cards === "object" ? f.cards : {}, log: arr(f.log).map(l => ({ r: n0(l.r), x: str(l.x, 300) })).slice(0, 200),
+      list: arr(f.list).map(c => ({ id: str(c.id, 40) || newId(), n: str(c.n, 80), side: ["pc", "foe", "ally"].includes(c.side) ? c.side : "foe", init: whole(c.init), mod: whole(c.mod) || 0, hp: whole(c.hp), max: whole(c.max), tmp: whole(c.tmp) || 0, hurt: n0(c.hurt),
+        ac: whole(c.ac), sp: str(c.sp, 80), conds: arr(c.conds).map(x => str(x, 30)), conc: !!c.conc, ex: Math.min(6, n0(c.ex)), note: str(c.note, 5000), card: str(c.card, 120) })) } };
+}
+let table = readTable(LS.get(KEY + ":table")), notes = LS.get(KEY + ":notes") || {}, prefs = LS.get(KEY + ":prefs") || {};
+let col = null, ready = { table: false, notes: false }, waitingSave = new Set(), saveTimer = null, writing = Promise.resolve();
+const savePrefs = () => LS.set(KEY + ":prefs", prefs);
+function save(what) {
+  if (what === "table") { table.at = Date.now(); LS.set(KEY + ":table", table); } else { notes[what].at = Date.now(); LS.set(KEY + ":notes", notes); }
+  if (!col) return;
+  waitingSave.add(what); setStatus("saving"); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 900);
+}
+function flush() {
+  saveTimer = null; if (!col) return;
+  // Nothing is written before the account has answered, so an older device can't replace a newer copy.
+  const now = [...waitingSave].filter(k => k === "table" ? ready.table : ready.notes); now.forEach(k => waitingSave.delete(k));
+  now.forEach(k => { const body = copy(k === "table" ? table : notes[k]), ref = col.doc(k === "table" ? "table" : "note_" + k);
+    writing = writing.then(() => ref.set(body)).then(() => { if (!waitingSave.size) setStatus("cloud"); }, () => { waitingSave.add(k); setStatus("error"); }); });
+}
+async function connect() {
+  if (!window.claude || !window.claude.use) return;
+  try {
+    const user = await claude.use("user"), uid = user ? await user.id() : null, db = await claude.use("db"); if (!db || !uid) return;
+    const c = db.collection("data/users/" + uid), fail = () => setStatus("error"), slow = setTimeout(() => { if (!ready.table) fail(); }, 10000);
+    col = c;
+    c.doc("table").onSnapshot(s => {
+      if (s.metadata.hasPendingWrites || s.metadata.fromCache) return;
+      const d = s.exists ? s.data() : null, theirs = n0(d && d.at), first = !ready.table; ready.table = true; clearTimeout(slow);
+      if (theirs > table.at) { waitingSave.delete("table"); table = readTable(copy(d)); LS.set(KEY + ":table", table); undo.length = 0; renderFight(); if (!first) toast("Updated from another device"); }
+      else if (table.at > theirs && first) waitingSave.add("table");
+      if (waitingSave.size) { if (!saveTimer) flush(); } else setStatus("cloud");
+    }, fail);
+    c.onSnapshot(s => {
+      if (s.metadata.hasPendingWrites || s.metadata.fromCache) return;
+      const first = !ready.notes, seen = {}; let changed = false; ready.notes = true;
+      s.docs.forEach(x => { if (!/^note_/.test(x.id)) return; const id = x.id.slice(5), d = x.data(); seen[id] = n0(d.at); if (n0(d.at) > n0(notes[id] && notes[id].at)) { notes[id] = copy(d); waitingSave.delete(id); changed = true; } });
+      if (first) Object.keys(notes).forEach(id => { if (n0(notes[id].at) > n0(seen[id])) waitingSave.add(id); });
+      if (changed) { LS.set(KEY + ":notes", notes); renderNotes(); }
+      if (waitingSave.size && !saveTimer) flush();
+    }, fail);
+  } catch (e) { col = null; setStatus("local"); }
+}
+
+/* ---------- pages ---------- */
+const PAGES = ["combat", "monsters", "music", "rules", "notes"], openPage = () => { const h = location.hash.slice(1); return PAGES.includes(h) ? h : "combat"; };
+function showPage() {
+  const t = openPage();
+  PAGES.forEach(p => { $("#page-" + p).hidden = p !== t; const a = $(`.tabs [data-tab="${p}"]`); if (p === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (t === "monsters") openMonsters(); if (t === "music") openMusic(); if (t === "rules") renderRules(); if (t === "notes") renderNotes(); if (t === "combat") renderFight();
+}
+addEventListener("hashchange", () => { showPage(); scrollTo(0, 0); });
+const mk = (cls, text, on, title) => { const b = el("button", cls, text); b.type = "button"; b.onclick = on; if (title) b.title = title; return b; };
+
+/* ---------- the battle ---------- */
+const CONDITIONS = ["Blinded", "Charmed", "Deafened", "Frightened", "Grappled", "Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned", "Prone", "Restrained", "Stunned", "Unconscious"];
+const SIDES = [["foe", "Monster"], ["pc", "Player"], ["ally", "Ally"]];
+const undo = []; let picked = "", side = "foe";   // picked: who the panel shows, or "" for whoever's turn it is
+const who = id => table.fight.list.find(c => c.id === id), isDown = c => c.max > 0 && c.hp <= 0;
+const say = x => { const l = table.fight.log; l.unshift({ r: table.fight.on ? table.fight.round : 0, x }); l.length = Math.min(l.length, 200); };
+// Every change to the battle goes through here, so all of it can be undone.
+function change(fn) { undo.push(JSON.stringify(table)); if (undo.length > 40) undo.shift(); fn(); save("table"); renderFight(); }
+function undoLast() { const s = undo.pop(); if (!s) return; table = readTable(JSON.parse(s)); save("table"); renderFight(); toast("Undone"); }
+// Higher initiative first, then the higher bonus. New ones go in after equals, so an order you changed by hand stays.
+const goesBefore = (a, b) => a.init == null ? false : b.init == null ? true : a.init !== b.init ? a.init > b.init : a.mod > b.mod;
+function place(c) { const l = table.fight.list, i = l.findIndex(x => goesBefore(c, x)); if (i < 0) l.push(c); else l.splice(i, 0, c); }
+function setInit(c, v) { const l = table.fight.list; l.splice(l.indexOf(c), 1); c.init = v; place(c); }
+function freeNames(base, count) {
+  const taken = new Set(table.fight.list.map(c => c.n)); if (count === 1 && !taken.has(base)) return [base];
+  const out = []; for (let i = 1; out.length < count; i++) if (!taken.has(`${base} ${i}`) && !(i === 1 && taken.has(base))) out.push(`${base} ${i}`); return out;
+}
+// base: {n, side, mod, ac, max, sp, card}. Several added together share one initiative roll. hp() gives each its hit points.
+function join(base, count, init, hp) {
+  count = Math.max(1, Math.min(30, count || 1)); const names = freeNames(base.n, count); let rolled = "";
+  if (init == null && base.side !== "pc") { const d = rollDie(20); init = d + base.mod; rolled = ` (rolled ${d} ${base.mod < 0 ? "−" : "+"} ${Math.abs(base.mod)})`; }
+  names.forEach(n => { const m = hp ? hp() : base.max; place({ id: newId(), n, side: base.side, init, mod: base.mod, hp: m, max: m, tmp: 0, hurt: 0, ac: base.ac, sp: base.sp || "", conds: [], conc: false, ex: 0, note: "", card: base.card || "" }); });
+  say(`${names.length > 1 ? `${names.length} × ${base.n}` : names[0]} joined` + (init == null ? "" : `, initiative ${init}${rolled}`)); return names;
+}
+function addMonster(c, count, init) {
+  const card = creatureCard(c, {}), key = `${c.n}|${edOf(c)}`, mod = Math.floor((n0((c.s || [])[1]) - 10) / 2), dice = prefs.hp === "roll" ? parseDice(c.hd) : null;
+  change(() => { const { hpCur, hpTemp, notes: _, ...keep } = card; table.fight.cards[key] = keep;
+    const names = join({ n: c.n, side: side === "ally" ? "ally" : "foe", mod, ac: whole(card.ac), max: whole(card.hpMax), sp: card.speed, card: key }, count, init, dice && (() => Math.max(1, rollParsed(dice).total)));
+    toast(`Added ${names.length > 1 ? `${names.length} × ${c.n}` : names[0]}`); });
+}
+function addParty(only) {
+  const left = table.party.filter(p => (!only || p.n === only) && !table.fight.list.some(c => c.side === "pc" && c.n === p.n)); if (!left.length) { toast("They're already in the battle"); return; }
+  change(() => left.forEach(p => join({ n: p.n, side: "pc", mod: p.mod, ac: p.ac, max: p.max, sp: p.sp }, 1, null))); toast("Ask the players for their initiative and type it in");
+}
+function startFight() {
+  const f = table.fight; if (!f.list.length) { toast("Add someone to the battle first"); $("#adName").focus(); return; }
+  const none = f.list.filter(c => c.init == null).map(c => c.n);
+  change(() => { f.on = true; f.round = 1; picked = ""; f.turn = (f.list.find(c => !(c.side === "foe" && isDown(c))) || f.list[0]).id; say("The battle begins"); say(`${who(f.turn).n}'s turn`); });
+  if (none.length) toast(`No initiative yet: ${none.join(", ")}. They go last until you fill it in.`);
+}
+// Defeated monsters are skipped. A player at 0 HP still gets a turn, for the death save.
+function step(by) {
+  const f = table.fight, l = f.list; if (!f.on || !l.length) return;
+  let i = l.findIndex(c => c.id === f.turn), r = f.round, n = 0;
+  do { i += by; if (i >= l.length) { i = 0; r++; } if (i < 0) { if (r <= 1) return; i = l.length - 1; r--; } n++; } while (n <= l.length && l[i].side === "foe" && isDown(l[i]));
+  if (n > l.length) { toast("Every monster is down"); return; }
+  change(() => { f.round = r; f.turn = l[i].id; picked = ""; if (by > 0) say(`${l[i].n}'s turn`); });
+  const row = $(".ord-row.now"); if (row) row.scrollIntoView({ block: "nearest" });
+}
+function endFight() {
+  change(() => { const f = table.fight; say(`The battle ends after ${f.round} round${f.round === 1 ? "" : "s"}`); f.on = false; f.round = 0; f.turn = ""; f.list = f.list.filter(c => c.side !== "foe"); f.list.forEach(c => { c.init = null; }); const used = new Set(f.list.map(c => c.card)); Object.keys(f.cards).forEach(k => { if (!used.has(k)) delete f.cards[k]; }); picked = ""; });
+  toastUndo("Battle over. Monsters are cleared, and players keep their hit points.");
+}
+function leave(c) {
+  change(() => { const f = table.fight, i = f.list.indexOf(c); if (f.on && f.turn === c.id && f.list.length > 1) { const nx = f.list[(i + 1) % f.list.length]; if (i === f.list.length - 1) f.round++; f.turn = nx.id; } f.list.splice(i, 1); if (!f.list.length) { f.on = false; f.turn = ""; } if (picked === c.id) picked = ""; say(`${c.n} left the battle`); });
+  toastUndo(`Removed ${c.n}.`);
+}
+function damage(c, amount, by) {
+  const n = Math.floor(n0(amount)); if (n <= 0) return false; let msg = "";
+  change(() => {
+    const soak = Math.min(c.tmp, n); c.tmp -= soak; const was = c.hp;
+    if (c.max > 0) c.hp = Math.max(0, c.hp - (n - soak)); else c.hurt += n - soak;
+    say(`${c.n} takes ${n} damage${by ? ` from ${by}` : ""}` + (c.max > 0 ? ` (${c.hp} of ${c.max} HP left)` : ""));
+    if (isDown(c) && was > 0) { msg = `${c.n} is down`; say(msg); if (c.conc) { c.conc = false; msg += " and loses concentration"; } }
+    else if (c.conc) msg = `${c.n}: Constitution save, DC ${Math.max(10, Math.floor(n / 2))}, to keep concentration`;
+  });
+  if (msg) toast(msg); return true;
+}
+function heal(c, amount) {
+  const n = Math.floor(n0(amount)); if (n <= 0) return false;
+  change(() => { if (c.max > 0) c.hp = Math.min(c.max, c.hp + n); else c.hurt = Math.max(0, c.hurt - n); say(`${c.n} heals ${n}` + (c.max > 0 ? ` (${c.hp} of ${c.max} HP)` : "")); }); return true;
+}
+// After a damage roll: a button for each one on the other side that could be hit.
+function dealTo(c) {
+  return (total, opt, o, d) => {
+    const foes = table.fight.list.filter(x => x.id !== c.id && !isDown(x) && (x.side === "foe") !== (c.side === "foe")).slice(0, 8), acts = [];
+    const give = (x, n, label) => { const a = { label, title: `Takes ${n} damage off ${x.n}`, for: x.id, on: () => { damage(who(x.id) || x, n, c.n); d.acts = d.acts.filter(y => y.for !== x.id); paintDice(); } }; acts.push(a); };
+    foes.forEach(x => { give(x, total, `${x.n}: ${total} damage`); if (o.half) give(x, Math.floor(total / 2), `${x.n}: ${Math.floor(total / 2)} (saved)`); });
+    return acts;
+  };
+}
+function rollCard(c, a) {
+  const r = creatureRolls(a.x), title = `${c.n}: ${a.n}`, o = { title, half: /\bhalf\b/i.test(a.x), after: dealTo(c) }, dc = /\bDC (\d+)(?: (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma))?|\b(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\d+)/i.exec(a.x);
+  if (dc) o.sub = `${dc[2] || dc[3] || ""} save DC ${dc[1] || dc[4]}`.trim();
+  if (r.hit != null) rollAttack({ title, mod: r.hit, opts: r.opts, sub: [r.opts.length ? "" : r.flat, o.sub].filter(Boolean).join(" · "), after: o.after, reminders: attackReminders(c) });
+  else if (r.opts.length === 1) rollOption(r.opts[0], { ...o, acts: [{ label: "Roll again", on: () => rollCard(c, a) }] });
+  else if (r.opts.length) showDice({ title, sub: o.sub || "", acts: optionActs(r.opts, o, false) });
+}
+function attackReminders(c) {
+  const out = ["Blinded", "Frightened", "Poisoned", "Prone", "Restrained"].filter(x => c.conds.includes(x)).map(x => `${x}: disadvantage`);
+  if (c.conds.includes("Invisible")) out.push("Invisible: advantage"); if (c.ex) out.push(`Exhaustion ${c.ex}`); return out;
+}
+const sideDot = c => { const d = el("span", "side-dot " + c.side); d.title = SIDES.find(s => s[0] === c.side)[1]; return d; };
+// Draw again without losing the field you are typing in.
+function keepFocus(draw) {
+  const a = document.activeElement, id = a && a.id, held = {}; document.querySelectorAll("#order input[data-amt]").forEach(x => { if (x.value) held[x.id] = x.value; });
+  const typed = id && a.matches("#detail input, #detail textarea, .ord-init") ? { v: a.value, was: a.defaultValue } : null; draw();
+  Object.entries(held).forEach(([k, v]) => { const x = document.getElementById(k); if (x) x.value = v; });
+  const b = id && a !== document.body && !a.isConnected && document.getElementById(id); if (b) { if (typed && typed.v !== typed.was) b.value = typed.v; b.focus({ preventScroll: true }); }
+}
+function renderFight() { if ($("#page-combat").hidden) return; keepFocus(() => { renderBar(); renderOrder(); renderDetail(); renderLog(); renderParty(); }); }
+function renderBar() {
+  const box = $("#fightBar"), f = table.fight; box.textContent = "";
+  const u = mk("btn small", "Undo", undoLast, "Takes back the last change"); u.disabled = !undo.length; u.id = "btnUndo";
+  if (!f.on) { const s = mk("btn primary", "Start battle", startFight); s.id = "btnStart"; box.append(s, u); if (f.list.length) box.append(mk("btn small", "Clear everyone", () => { change(() => { f.list = []; f.cards = {}; picked = ""; }); toastUndo("Cleared."); })); return; }
+  const r = el("div", "round"), now = who(f.turn); r.append(el("b", null, "Round " + f.round), el("span", "hint", now ? `${now.n}'s turn` : "")); 
+  const nx = mk("btn primary", "Next turn", () => step(1), "Right arrow key"), pv = mk("btn", "Back", () => step(-1), "Left arrow key"); nx.id = "btnNext"; pv.id = "btnPrev";
+  box.append(r, pv, nx, u, mk("btn small", "End battle", endFight));
+}
+function hpBar(c) { const bar = el("div", "hpbar"), i = el("i"), p = Math.max(0, Math.min(100, c.hp / c.max * 100)); bar.dataset.hpbar = ""; bar.dataset.state = p <= 25 ? "crit" : p <= 50 ? "low" : "ok"; i.style.width = p + "%"; bar.append(i); return bar; }
+function renderOrder() {
+  const box = $("#order"), f = table.fight, shown = shownOne(); box.textContent = "";
+  if (!f.list.length) { box.append(el("div", "empty", "Nobody here yet. Type a monster's name below, or add your players.")); return; }
+  f.list.forEach(c => {
+    const row = el("div", "ord-row" + (f.on && c.id === f.turn ? " now" : "") + (shown === c ? " sel" : "") + (isDown(c) ? " down" : ""));
+    const ini = el("input", "ord-init num"); ini.id = "in-" + c.id; ini.type = "number"; ini.defaultValue = c.init == null ? "" : c.init; ini.placeholder = "–"; ini.setAttribute("aria-label", `Initiative for ${c.n}`); ini.onchange = () => change(() => setInit(c, whole(ini.value)));
+    const nm = mk("ord-name", null, () => { picked = c.id; renderFight(); if (innerWidth <= 1020) $("#detail").scrollIntoView({ block: "start", behavior: "smooth" }); }, "Show details"), b = el("b"); b.append(sideDot(c), c.n);
+    nm.append(b, el("span", "hint", [c.ac != null && `AC ${c.ac}`, c.sp].filter(Boolean).join(" · ") || "No AC yet"));
+    const tags = el("span", "ord-tags"); c.conds.forEach(x => tags.append(el("span", "ord-tag", x))); if (c.ex) tags.append(el("span", "ord-tag", `Exhaustion ${c.ex}`)); if (c.conc) tags.append(el("span", "ord-tag c", "Concentrating")); if (tags.childElementCount) nm.append(tags);
+    const hp = el("div", "ord-hp"), nums = el("div", "nums");
+    if (c.max > 0) { nums.append(el("b", "num", String(c.hp)), el("span", "hint num", `of ${c.max} HP` + (c.tmp ? ` + ${c.tmp} temporary` : ""))); hp.append(nums, hpBar(c)); }
+    else { nums.append(el("b", "num", String(c.hurt)), el("span", "hint", "damage taken")); hp.append(nums); }
+    const adj = el("div", "hp-adjust"), amt = el("input", "num"); amt.id = "am-" + c.id; amt.type = "number"; amt.min = "0"; amt.inputMode = "numeric"; amt.dataset.amt = ""; amt.placeholder = "HP"; amt.setAttribute("aria-label", `Damage or healing for ${c.n}`);
+    const use = fn => { const v = amt.value; amt.value = ""; if (!fn(v)) amt.focus(); };
+    amt.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); use(v => damage(c, v)); } };
+    adj.append(amt, mk("btn small warn", "Damage", () => use(v => damage(c, v))), mk("btn small", "Half", () => use(v => damage(c, Math.floor(n0(v) / 2))), "Half damage, for resistance or a successful save"), mk("btn small", "Heal", () => use(v => heal(c, v)))); hp.append(adj);
+    row.append(ini, nm, hp); box.append(row);
+  });
+}
+const shownOne = () => who(picked) || (table.fight.on && who(table.fight.turn)) || null;
+function renderDetail() {
+  const box = $("#detail"), c = shownOne(), f = table.fight, at = box.scrollTop, same = box.dataset.id === (c ? c.id : ""); box.textContent = ""; box.dataset.id = c ? c.id : "";
+  if (!c) { box.append(el("h3", null, "Details"), el("div", "empty", "Press a name in the list to see its hit points, conditions, attacks and rules text. During a battle this shows whoever's turn it is.")); return; }
+  const card = f.cards[c.card], top = el("div", "det-top"), t = el("div"); t.append(el("h2", null, c.n), el("span", "hint", [SIDES.find(s => s[0] === c.side)[1], card && card.kind].filter(Boolean).join(" · "))); top.append(t); if (picked && f.on && picked !== f.turn) top.append(mk("btn small", "Current turn", () => { picked = ""; renderFight(); })); box.append(top);
+  const g = el("div", "det-nums"), field = (label, key, set) => { const l = el("label", "f"), x = el("input", "num"); x.id = "de-" + key; x.type = "number"; x.inputMode = "numeric"; x.defaultValue = c[key] == null ? "" : c[key]; x.onchange = () => change(() => set(whole(x.value))); l.append(x, el("span", null, label)); g.append(l); };
+  field("HP", "hp", v => { c.hp = v == null ? 0 : Math.max(0, v); if (!c.max && c.hp) c.max = c.hp; }); field("Max HP", "max", v => { const was = c.max; c.max = v; c.hp = !v ? null : !was ? Math.max(0, v - c.hurt) : Math.min(c.hp, v); if (v) c.hurt = 0; }); field("Temp HP", "tmp", v => { c.tmp = Math.max(0, v || 0); }); field("AC", "ac", v => { c.ac = v; }); field("Init. bonus", "mod", v => { c.mod = v || 0; }); box.append(g);
+  const cs = el("div", "chips"), chip = (name, on, set) => { const b = mk("cond" + (on ? " on" : ""), name, () => change(set)); b.id = "cd-" + name; b.setAttribute("aria-pressed", String(on)); cs.append(b); };
+  CONDITIONS.forEach(x => chip(x, c.conds.includes(x), () => { const on = c.conds.includes(x); c.conds = on ? c.conds.filter(y => y !== x) : [...c.conds, x]; say(on ? `${c.n} is no longer ${x.toLowerCase()}` : `${c.n} is ${x.toLowerCase()}`); }));
+  chip("Concentrating", c.conc, () => { c.conc = !c.conc; });
+  const ex = el("label", "cond exh" + (c.ex ? " on" : ""), "Exhaustion "), sel = el("select"); sel.id = "de-ex"; for (let i = 0; i <= 6; i++) sel.append(new Option(i, i)); sel.value = String(c.ex); sel.onchange = () => change(() => { c.ex = +sel.value; say(`${c.n}: exhaustion ${c.ex}`); }); ex.append(sel); cs.append(ex); box.append(cs);
+  const help = c.conds.map(x => [x, RULES[0].r.find(r => r[0] === x)]).filter(x => x[1]); if (help.length) { const h = el("div", "cond-help"); help.forEach(([x, r]) => { const p = el("div"); p.append(el("b", null, x + ". "), r[1]); h.append(p); }); box.append(h); }
+  if (card) {
+    card.acts.forEach(a => {
+      const row = el("div", "cr-act"), r = creatureRolls(a.x), tx = el("div"), nm = el("b", null, a.n); if (a.k) nm.append(el("span", "pk-tag r", a.k)); const x = el("span", "hint", a.x); x.style.webkitLineClamp = "none"; tx.append(nm, x); row.append(tx);
+      if (r.hit != null || r.opts.length) row.append(mk("btn small", r.hit != null ? `Attack ${fmt(r.hit)}` : "Roll", () => rollCard(c, a))); box.append(row);
+    });
+    const sv = el("div", "chips cr-saves"); sv.append(el("span", "lbl", "Saves")); ABIL.forEach((a, k) => { const m = card.sv && card.sv[a] !== undefined ? num(card.sv[a]) : Math.floor((num(card.s[k]) - 10) / 2); sv.append(mk("cond", `${a.toUpperCase()} ${fmt(m)}`, () => rollD20({ title: `${c.n}: ${ABN[a]} save`, mod: m, reminders: a === "dex" && c.conds.includes("Restrained") ? ["Restrained: disadvantage"] : (a === "str" || a === "dex") && c.conds.some(x => ["Paralyzed", "Petrified", "Stunned", "Unconscious"].includes(x)) ? ["Fails automatically"] : [] }), `Roll a ${ABN[a]} save`)); }); box.append(sv, creatureBlock(card));
+  }
+  const nl = el("label", "f"), nt = el("textarea"); nt.id = "de-note"; nt.defaultValue = c.note; nt.placeholder = "Tactics, loot, who it's angry at…"; nt.style.minHeight = "56px"; nt.onchange = () => change(() => { c.note = nt.value; }); nl.append(nt, el("span", null, "Private note")); box.append(nl);
+  const i = f.list.indexOf(c), move = by => change(() => { f.list.splice(i, 1); f.list.splice(i + by, 0, c); }), up = mk("btn small", "Move up", () => move(-1), "Goes earlier in the order"), dn = mk("btn small", "Move down", () => move(1), "Goes later in the order"); up.disabled = !i; dn.disabled = i === f.list.length - 1; up.id = "mvUp"; dn.id = "mvDn";
+  const foot = el("div", "add-foot"); foot.append(up, dn, mk("btn small warn", "Remove", () => leave(c))); box.append(foot); if (same) box.scrollTop = at;
+}
+function renderLog() {
+  const box = $("#log"), l = table.fight.log; box.textContent = ""; $("#logSave").disabled = $("#logClear").disabled = !l.length;
+  if (!l.length) box.append(el("p", "hint", "Damage, healing, conditions and turns are written here.")); l.forEach(x => { const d = el("div"); d.append(el("span", "hint", x.r ? "Round " + x.r : "–"), el("span", null, x.x)); box.append(d); });
+}
+$("#logClear").onclick = () => { change(() => { table.fight.log = []; }); toastUndo("Log cleared."); };
+$("#logSave").onclick = () => { newNote("Battle on " + new Date().toLocaleDateString(), [...table.fight.log].reverse().map(l => (l.r ? `Round ${l.r}: ` : "") + l.x).join("\n")); toast("Saved in your notes"); };
+addEventListener("keydown", e => {
+  if (!["ArrowRight", "ArrowLeft"].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || Stage.open || $("#page-combat").hidden || (e.target.closest && e.target.closest("input, select, textarea, .tabs, .dice"))) return;
+  if (table.fight.on) { e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); }
+});
+
+/* ---------- adding to the battle ---------- */
+function renderSide() {
+  const box = $("#sidePick"); box.textContent = ""; SIDES.forEach(([k, n]) => { const b = mk("cond" + (side === k ? " on-tag" : ""), n, () => { side = k; renderSide(); suggest(); $("#adName").focus(); }); b.setAttribute("aria-pressed", String(side === k)); box.append(b); });
+  $("#adNameLbl").textContent = side === "pc" ? "Player's character" : side === "ally" ? "Name" : "Monster name";
+  $("#adHint").textContent = side === "pc" ? "Players are remembered, so next time one press adds the whole party. Hit points are optional." : "Type a name to pick from the monster list, or fill in your own. Leave initiative empty to roll it.";
+}
+function renderParty() {
+  const box = $("#partyRow"), p = table.party; box.textContent = ""; box.hidden = !p.length; if (!p.length) return;
+  box.append(el("span", "lbl", "Your party")); p.forEach(x => { const s = el("span", "party-chip"), del = mk("x", "×", () => { change(() => { table.party = p.filter(y => y !== x); }); toastUndo(`Forgot ${x.n}.`); }); del.setAttribute("aria-label", `Forget ${x.n}`); s.append(mk("", x.n, () => addParty(x.n), "Add to the battle"), del); box.append(s); });
+  box.append(mk("btn small", "Add the party", () => addParty()));
+}
+let monsters = null, monsterPromise = null; const edOf = c => c.e || "2014";
+function loadMonsters() {
+  if (!monsterPromise) monsterPromise = fetch("creatures.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { monsters = d.filter(c => c.cr !== undefined).map(c => ({ ...c, q: norm([c.n, c.y].join(" ")), nn: norm(c.n) })); return monsters; }).catch(e => { monsterPromise = null; throw e; });
+  return monsterPromise;
+}
+const findMonsters = q => monsters.filter(c => (!prefs.ed || edOf(c) === prefs.ed) && (!q || c.q.includes(q))).sort((a, b) => q ? !a.nn.startsWith(q) - !b.nn.startsWith(q) : 0);
+function monsterRow(c, count, after) {
+  const row = el("div", "pk-row"), main = mk("pk-main"), b = el("b", null, c.n); if (edOf(c) !== "2014") b.append(el("span", "pk-tag ed", edOf(c)));
+  main.append(b, el("span", "hint", `${c.z} ${c.y} · CR ${crText(c.cr)} · AC ${c.ac} · ${c.hp} HP · ${c.sp}`)); main.setAttribute("aria-expanded", "false"); main.title = "Show the rules text"; let d = null;
+  main.onclick = () => { if (!d) { const card = creatureCard(c, {}); d = el("div", "pk-desc"); d.hidden = true; d.append(creatureBlock(card)); card.acts.forEach(a => { const p = el("div"); p.append(el("b", null, a.n + (a.k ? ` (${a.k.toLowerCase()})` : "") + ". "), a.x); d.append(p); }); row.append(d); } d.hidden = !d.hidden; main.setAttribute("aria-expanded", String(!d.hidden)); };
+  row.append(main, mk("btn small primary pk-add", "Add", () => { const [n, init] = count(); addMonster(c, n, init); if (after) after(); })); return row;
+}
+function clearAdd() { ["adName", "adInit", "adMod", "adHp", "adAc", "adSpeed"].forEach(i => { $("#" + i).value = ""; }); $("#adNum").value = "1"; suggest(); }
+function suggest() {
+  const q = norm($("#adName").value), box = $("#adList"); if (side === "pc" || q.length < 2) { box.hidden = true; box.textContent = ""; return; }
+  loadMonsters().then(() => { if (norm($("#adName").value) !== q || side === "pc") return; const hits = findMonsters(q); box.hidden = !hits.length; showInSteps(box, hits, c => monsterRow(c, () => [whole($("#adNum").value), whole($("#adInit").value)], () => { clearAdd(); $("#adName").focus(); }), 20); }, () => { box.hidden = false; box.textContent = "The monster list didn't load. Check your connection and type again."; });
+}
+$("#adName").oninput = suggest;
+$("#addForm").onsubmit = e => {
+  e.preventDefault(); const v = i => whole($("#" + i).value), n = $("#adName").value.trim().slice(0, 60); if (!n) { toast("Type a name first"); $("#adName").focus(); return; }
+  const exact = side !== "pc" && monsters && v("adHp") == null && v("adAc") == null && findMonsters(norm(n)).find(c => c.nn === norm(n));
+  if (exact) addMonster(exact, v("adNum"), v("adInit"));
+  else { const base = { n, side, mod: v("adMod") || 0, ac: v("adAc"), max: v("adHp") || null, sp: $("#adSpeed").value.trim() };
+    if (side === "pc" && table.fight.list.some(c => c.side === "pc" && c.n === n)) { toast(`${n} is already in the battle`); return; }
+    change(() => { join(base, side === "pc" ? 1 : v("adNum"), v("adInit")); if (side === "pc") { const p = { n, ac: base.ac, max: base.max, mod: base.mod, sp: base.sp }, i = table.party.findIndex(x => x.n === n); if (i < 0) table.party.push(p); else table.party[i] = p; } }); }
+  clearAdd(); $("#adName").focus();
+};
+
+/* ---------- monsters ---------- */
+function openMonsters() {
+  if (monsters) return renderMonsters(); $("#moCount").textContent = "Loading…";
+  loadMonsters().then(() => {
+    const ty = $("#moType"); ty.append(new Option("All types", "")); [...new Set(monsters.map(c => c.y))].sort().forEach(t => ty.append(new Option(t, t)));
+    const crs = [...new Set(monsters.map(c => c.cr))].sort((a, b) => a - b); [["#moMin", "Any"], ["#moMax", "Any"]].forEach(([s, t]) => { $(s).append(new Option(t, "")); crs.forEach(c => $(s).append(new Option("CR " + crText(c), c))); });
+    $("#moEd").value = prefs.ed || ""; $("#moHp").value = prefs.hp || ""; renderMonsters();
+  }, () => { $("#moCount").textContent = "The list didn't load. Open this tab again to retry."; });
+}
+function renderMonsters() {
+  if (!$("#moType").options.length) { monsterPromise.then(() => { if (!$("#moType").options.length) { const m = monsters; monsters = null; openMonsters(); monsters = m; } }); return; }
+  const ty = $("#moType").value, lo = $("#moMin").value, hi = $("#moMax").value, hits = findMonsters(norm($("#moSearch").value)).filter(c => (!ty || c.y === ty) && (lo === "" || c.cr >= +lo) && (hi === "" || c.cr <= +hi));
+  $("#moCount").textContent = `${hits.length} monster${hits.length === 1 ? "" : "s"}`; showInSteps($("#moList"), hits, c => monsterRow(c, () => [whole($("#moNum").value), null])); if (!hits.length) $("#moList").append(el("div", "empty", "Nothing matches."));
+}
+$("#moSearch").oninput = () => monsters && renderMonsters(); ["#moType", "#moMin", "#moMax"].forEach(s => { $(s).onchange = renderMonsters; });
+$("#moEd").onchange = () => { prefs.ed = $("#moEd").value; savePrefs(); renderMonsters(); }; $("#moHp").onchange = () => { prefs.hp = $("#moHp").value; savePrefs(); };
+
+/* ---------- music ---------- */
+/* music.json: scenes and YouTube songs. Claude pages block players from other sites, so there every button is a link
+   that queues the songs on YouTube. Anywhere else they play in a small player that stays while you change tabs. */
+let music = null, musicPromise = null, muScene = "", muPlaying = "";
+const muInside = () => !window.claude && /^http/.test(location.protocol);
+function openMusic() {
+  if (music) { renderMusic(); return; }
+  $("#muList").textContent = "Loading songs…";
+  if (!musicPromise) musicPromise = fetch("music.json").then(x => { if (!x.ok) throw new Error(x.status); return x.json(); });
+  musicPromise.then(d => { music = d; const was = LS.get(KEY + ":music"); muScene = d.scenes.some(s => s.id === was) ? was : d.scenes[0].id; renderMusic(); })
+    .catch(() => { musicPromise = null; $("#muList").textContent = "Couldn't load the songs. Open this tab again to retry."; });
+}
+// YouTube takes up to 50 songs in one queue.
+const muQueue = list => "https://www.youtube.com/watch_videos?video_ids=" + list.slice(0, 50).map(s => s.v).join(",");
+const muShuffled = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = rollDie(i + 1) - 1; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function muPlay(list) {
+  const d = $("#muDock"), old = d.querySelector("iframe"), f = el("iframe"); if (old) old.remove();
+  f.title = "YouTube player"; f.allow = "autoplay; encrypted-media; fullscreen"; f.referrerPolicy = "strict-origin-when-cross-origin";
+  // Listing the first song again at the end makes a single song loop too.
+  f.src = `https://www.youtube-nocookie.com/embed/${list[0].v}?autoplay=1&loop=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&playlist=${list.slice(0, 50).map(s => s.v).join(",")}`;
+  d.append(f); d.hidden = false; muShow(list[0].v); f.onload = () => f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1 }), "https://www.youtube-nocookie.com");
+}
+function muShow(v) {
+  const s = music.songs.find(x => x.v === v); if (!s || v === muPlaying) return;
+  muPlaying = v; $("#muNow").textContent = $("#muNow").title = s.n; if (!$("#page-music").hidden) renderMusic();
+}
+// The player says which song it moved on to.
+window.addEventListener("message", e => {
+  const f = $("#muDock iframe"); if (!f || e.source !== f.contentWindow || e.origin !== "https://www.youtube-nocookie.com") return;
+  try { const d = JSON.parse(e.data), v = d.info && d.info.videoData && d.info.videoData.video_id; if (typeof v === "string") muShow(v); } catch (x) {}
+});
+function renderMusic() {
+  if (!music) return;
+  const inside = muInside(), q = $("#muSearch").value.trim().toLowerCase(), scene = music.scenes.find(s => s.id === muScene), name = id => (music.scenes.find(s => s.id === id) || {}).n || "";
+  const list = q ? music.songs.filter(s => [s.n, s.a, ...s.s.map(name)].join(" ").toLowerCase().includes(q)) : music.songs.filter(s => s.s.includes(muScene));
+  $("#muHow").textContent = inside ? "Pick a scene. The music keeps playing while you use the other tabs." : "Pick a scene. Songs open on YouTube and play one after another. Close the old YouTube tab when you change scene.";
+  const box = $("#muScenes"); box.textContent = "";
+  music.scenes.forEach(s => {
+    const on = !q && s.id === muScene, b = el("button", "cond" + (on ? " on-tag" : "")); b.type = "button"; b.setAttribute("aria-pressed", String(on));
+    b.append(s.n, el("span", "cb-count", String(music.songs.filter(x => x.s.includes(s.id)).length)));
+    b.onclick = () => { muScene = s.id; LS.set(KEY + ":music", s.id); $("#muSearch").value = ""; renderMusic(); }; box.append(b);
+  });
+  const title = q ? "Search results" : scene.n;
+  $("#muTitle").textContent = title; $("#muSub").textContent = q ? `${list.length} song${list.length === 1 ? "" : "s"}` : scene.d;
+  const wire = (a, songs) => { if (inside) { a.removeAttribute("href"); a.setAttribute("role", "button"); a.tabIndex = 0; a.onclick = e => { e.preventDefault(); muPlay(songs()); }; a.onkeydown = e => { if (e.key === "Enter" || e.key === " ") a.onclick(e); }; } else { a.href = muQueue(songs()); a.onclick = null; } };
+  $("#muAll").hidden = $("#muMix").hidden = !list.length;
+  if (list.length) { wire($("#muAll"), () => list); wire($("#muMix"), () => muShuffled(list)); }
+  const out = $("#muList"); out.textContent = "";
+  if (!list.length) out.append(el("div", "empty", "No songs match."));
+  list.forEach((s, i) => {
+    const row = el(inside ? "button" : "a", "mu-song"), t = el("span"), from = [...list.slice(i), ...list.slice(0, i)];   // plays on from this one
+    t.append(el("b", null, s.n), el("span", "hint", s.a + (q ? " · " + s.s.map(name).join(", ") : "")));
+    row.append(el("i", null, "▶"), t, el("span", "hint num", s.t));
+    if (inside) { row.type = "button"; if (s.v === muPlaying) row.setAttribute("aria-current", "true"); row.onclick = () => muPlay(from); }
+    else { row.href = muQueue(from); row.target = "_blank"; row.rel = "noopener"; }
+    out.append(row);
+  });
+}
+$("#muSearch").oninput = renderMusic;
+$("#muStop").onclick = () => { const f = $("#muDock iframe"); if (f) f.remove(); $("#muDock").hidden = true; muPlaying = ""; renderMusic(); };
+$("#muSmall").onclick = () => { const small = $("#muDock").toggleAttribute("data-small"); $("#muSmall").textContent = small ? "Show" : "Shrink"; };
+
+/* ---------- quick rules ---------- */
+/* Our own words. [title, text, what the 2024 rules change] or [title, table rows]. Never paste book text here. */
+const RULES = [
+  { g: "Conditions", r: [
+    ["Blinded", "Can't see, and fails checks that need sight. Attacks against it have advantage; its own have disadvantage."],
+    ["Charmed", "Can't attack the charmer or target them with harmful magic. The charmer has advantage on social checks with it."],
+    ["Deafened", "Can't hear, and fails checks that need hearing."],
+    ["Frightened", "Disadvantage on checks and attacks while it can see what scares it. Can't willingly move closer to it."],
+    ["Grappled", "Speed is 0. Ends if the grappler is incapacitated or something moves the two apart.", "Also has disadvantage on attacks against anyone but the grappler."],
+    ["Incapacitated", "No actions or reactions, and concentration ends.", "No bonus actions or speech either, and disadvantage on initiative."],
+    ["Invisible", "Can't be seen without magic or a special sense. Attacks against it have disadvantage; its own have advantage.", "Also has advantage on initiative. No benefit against someone who can see it anyway."],
+    ["Paralyzed", "Incapacitated, and can't move or speak. Fails Strength and Dexterity saves. Attacks against it have advantage, and a hit from within 5 feet is a critical."],
+    ["Petrified", "Turned to stone: incapacitated, and can't move or speak. Attacks against it have advantage. Fails Strength and Dexterity saves. Resists all damage and can't be poisoned."],
+    ["Poisoned", "Disadvantage on attacks and ability checks."],
+    ["Prone", "Can only crawl, or stand up for half its speed. Its attacks have disadvantage. Attacks from within 5 feet have advantage; others have disadvantage."],
+    ["Restrained", "Speed is 0. Attacks against it have advantage; its own have disadvantage. Disadvantage on Dexterity saves."],
+    ["Stunned", "Incapacitated, can't move, and barely speaks. Fails Strength and Dexterity saves. Attacks against it have advantage.", "It can still move."],
+    ["Unconscious", "Incapacitated, prone, drops what it holds and notices nothing. Fails Strength and Dexterity saves. Attacks against it have advantage, and a hit from within 5 feet is a critical."],
+    ["Exhaustion", "Adds up by level: 1 disadvantage on checks, 2 half speed, 3 disadvantage on attacks and saves, 4 half maximum HP, 5 speed 0, 6 death. A long rest removes one level.", "Each level gives −2 to every d20 roll and −5 feet of speed. Death at 6."]] },
+  { g: "Difficulty", r: [
+    ["Difficulty class", [["Very easy", "5"], ["Easy", "10"], ["Medium", "15"], ["Hard", "20"], ["Very hard", "25"], ["Nearly impossible", "30"]]],
+    ["Passive checks", "10 + the modifier. Add 5 for advantage, take off 5 for disadvantage."],
+    ["Which check?", [["Climb, swim, jump, break", "Athletics"], ["Balance, tumble", "Acrobatics"], ["Notice something", "Perception"], ["Work out a clue", "Investigation"], ["Read someone", "Insight"], ["Track, forage, navigate", "Survival"], ["Recall magic", "Arcana"], ["Recall gods and rites", "Religion"]]],
+    ["Group check", "Everyone rolls. If at least half succeed, the group does."]] },
+  { g: "In a fight", r: [
+    ["Cover", [["Half", "+2 AC and Dex saves"], ["Three-quarters", "+5 AC and Dex saves"], ["Total", "Can't be targeted"]]],
+    ["Actions", "Attack, cast a spell, Dash, Disengage, Dodge, Help, Hide, Ready, Search, use an object.", "Adds Influence, Study, Magic and Utilize. Drinking a potion is a bonus action."],
+    ["Dodge", "Until its next turn, attacks from anyone it can see have disadvantage, and it has advantage on Dexterity saves."],
+    ["Opportunity attack", "A reaction: one melee attack when an enemy you can see leaves your reach. Disengage and teleporting avoid it."],
+    ["Grapple or shove", "Athletics against the target's Athletics or Acrobatics. The target can be one size larger at most. A shove pushes 5 feet or knocks prone.", "An unarmed strike instead: the target makes a Strength or Dexterity save, its choice, DC 8 + Strength + proficiency."],
+    ["Surprise", "Can't move or act on its first turn, and has no reaction until that turn ends.", "Only disadvantage on the initiative roll."],
+    ["Concentration", "After taking damage: Constitution save, DC 10 or half the damage, whichever is higher.", "The DC is never above 30."],
+    ["Critical hit", "Roll the attack's damage dice twice, then add modifiers once."],
+    ["Resistance", "Resistance halves the damage, rounded down. Vulnerability doubles it. Apply other changes first."],
+    ["Underwater", "Without a swim speed, melee attacks have disadvantage unless made with a dagger, javelin, shortsword, spear or trident. Fire damage is halved."]] },
+  { g: "Dying and resting", r: [
+    ["Death saves", "At the start of its turn, d20: 10 or more is a success. Three successes: stable. Three failures: dead. A 1 is two failures. A 20 brings back 1 HP."],
+    ["Damage at 0 HP", "One failed death save, or two from a critical hit. Damage equal to maximum HP in one blow kills."],
+    ["Stabilize", "An action and a Medicine check, DC 10, or a healer's kit with no check."],
+    ["Short rest", "1 hour. Spend Hit Dice to heal: roll each and add Constitution."],
+    ["Long rest", "8 hours, once a day. All HP back, and half of the total Hit Dice.", "All Hit Dice come back."]] },
+  { g: "Dangers", r: [
+    ["Falling", "1d6 bludgeoning for every 10 feet, 20d6 at most. Lands prone."],
+    ["Holding breath", "1 + Constitution modifier minutes, 30 seconds at least. Then as many rounds as the Constitution modifier (1 at least) before dropping to 0 HP.", "After that, one level of exhaustion at the end of each turn."],
+    ["Trap or hazard damage", [["Levels 1–4", "1d10 / 2d10 / 4d10"], ["Levels 5–10", "2d10 / 4d10 / 10d10"], ["Levels 11–16", "4d10 / 10d10 / 18d10"], ["Levels 17–20", "10d10 / 18d10 / 24d10"]], "", "Setback, dangerous or deadly."],
+    ["Trap save and attack", [["Setback", "DC 10–11, +3 to +5"], ["Dangerous", "DC 12–15, +6 to +8"], ["Deadly", "DC 16–20, +9 to +12"]]]] },
+  { g: "Exploring", r: [
+    ["Light", "Dim light: disadvantage on Perception by sight. Darkness: effectively blinded when looking into it. Darkvision treats darkness as dim light."],
+    ["Light sources", [["Candle", "5 ft + 5 dim"], ["Torch", "20 ft + 20 dim"], ["Lamp", "15 ft + 30 dim"], ["Hooded lantern", "30 ft + 30 dim"], ["Bullseye lantern", "60 ft cone + 60 dim"]]],
+    ["Travel in a day", [["Fast", "30 miles"], ["Normal", "24 miles"], ["Slow", "18 miles"]], "", "Fast gives −5 to passive Perception. Slow lets the party sneak."],
+    ["Jumping", "With a 10-foot run: long jump up to the Strength score in feet, high jump 3 + Strength modifier. Half that from standing."],
+    ["Difficult terrain", "Every foot costs one extra foot. So does climbing, swimming or crawling."]] },
+  { g: "Breaking things", r: [
+    ["Object AC", [["Cloth, paper, rope", "11"], ["Glass, crystal, ice", "13"], ["Wood, bone", "15"], ["Stone", "17"], ["Iron, steel", "19"], ["Mithral", "21"], ["Adamantine", "23"]]],
+    ["Object HP", [["Tiny (bottle, lock)", "2 or 5"], ["Small (chest, lute)", "3 or 10"], ["Medium (barrel)", "4 or 18"], ["Large (cart)", "5 or 27"]], "", "Fragile or sturdy."]] }];
+function renderRules() {
+  const q = norm($("#ruSearch").value), box = $("#ruList"); box.textContent = "";
+  RULES.forEach(g => {
+    const hits = g.r.filter(r => !q || norm([g.g, r[0], Array.isArray(r[1]) ? r[1].flat().join(" ") : r[1], r[2], r[3]].join(" ")).includes(q)); if (!hits.length) return;
+    const b = el("div", "box"), h = el("div", "box-head"); h.append(el("h3", null, g.g)); b.append(h);
+    hits.forEach(r => { const d = el("div", "rule"); d.append(el("b", null, r[0])); if (Array.isArray(r[1])) { const t = el("table"), tb = el("tbody"); r[1].forEach(x => { const tr = el("tr"); tr.append(el("td", null, x[0]), el("td", null, x[1])); tb.append(tr); }); t.append(tb); d.append(t); if (r[3]) d.append(el("p", "hint", r[3])); } else d.append(el("p", null, r[1])); if (r[2]) d.append(el("p", "new", "2024 rules: " + r[2])); b.append(d); });
+    box.append(b);
+  });
+  if (!box.childElementCount) box.append(el("div", "empty", "No rule matches."));
+}
+$("#ruSearch").oninput = renderRules;
+
+/* ---------- notes ---------- */
+function newNote(t, x) { const id = newId(); notes[id] = { t: t || "", x: x || "", pin: false, made: Date.now(), at: 0 }; save(id); return id; }
+function renderNotes(now) {
+  if ($("#page-notes").hidden) return; const q = norm($("#noSearch").value), box = $("#noList"), a = document.activeElement; if (now !== true && a && box.contains(a) && a.matches("input, textarea")) return;   // never redraw under someone typing
+  const all = Object.entries(notes).filter(([, n]) => n && !n.del), hits = all.filter(([, n]) => !q || norm(n.t + " " + n.x).includes(q)).sort((x, y) => !!y[1].pin - !!x[1].pin || n0(y[1].made) - n0(x[1].made)); box.textContent = "";
+  if (!hits.length) { box.append(el("div", "box empty", all.length ? "No note matches." : "Keep session plans, names, secrets and loot here. Only you can see them.")); return; }
+  hits.forEach(([id, n]) => {
+    const c = el("article", "card jr-card" + (n.pin ? " pinned" : "")), top = el("div", "jr-top"), t = el("input", "name"), x = el("textarea", "note-text"); t.id = "nt-" + id; t.value = str(n.t, 200); t.placeholder = "Title"; t.setAttribute("aria-label", "Title"); x.id = "nx-" + id; x.value = str(n.x, 100000); x.maxLength = 100000; x.setAttribute("aria-label", "Note");
+    t.oninput = () => { notes[id].t = t.value; save(id); }; x.oninput = () => { notes[id].x = x.value; save(id); };
+    const pin = mk("btn small jr-pin", n.pin ? "Pinned" : "Pin", () => { notes[id].pin = !notes[id].pin; save(id); renderNotes(true); }); pin.setAttribute("aria-pressed", String(!!n.pin));
+    top.append(t, el("span", "hint", new Date(n0(n.made)).toLocaleDateString()), pin, mk("btn small", "Delete", () => { const was = copy(notes[id]); notes[id] = { del: true, at: 0 }; save(id); renderNotes(true); toastUndo("Note deleted.", () => { notes[id] = was; save(id); renderNotes(true); }); })); c.append(top, x); box.append(c);
+  });
+}
+$("#noSearch").oninput = renderNotes;
+$("#noAdd").onclick = () => { $("#noSearch").value = ""; const id = newNote(); renderNotes(); $("#nt-" + id).focus(); };
+
+/* ---------- start ---------- */
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600 + msg.length * 25); }
+function toastUndo(msg, back) { toast(msg); clearTimeout(toast.t); $("#toast").append(mk("btn small", "Undo", () => { $("#toast").hidden = true; (back || undoLast)(); })); toast.t = setTimeout(() => { $("#toast").hidden = true; }, 8000); }
+document.body.toggleAttribute("data-dice", true); $("#diceOpen").hidden = false;
+renderSide(); showPage(); connect();
+</script>
+</body></html>
