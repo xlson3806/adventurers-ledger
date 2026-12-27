@@ -30,7 +30,7 @@ Opening `index.html` by double-clicking won't fully work, because browsers block
 
 ## Classes
 
-`dm.html` is the Dungeon Master's Grimoire, a DM screen in the same style: an initiative tracker, prepared encounters with a difficulty estimate, a builder that picks monsters to fit your party, monsters and your own homebrew ones, spell lookup, name and loot generators, a player view for a second screen, music by scene, quick rules, dice, private notes and a backup file. Open it next to the character sheet, for example at `http://localhost:8000/dm.html`.
+`dm.html` is the Dungeon Master's Grimoire, a DM screen in the same style: an initiative tracker, prepared encounters with a difficulty estimate, a builder that picks monsters to fit your party, monsters and your own homebrew ones (Claude can read a stat block for you), quick characters as allies or foes, spell lookup, name and loot generators, a player view for a second screen, music by scene, quick rules, dice, private notes and a backup file. Open it next to the character sheet, for example at `http://localhost:8000/dm.html`.
 
 `music.json` has 356 songs from fantasy games, films and series, such as World of Warcraft, The Elder Scrolls, The Witcher, The Lord of the Rings and Baldur's Gate 3, sorted by scene for the DM screen. It holds only names and links to the official releases on YouTube. The music belongs to its composers, studios and labels, and this project is not affiliated with them.
 

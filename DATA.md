@@ -124,6 +124,8 @@ Word lists for the Ideas page of the DM screen. All of it is original.
 
 In both, `{list}` picks from a list, `{2d6}` or `{4d6*10}` rolls dice, and `{magic:uncommon,rare}` picks a magic item of one of those rarities.
 
+`people` holds the parts of quick characters. In `classes`: `p` ability scores with the best first, `hd` hit die, `sv` saves, `sk` skills, `ac` rows of `[from level, base, highest Dexterity bonus, name]` (`acp` adds another ability), `w` weapons, `n` attacks by level, `f` features as `[from level, name, text, kind]`, and `cast` (`t` is `full`, `half` or `pact`; `s` lists spells by level, with names as in `spells.json`). In `species`: `g` picks the name lists, `t` the traits. `{name}` in a text is a number from `buildChar()` in `dm.html`. Texts are short and in our own words.
+
 ## classes-homebrew.json
 
 An object with two lists. The page works without this file.
