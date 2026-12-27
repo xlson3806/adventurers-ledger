@@ -61,6 +61,8 @@ An item can also have `vr`, which makes it a template applied to a base weapon o
 
 ## creatures.json
 
+`creatures-homebrew.json` uses the same format, with `e` set to `"hb"`. Only the DM screen loads it.
+
 | Field | Meaning | Example |
 |---|---|---|
 | `n` | Name | `"Wolf"` |

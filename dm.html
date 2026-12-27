@@ -385,6 +385,7 @@ body:has(.mu-dock:not([hidden], [data-small])) main { padding-bottom: 270px; }
 .note-text { min-height: 220px; font-size: 16px; }
 .quiet { border: 0; background: none; color: var(--muted); }
 .en-party { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; } .en-party .f { flex: 0 1 110px; } .en-party .f > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) { #enBuild .mo-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .en-list { display: grid; gap: 16px; }
 .en-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .en-title { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; } .en-title b { font-size: 19px; overflow-wrap: anywhere; } .en-title:hover b { color: var(--accent); }
 .en-head .f { flex: 1 1 220px; } .en-head .f input { font-size: 19px; }
@@ -484,7 +485,8 @@ body[data-players] > header, body[data-players] > .dice, body[data-players] > .d
     <div class="hint" id="enPartyHint"></div>
     <div class="im-box" data-import></div>
   </div>
-  <div class="add-foot"><button class="btn primary" type="button" id="enAdd">New encounter</button></div>
+  <div class="add-foot"><button class="btn primary" type="button" id="enAuto" aria-expanded="false" aria-controls="enBuild">Build one for me</button><button class="btn" type="button" id="enAdd">New encounter</button></div>
+  <div class="box" id="enBuild" hidden></div>
   <div class="en-list" id="enList"></div>
 </section>
 <!-- ===================== MONSTERS ===================== -->
@@ -497,7 +499,7 @@ body[data-players] > header, body[data-players] > .dice, body[data-players] > .d
       <label class="f"><select id="moType"></select><span>Type</span></label>
       <label class="f"><select id="moMin"></select><span>Lowest CR</span></label>
       <label class="f"><select id="moMax"></select><span>Highest CR</span></label>
-      <label class="f"><select id="moEd"><option value="">2014 and 2024</option><option value="2014">2014 rules</option><option value="2024">2024 rules</option><option value="hb">Only my own</option></select><span>Rules</span></label>
+      <label class="f"><select id="moEd"><option value="">All</option><option value="2014">2014 rules</option><option value="2024">2024 rules</option><option value="hb">Homebrew</option><option value="own">Only my own</option></select><span>Rules</span></label>
       <label class="f"><select id="moHp"><option value="">Average</option><option value="roll">Rolled for each one</option></select><span>Hit points</span></label>
       <label class="f"><input id="moNum" class="num" type="number" min="1" max="30" value="1" inputmode="numeric"><span>How many to add</span></label>
       <label class="f"><select id="moTo"></select><span>Add to</span></label>
@@ -513,7 +515,7 @@ body[data-players] > header, body[data-players] > .dice, body[data-players] > .d
       <label class="f grow"><input id="spSearch" type="search" placeholder="Name, or words in the text"><span>Search</span></label>
       <label class="f"><select id="spLevel"></select><span>Level</span></label>
       <label class="f"><select id="spClass"></select><span>Class</span></label>
-      <label class="f"><select id="spEd"><option value="">2014 and 2024</option><option value="2014">2014 rules</option><option value="2024">2024 rules</option></select><span>Rules</span></label>
+      <label class="f"><select id="spEd"><option value="">All</option><option value="2014">2014 rules</option><option value="2024">2024 rules</option><option value="hb">Homebrew</option></select><span>Rules</span></label>
     </div>
     <div class="pk-list" id="spList" style="max-height:70vh"></div>
   </div>
@@ -552,7 +554,7 @@ body[data-players] > header, body[data-players] > .dice, body[data-players] > .d
   <input class="cb-search" id="ruSearch" type="search" placeholder="Search the rules, like prone, cover or falling" aria-label="Search the rules">
   <div class="rule-cols" id="ruList"></div>
   <details class="hint"><summary>About and credits</summary>
-    <p>Rules summaries are in our own words. Monsters, spells and magic items come from the free rules. Those marked “(summary)” are described in our own words:</p>
+    <p>Rules summaries are in our own words. Monsters, spells and magic items come from the free rules. Those marked “(summary)” are described in our own words. Homebrew monsters were written for this page and aren't official. So were some of the homebrew spells; most of the others are from <a href="https://www.somanyrobots.com/s/Spells-That-Dont-Suck-compressed.pdf">Spells That Don't Suck</a> by Omega Ankh and somanyrobots, which includes spells from Kibbles' Casting Compendium by KibblesTasty Homebrew LLC (<a href="https://www.kthomebrew.com/krd">https://www.kthomebrew.com/krd</a>). Both are licensed under <a href="https://creativecommons.org/licenses/by/4.0/legalcode">CC-BY-4.0</a> and were reformatted here. Six are short summaries of spells from The Hunt by Ceadeus.</p>
     <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
     <p>This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
     <p>This is an unofficial fan tool. It is not approved or endorsed by Wizards of the Coast, or by the owners of the music.</p>
@@ -1342,8 +1344,8 @@ function renderParty() {
   box.append(el("span", "lbl", "Your party")); p.forEach(x => { const s = el("span", "party-chip"), del = mk("x", "×", () => { change(() => { table.party = p.filter(y => y !== x); }); toastUndo(`Forgot ${x.n}.`); }); del.setAttribute("aria-label", `Forget ${x.n}`); s.append(mk("", x.n, () => addParty(x.n), "Add to the battle"), del); box.append(s); });
   box.append(mk("btn small", "Add the party", () => addParty()));
 }
-/* The list is your own monsters and then creatures.json. Yours have "hb:<id>" as their edition, so encounters find them after a new name. */
-let monsters = null, listed = null, monsterPromise = null; const edOf = c => c.e || "2014", isOwn = e => /^hb:/.test(e), edTag = e => e === "2014" || !e ? null : el("span", "pk-tag ed", isOwn(e) ? "Yours" : e);
+/* The list is your own monsters, then creatures.json and creatures-homebrew.json (edition "hb"). Yours have "hb:<id>" as their edition, so encounters find them after a new name. */
+let monsters = null, listed = null, monsterPromise = null; const edOf = c => c.e || "2014", isOwn = e => /^hb:/.test(e), edTag = e => e === "2014" || !e ? null : el("span", "pk-tag ed", isOwn(e) ? "Yours" : e === "hb" ? "Homebrew" : e);
 const findMon = (n, e) => (monsters || []).find(m => edOf(m) === e && (isOwn(e) || m.n === n)), withSearch = c => ({ ...c, q: norm([c.n, c.y].join(" ")), nn: norm(c.n) });
 function monCreature(id, m) {
   const sv = {}; for (const x of m.sv.matchAll(/\b(str|dex|con|int|wis|cha)[a-z]*\s*([+−-]?)\s*(\d+)/gi)) sv[x[1].toLowerCase()] = (x[2] && x[2] !== "+" ? -1 : 1) * +x[3];
@@ -1352,8 +1354,9 @@ function monCreature(id, m) {
 }
 const mixMonsters = () => { monsters = Object.entries(mons).filter(([, m]) => m && !m.del).sort((a, b) => b[1].made - a[1].made).map(([id, m]) => withSearch(monCreature(id, m))).concat(listed); return monsters; };
 function monstersChanged() { if (!listed) return; mixMonsters(); if (!$("#page-monsters").hidden) { fillMoFilters(); renderMonsters(); } }
+const getList = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });   // homebrew lists are extras: the rest works without them
 function loadMonsters() {
-  if (!monsterPromise) monsterPromise = fetch("creatures.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { listed = d.filter(c => c.cr !== undefined).map(withSearch); return mixMonsters(); }).catch(e => { monsterPromise = null; throw e; });
+  if (!monsterPromise) monsterPromise = Promise.all([getList("creatures.json"), getList("creatures-homebrew.json").catch(() => [])]).then(l => { listed = l.flat().filter(c => c.cr !== undefined).map(withSearch); return mixMonsters(); }).catch(e => { monsterPromise = null; throw e; });
   return monsterPromise;
 }
 const findMonsters = q => monsters.filter(c => (!prefs.ed || isOwn(edOf(c)) || edOf(c) === prefs.ed) && (!q || c.q.includes(q))).sort((a, b) => q ? !a.nn.startsWith(q) - !b.nn.startsWith(q) : 0);
@@ -1413,7 +1416,7 @@ function renderPartyLevels() {
 function renderEncs(now) {
   if ($("#page-encounters").hidden) return; const a = document.activeElement; if (now !== true && a && $("#page-encounters").contains(a) && a.matches("input, textarea, select")) return;   // never redraw under someone typing
   keepFocus(() => {
-    renderPartyLevels(); const box = $("#enList"), all = encList(); box.textContent = "";
+    renderPartyLevels(); renderBuild(); const box = $("#enList"), all = encList(); box.textContent = "";
     if (!all.length) box.append(el("div", "box empty", "Prepare your fights here before the session. At the table, one press puts the monsters and your players in the battle, with the monsters' initiative rolled."));
     all.forEach(([id, e]) => box.append(encCard(id, e)));
   });
@@ -1470,9 +1473,10 @@ function encEditor(id, e, go) {
   box.append(rows, find, hits, meter, encField(id, e, "textarea", "x", "Notes for you, shown during the battle", "Tactics, terrain, treasure…"), foot); return box;
 }
 function newEnc(d) { const id = newId(); encs[id] = readEnc({ ...d, made: Date.now() }); save("enc_" + id); return id; }
+function encLine(c, k) { const card = creatureCard(c, {}); return { n: c.n, e: edOf(c), own: false, side: "foe", k, cr: c.cr, mod: dexMod(c), ac: whole(card.ac), max: whole(card.hpMax), sp: card.speed }; }
 function putIn(id, c, count) {
-  const e = encs[id], g = e.list.find(x => !x.own && x.e === edOf(c) && (isOwn(x.e) || x.n === c.n)), k = Math.max(1, Math.min(30, count || 1)), card = creatureCard(c, {});
-  if (g) g.k = Math.min(30, g.k + k); else e.list.push({ n: c.n, e: edOf(c), own: false, side: "foe", k, cr: c.cr, mod: dexMod(c), ac: whole(card.ac), max: whole(card.hpMax), sp: card.speed }); save("enc_" + id);
+  const e = encs[id], g = e.list.find(x => !x.own && x.e === edOf(c) && (isOwn(x.e) || x.n === c.n)), k = Math.max(1, Math.min(30, count || 1));
+  if (g) g.k = Math.min(30, g.k + k); else e.list.push(encLine(c, k)); save("enc_" + id);
 }
 $("#enAdd").onclick = () => { encOpen = newEnc({}); encAsk = ""; renderEncs(true); $("#et-" + encOpen).focus(); };
 const askRun = id => { if (table.fight.on || table.fight.list.some(c => c.side === "foe")) { encAsk = id; renderEncs(true); } else runEnc(id, false); };
@@ -1504,6 +1508,72 @@ function saveAsEnc() {
   };
   loadMonsters().then(go, go);
 }
+
+/* ---------- the encounter builder ---------- */
+/* Picks monsters that fit the party's budget. d: 0 low, 1 moderate, 2 high. k: a creature type or "sea". s: how many. e: the rules. The result is a draft until it is saved. */
+const BLD_SIZE = [["", "Surprise me"], ["solo", "One big monster"], ["boss", "A boss with helpers"], ["group", "A small group"], ["crowd", "A crowd"]];
+const bld = { open: false, e: null, note: "", last: [], ...(prefs.bld && typeof prefs.bld === "object" ? { d: whole(prefs.bld.d), k: str(prefs.bld.k, 40), s: str(prefs.bld.s, 10), ed: str(prefs.bld.ed, 10) } : {}) };
+if (![0, 1, 2].includes(bld.d)) bld.d = 1; bld.k = bld.k || ""; bld.s = bld.s || ""; bld.ed = bld.ed || "";
+const xpOf = c => CR_XP[c.cr] || 0, between = (a, b) => a + rollDie(b - a + 1) - 1;
+// Lives in water and can't follow anyone onto land.
+const seaOnly = c => /swim/.test(c.sp) && !/fly/.test(c.sp) && (parseInt(c.sp, 10) || 0) <= 10;
+const tame = /(^| )(horse|warhorse|pony|mule|camel|donkey|goat|deer|commoner)$/;   // nobody picks a fight with these
+const bldPool = () => monsters.filter(c => c.cr > 0 && !tame.test(c.nn) && (!bld.ed || edOf(c) === bld.ed || (bld.ed === "hb" && isOwn(edOf(c)))) && (bld.k === "sea" ? /swim/.test(c.sp) : !seaOnly(c) && (!bld.k || c.y === bld.k)));
+const kinWords = c => c.nn.split(" ").filter(w => w.length > 3 && !/^(giant|young|adult|ancient|swarm|dragon|dire|elder|warrior)$/.test(w));
+const mixes = (a, b) => a.nn !== b.nn && (edOf(a) === edOf(b) || [a, b].some(c => edOf(c) === "hb" || isOwn(edOf(c))));
+function bldBand() {
+  const lv = partyLevels(); if (!lv) return null; const cap = [0, 1, 2].map(i => lv.reduce((s, l) => s + BUDGET[l - 1][i], 0));
+  return { n: lv.length, low: Math.min(...lv), max: cap[bld.d], min: bld.d ? cap[bld.d - 1] : cap[0] * .6 };
+}
+// One random try: a list of [monster, how many], or null when nothing fits.
+function bldTry(pool, size, b, fresh) {
+  const seed = oneOf(pool), all = bld.k ? pool : pool.filter(c => c.y === seed.y), t = b.max * (.75 + Math.random() * .25);
+  const pick = (lo, hi, cr, ok) => { const l = all.filter(c => xpOf(c) >= lo && xpOf(c) <= hi && c.cr <= cr && (!ok || ok(c))); return l.length ? oneOf(l) : null; };
+  const isNew = c => !fresh || !bld.last.includes(c.n), helper = (a, lo, hi, cr) => pick(lo, hi, cr, c => mixes(a, c) && kinWords(c).some(w => kinWords(a).includes(w))) || pick(lo, hi, cr, c => mixes(a, c));
+  if (size === "solo") { const a = pick(b.min, b.max, b.low < 3 ? b.low : b.low + 3, isNew); return a && [[a, 1]]; }
+  if (size === "boss") {
+    const a = pick(t * .4, t * .75, b.low < 3 ? b.low : b.low + 2, isNew); if (!a) return null; const k = between(2, b.n + 1), each = (t - xpOf(a)) / k, h = helper(a, each * .5, each * 1.1, Math.min(b.low, a.cr)); return h && h.cr < a.cr ? [[a, 1], [h, k]] : null;
+  }
+  const k = size === "crowd" ? between(b.n + 2, Math.max(b.n + 2, b.n * 2)) : between(2, b.n + 1), a = pick(t / k * .55, t / k * 1.1, b.low, isNew); if (!a) return null;
+  const h = k > 2 && Math.random() < .6 && helper(a, t / k * .4, t / k * 1.4, b.low); if (!h) return [[a, k]];
+  const more = between(1, k - 1), l = [[a, k - more], [h, more]]; return l.sort((x, y) => y[0].cr - x[0].cr);
+}
+function buildDraft() {
+  const b = bldBand(); if (!b) return; const pool = bldPool(); bld.e = null; bld.note = "";
+  const sum = l => l.reduce((s, [c, k]) => s + xpOf(c) * k, 0), sizes = ["boss", "boss", "boss", "group", "group", "group", "group", "crowd", "crowd", "solo"]; let best = null;
+  for (let i = 0; pool.length && i < 400; i++) {
+    const l = bldTry(pool, bld.s && i < 300 ? bld.s : oneOf(sizes), b, i < 150 || (i > 299 && i < 350)), xp = l ? sum(l) : 0; if (!l || xp > b.max) continue;
+    if (xp > b.min || (!bld.d && xp >= b.min)) { best = l; if (bld.s && i >= 300) bld.note = "Nothing fits that size for this party, so here is another kind of fight."; break; }
+  }
+  if (best) { bld.last = [best[0][0].n, ...bld.last].slice(0, 12); bld.e = readEnc({ list: best.map(([c, k]) => encLine(c, k)) }); }
+  else bld.note = "Nothing here fits your party. Pick another kind of monster, or another difficulty.";
+}
+function swapLine(i) {
+  const g = bld.e.list[i], was = findMon(g.n, g.e), b = bldBand(); if (!was || !b) return; const rest = bld.e.list.reduce((s, x, j) => s + (j === i ? 0 : x.k * CR_XP[x.cr]), 0), names = bld.e.list.map(x => x.n);
+  const fits = c => { const xp = rest + xpOf(c) * g.k; return xp <= b.max && xp >= b.min; }, l = bldPool().filter(c => !names.includes(c.n) && (bld.k === "sea" || c.y === was.y) && c.cr <= Math.max(b.low, was.cr) && fits(c));
+  if (!l.length) { toast("Nothing else fits here. Try another fight."); return; } bld.e.list[i] = encLine(oneOf(l), g.k); renderBuild();
+}
+function keepDraft() { const id = newEnc(bld.e); bld.e = null; bld.open = false; return id; }
+function renderBuild() {
+  const box = $("#enBuild"); $("#enAuto").setAttribute("aria-expanded", String(bld.open)); box.hidden = !bld.open; box.textContent = ""; if (!bld.open) return;
+  const head = el("div", "box-head"), tools = el("div", "mo-tools"), ready = !!partyLevels(); head.append(el("h3", null, "Build an encounter")); box.append(head, tools);
+  const pick = (key, label, opts) => { const l = el("label", "f"), s = el("select"); s.id = "bl-" + key; opts.forEach(([v, t]) => s.append(new Option(t, v))); s.value = String(bld[key]); if (s.selectedIndex < 0) s.selectedIndex = 0;
+    s.onchange = () => { bld[key] = key === "d" ? +s.value : s.value; prefs.bld = { d: bld.d, k: bld.k, s: bld.s, ed: bld.ed }; savePrefs(); if (bld.e || bld.note) buildDraft(); keepFocus(renderBuild); }; l.append(s, el("span", null, label)); tools.append(l); };
+  pick("d", "Difficulty", [["0", "Low"], ["1", "Moderate"], ["2", "High"]]);
+  pick("k", "Monsters", [["", "Any kind"], ...[...new Set((monsters || []).map(c => c.y))].sort().map(t => [t, t]), ["sea", "In the water"]]);
+  pick("s", "Size of the fight", BLD_SIZE); pick("ed", "Rules", [["", "All"], ["2014", "2014 rules"], ["2024", "2024 rules"], ["hb", "Homebrew"]]);
+  if (!ready) { box.append(el("p", "hint", "Fill in your party's level above first.")); return; }
+  if (bld.note) box.append(el("p", "hint", bld.note));
+  if (bld.e) {
+    const d = difficulty(bld.e), sum = el("div", "en-sum"), rows = el("div", "pk-list bl-list"); if (d.name) sum.append(encTag(d)); sum.append(el("span", "hint", `${commas(d.xp)} XP for ${partyLevels().length} player${partyLevels().length === 1 ? "" : "s"}`)); box.append(sum, rows);
+    bld.e.list.forEach((g, i) => { const c = findMon(g.n, g.e); if (!c) return; const row = monsterRow(c, () => keepFocus(() => swapLine(i))), b = row.querySelector(".pk-add"); b.id = "bs-" + i; b.classList.remove("primary"); b.textContent = "Swap"; b.setAttribute("aria-label", `Swap ${g.n} for something else`); if (g.k > 1) row.querySelector("b").prepend(`${g.k} × `); rows.append(row); });
+    d.tips.forEach(x => box.append(el("div", "hint", x)));
+  }
+  const foot = el("div", "add-foot"), go = mk("btn" + (bld.e ? "" : " primary"), bld.e ? "Try another" : "Build it", () => { buildDraft(); keepFocus(renderBuild); }); go.id = "bl-go"; foot.append(go);
+  if (bld.e) foot.append(mk("btn", "Save for later", () => { encOpen = keepDraft(); renderEncs(true); $("#et-" + encOpen).focus(); toast("Saved. Give it a name."); }), mk("btn primary", "Load into battle", () => { const id = keepDraft(); renderEncs(true); askRun(id); if (encAsk === id) $("#eg-" + id).scrollIntoView({ block: "center" }); }));
+  box.append(foot);
+}
+$("#enAuto").onclick = () => { bld.open = !bld.open; renderBuild(); if (!bld.open) return; loadMonsters().then(() => { if (!bld.e && partyLevels()) buildDraft(); keepFocus(renderBuild); }, () => { $("#enBuild").textContent = "The monster list didn't load. Check your connection and try again."; }); };
 
 /* ---------- monsters ---------- */
 function renderMoTo() {
@@ -1566,10 +1636,10 @@ $("#moEdit").onsubmit = e => {
 };
 
 /* ---------- spells ---------- */
-/* spells.json and spells-2024.json, the same files as the character sheet. */
+/* spells.json, spells-2024.json and spells-homebrew.json, the same files as the character sheet. */
 let spells = null, spellPromise = null, spellShown = "";
 function loadSpells() {
-  if (!spellPromise) spellPromise = Promise.all(["spells.json", "spells-2024.json"].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))).then(l => { spells = l.flat().map(s => ({ ...s, nn: norm(s.n), q: norm([s.n, s.a].join(" ")), full: "" })).sort((a, b) => a.n.localeCompare(b.n)); return spells; }).catch(e => { spellPromise = null; throw e; });
+  if (!spellPromise) spellPromise = Promise.all([getList("spells.json"), getList("spells-2024.json"), getList("spells-homebrew.json").catch(() => [])]).then(l => { spells = l.flat().map(s => ({ ...s, nn: norm(s.n), q: norm([s.n, s.a].join(" ")), full: "" })).sort((a, b) => a.n.localeCompare(b.n)); return spells; }).catch(e => { spellPromise = null; throw e; });
   return spellPromise;
 }
 const spellLine = s => [s.l ? `Level ${s.l} ${s.s.toLowerCase()}` : `${s.s} cantrip`, s.t, s.r, s.c, (s.k && !/concentration/i.test(s.d) ? "Concentration, " : "") + s.d, s.ri && "ritual"].filter(Boolean).join(" · ");
@@ -1602,7 +1672,7 @@ $("#spSearch").oninput = renderSpells; ["#spLevel", "#spClass"].forEach(x => { $
 function spellChips(box, text, card, c) {
   if (!spells) { loadSpells().then(() => renderFight(), () => {}); return; }
   const ed = /\|2024$/.test(c.card) ? "2024" : "2014", out = [];
-  for (const m of text.matchAll(/^\s*[*-][^:\n]*:\s*(.+)$/gm)) m[1].replace(/\([^)]*\)/g, "").split(/[,;]/).forEach(x => { const n = norm(x), same = n && spells.filter(s => s.nn === n || norm(s.a) === n), s = same && (same.find(y => edOf(y) === ed) || same[0]); if (s && !out.includes(s)) out.push(s); });
+  for (const m of text.matchAll(/^\s*[*-][^:\n]*:\s*(.+)$/gm)) m[1].replace(/\([^)]*\)/g, "").split(/[,;]/).forEach(x => { const n = norm(x), same = n && spells.filter(s => s.nn === n || norm(s.a) === n), s = same && (same.find(y => edOf(y) === ed) || same.find(y => edOf(y) !== "hb") || same[0]); if (s && !out.includes(s)) out.push(s); });
   if (!out.length) return; const row = el("div", "chips sp-chips"); row.append(el("span", "lbl", "Spells")); let open = null;
   out.forEach(s => { const on = spellShown === `${c.card}:${s.n}`; if (on) open = s; const b = mk("cond" + (on ? " on-tag" : ""), s.n, () => { spellShown = on ? "" : `${c.card}:${s.n}`; renderFight(); }); b.id = "sc-" + s.nn.replace(/ /g, "-"); b.setAttribute("aria-pressed", String(on)); row.append(b); }); box.append(row);
   if (open) { const d = el("div", "sp-text"); d.append(el("b", null, open.n), el("div", "hint", spellLine(open)), spellText(open, c)); box.append(d); }
