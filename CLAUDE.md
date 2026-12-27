@@ -14,6 +14,7 @@ A D&D 5e character sheet. If the user wants to install, run or publish it, follo
 - `guide.json` holds what the new character guide needs: class basics, species, backgrounds and gear packs. Gear names must match the item lists, and the same text rule applies.
 - Party view: `party/<user id>` in the artifact `db` holds one short card per player (`partyCard()`), written only after they press Share. Never put the whole sheet there, and show its values as text only, because other people write them. It needs the `rules` in SETUP-WITH-CLAUDE.md, and stays hidden without `window.claude`.
 - Multiclassing: `classId`, `subclassName` and `cls` are the first class. Other classes are in `state.multi` as `{id, name, sub, level}`, and `state.level` is the total. Use `classList()` for all of them.
+- Keep it light: lists on a hidden tab are drawn when the tab opens (`drawLater()`), and the pickers add rows as you scroll (`showInSteps()`). New long lists should do the same.
 - `pdf.min.js` and `pdf.worker.min.js` are unmodified PDF.js. Don't edit them.
 - Run it with `python -m http.server 8000`, never from `file://`.
 - Characters live in localStorage, and also in the artifact `db` when published on Claude. Keep existing storage keys and field names working, or convert old data, so saved characters still load.

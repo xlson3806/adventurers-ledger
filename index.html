@@ -1559,7 +1559,7 @@ function renderWeapons() {
       ${forms.length ? `<td>${onlyInSelect(`weapons.${i}.onlyIn`, `w${i}f`, forms, "weapons")}</td>` : ""}
       <td><button type="button" class="x" data-del="weapons" data-i="${i}" aria-label="Remove weapon">×</button></td>
     </tr>`).join("");
-  fill(tb); applyLock();
+  fill(tb); applyLock(tb);
 }
 $("#addWeapon").onclick = () => { state.weapons.push({ name: "", abil: "str", prof: true, magic: "", dice: "", type: "", notes: "" }); renderWeapons(); compute(); touch(); $(`#w${state.weapons.length-1}n`).focus(); };
 
@@ -1572,9 +1572,16 @@ function renderSlots() {
       <input type="number" min="0" max="9" id="slmax${l}" data-bind="slots.${l}.max" data-rerender="slots" class="num" aria-label="Level ${l} slot total">
       <div class="pips">${pips}</div></div>`;
   }).join("");
-  fill($("#slots")); applyLock();
+  fill($("#slots")); applyLock($("#slots"));
+}
+// Lists on a tab you can't see are drawn when you open it (showTab), not on every change.
+const waiting = new Map();
+function drawLater(sel, draw) {
+  const box = $(sel); if (!box.closest("section[data-page]").hidden) { waiting.delete(sel); return false; }
+  box.textContent = ""; waiting.set(sel, draw); return true;
 }
 function renderSpells() {
+  if (drawLater("#spellList", renderSpells)) return;
   const prepOnly = $("#prepOnly").checked;
   const groups = [];
   for (let l = 0; l <= 9; l++) {
@@ -1609,7 +1616,7 @@ function renderSpells() {
       ${cards ? `<div class="cards">${cards}</div>` : `<div class="empty">${list.length ? "No prepared spells at this level." : "No spells at this level yet."}</div>`}</div>`);
   }
   $("#spellList").innerHTML = groups.length ? groups.join("") : `<div class="box empty">No spells yet.</div>`;
-  fill($("#spellList")); paintRolePicks($("#spellList")); applyLock();
+  fill($("#spellList")); paintRolePicks($("#spellList")); applyLock($("#spellList"));
 }
 $("#addSpell").onclick = () => {
   const lvl = $("#newSpellLvl").value;
@@ -1659,7 +1666,21 @@ function buildSources(sel, all) {
 const bookLabel = s => s.b ? spellBook(s) + (/\(summary\)$/.test(s.b) ? " (summary)" : "") : "";
 function editionTag(s) { const e = spellEd(s); if (e === "2014") return null; const t = document.createElement("span"); t.className = "pk-tag ed"; t.textContent = e === "hb" ? "Homebrew" : e; t.title = e === "hb" ? "Not official" : "2024 rules"; return t; }
 // a: another name for the same spell ("Bigby's Hand" for the free rules' "Arcane Hand"); co: classes that get it from an optional rule.
-const srdNames = s => [s.n, s.a].filter(Boolean).map(norm);
+const kept = (make, m = new WeakMap()) => o => { if (!m.has(o)) m.set(o, make(o)); return m.get(o); };   // worked out once per list entry
+const srdNames = kept(s => [s.n, s.a].filter(Boolean).map(norm)), nameOf = kept(o => norm(o.n)), textOf = kept(o => norm(o.x));
+// Long lists: the first rows now, the rest as you scroll down to them. The rules text of a row is made when it is opened.
+function showInSteps(list, all, make, step = 60) {
+  const more = document.createElement("button"); more.type = "button"; more.className = "btn small"; more.textContent = "Show more";
+  let at = 0; list.textContent = ""; list.append(more);
+  const next = () => { const f = document.createDocumentFragment(); all.slice(at, at += step).forEach(x => f.append(make(x))); more.before(f); if (at >= all.length) { more.remove(); list.onscroll = null; } };
+  list.onscroll = () => { if (list.scrollTop + list.clientHeight > list.scrollHeight - 800) next(); };
+  list.scrollTop = 0; more.onclick = next; next();
+}
+const shutList = (box, list) => () => { $(box).hidden = true; $(list).onscroll = null; $(list).textContent = ""; };   // opening it again draws the list again
+function opensText(row, main, make) {
+  let d = null; main.setAttribute("aria-expanded", "false");
+  main.onclick = () => { if (!d) { d = make(); d.hidden = true; row.append(d); } d.hidden = !d.hidden; main.setAttribute("aria-expanded", String(!d.hidden)); };
+}
 // The same spell can be in both editions: the character's own rules win, then 2014, 2024 and homebrew.
 function srdFind(name) {
   const n = norm(name), all = n ? srd.filter(s => srdNames(s).includes(n)) : [];
@@ -1673,11 +1694,10 @@ function buildPickerFilters() {
 function renderPicker() {
   const q = norm($("#pkSearch").value), lv = $("#pkLevel").value, cl = $("#pkClass").value, [ed, book] = $("#pkSource").value.split("|");
   const named = (s, w) => srdNames(s).some(x => x.includes(w));
-  const hits = srd.filter(s => (!ed || spellEd(s) === ed) && (!book || spellBook(s) === book) && (lv === "" || s.l === +lv) && (!cl || s.cl.includes(cl) || (s.co || []).includes(cl)) && (!q || named(s, q) || norm(s.x).includes(q)))
+  const hits = srd.filter(s => (!ed || spellEd(s) === ed) && (!book || spellBook(s) === book) && (lv === "" || s.l === +lv) && (!cl || s.cl.includes(cl) || (s.co || []).includes(cl)) && (!q || named(s, q) || textOf(s).includes(q)))
     .sort((a, b) => q ? (named(b, q) - named(a, q)) || a.l - b.l || a.n.localeCompare(b.n) : a.l - b.l || a.n.localeCompare(b.n));
   $("#pkCount").textContent = `${hits.length} spell${hits.length === 1 ? "" : "s"}`;
-  const list = $("#pkList"); list.textContent = "";
-  hits.forEach(s => {
+  showInSteps($("#pkList"), hits, s => {
     const row = document.createElement("div"); row.className = "pk-row";
     const main = document.createElement("button"); main.type = "button"; main.className = "pk-main"; main.setAttribute("aria-expanded", "false");
     const b = document.createElement("b"); b.textContent = s.n;
@@ -1689,10 +1709,9 @@ function renderPicker() {
     main.append(b, meta);
     const add = document.createElement("button"); add.type = "button"; add.className = "btn small primary pk-add";
     const have = inBook(s); add.textContent = have ? "Added" : "Add"; add.disabled = have;
-    const desc = spellDesc({ school: s.s, time: s.t, range: s.r, comp: s.c, dur: s.d, desc: s.x }); desc.hidden = true;
-    main.onclick = () => { desc.hidden = !desc.hidden; main.setAttribute("aria-expanded", String(!desc.hidden)); };
+    opensText(row, main, () => spellDesc({ school: s.s, time: s.t, range: s.r, comp: s.c, dur: s.d, desc: s.x }));
     add.onclick = () => { addFromSrd(s); add.textContent = "Added"; add.disabled = true; };
-    row.append(main, add, desc); list.append(row);
+    row.append(main, add); return row;
   });
 }
 function spellFromSrd(s) {
@@ -1718,7 +1737,7 @@ $("#openPicker").onclick = async () => {
     renderPicker(); $("#pkSearch").focus({ preventScroll: true });
   } catch (e) { $("#pkCount").textContent = "The spell list didn't load. Check your connection and press Browse spell list again."; }
 };
-$("#closePicker").onclick = () => { $("#picker").hidden = true; };
+$("#closePicker").onclick = shutList("#picker", "#pkList");
 $("#pkSearch").addEventListener("input", () => srd.length && renderPicker());
 $("#pkLevel").addEventListener("change", () => srd.length && renderPicker());
 $("#pkClass").addEventListener("change", () => srd.length && renderPicker());
@@ -1745,6 +1764,7 @@ $("#btnSlotsReset").onclick = () => { for (let l = 1; l <= 9; l++) state.slots[l
 
 /* ---------- items ---------- */
 function renderItems() {
+  if (drawLater("#items", renderItems)) return;
   const box = $("#items");
   if (!state.items.length) { box.innerHTML = `<div class="empty">No items yet.</div>`; return; }
   box.innerHTML = state.items.map((it, i) => `
@@ -1768,7 +1788,7 @@ function renderItems() {
       <div class="spell-tools edit-only"><button type="button" class="btn small" data-item-abil="${i}" title="Splits this item's description into abilities that show on the Combat tab">Turn into abilities</button></div>
       <textarea id="it${i}x" data-bind="items.${i}.notes" placeholder="What it does, charges, who's holding it" aria-label="Item notes"></textarea>
     </article>`).join("");
-  fill(box); filterItems(); applyLock();
+  fill(box); filterItems(); applyLock(box);
 }
 function filterItems() {
   const q = $("#itemSearch").value.trim().toLowerCase(), t = $("#itemFilter").value;
@@ -1906,13 +1926,11 @@ function buildItemPickerFilters() {
 }
 function renderItemPicker() {
   const q = norm($("#ipSearch").value), t = $("#ipType").value, r = $("#ipRar").value;
-  const hits = itemDb.filter(o => (!t || (t === "__magic" ? o.m : o.t === t)) && (!r || o.r === r) && inSource(o, $("#ipSource").value) && (!q || norm(o.n).includes(q) || norm(o.x).includes(q)));
-  if (q) hits.sort((a, b) => (norm(b.n).includes(q) - norm(a.n).includes(q)) || a.n.localeCompare(b.n));
-  const CAP = 150, shown = hits.slice(0, CAP);
-  $("#ipCount").textContent = hits.length > CAP ? `Showing ${CAP} of ${hits.length} items` : `${hits.length} item${hits.length === 1 ? "" : "s"}`;
+  const hits = itemDb.filter(o => (!t || (t === "__magic" ? o.m : o.t === t)) && (!r || o.r === r) && inSource(o, $("#ipSource").value) && (!q || nameOf(o).includes(q) || textOf(o).includes(q)));
+  if (q) hits.sort((a, b) => (nameOf(b).includes(q) - nameOf(a).includes(q)) || a.n.localeCompare(b.n));
+  $("#ipCount").textContent = `${hits.length} item${hits.length === 1 ? "" : "s"}`;
   const have = new Set(state.items.map(i => norm(i.name)));
-  const list = $("#ipList"); list.textContent = "";
-  shown.forEach(o => {
+  showInSteps($("#ipList"), hits, o => {
     const row = document.createElement("div"); row.className = "pk-row";
     const main = document.createElement("button"); main.type = "button"; main.className = "pk-main"; main.setAttribute("aria-expanded", "false");
     const b = document.createElement("b"); b.textContent = o.n;
@@ -1938,11 +1956,8 @@ function renderItemPicker() {
       if (extra && o.t === "Weapon") extra.onclick = () => { const a = variantAttack(o, pick()); state.weapons.push(a); renderWeapons(); compute(); touch(); toast(`Added ${a.name} to your attacks`); };
       if (extra && o.t === "Armor") extra.onclick = () => { const nm = wearVariant(o, pick()); toast(`Now wearing ${nm}. Check the AC on the Character page.`); };
       row.append(main, btns);
-      const desc = document.createElement("div"); desc.className = "pk-desc"; desc.hidden = true;
-      desc.textContent = [o.vr.bw ? `+${o.vr.bw} to attack and damage rolls` : "", o.vr.bac ? `+${o.vr.bac} AC` : "", o.x || ""].filter(Boolean).join("\n\n");
-      main.onclick = () => { desc.hidden = !desc.hidden; main.setAttribute("aria-expanded", String(!desc.hidden)); };
-      row.append(desc); list.append(row);
-      return;
+      opensText(row, main, () => el("div", "pk-desc", [o.vr.bw ? `+${o.vr.bw} to attack and damage rolls` : "", o.vr.bac ? `+${o.vr.bac} AC` : "", o.x || ""].filter(Boolean).join("\n\n")));
+      return row;
     }
     const add = document.createElement("button"); add.type = "button"; add.className = "btn small primary pk-add";
     add.textContent = have.has(norm(o.n)) ? "Add another" : "Add";
@@ -1953,10 +1968,8 @@ function renderItemPicker() {
       atk.onclick = () => { state.weapons.push(attackFromDb(o)); renderWeapons(); compute(); touch(); toast(`Added ${o.n} to your attacks`); };
       btns.append(atk);
     }
-    const desc = document.createElement("div"); desc.className = "pk-desc"; desc.hidden = true;
-    desc.textContent = [o.wd ? `${o.wd.d} ${o.wd.t}${o.wd.p ? " · " + o.wd.p : ""}` : "", o.ac ? `AC ${o.ac}` : "", o.x || "No description."].filter(Boolean).join("\n\n");
-    main.onclick = () => { desc.hidden = !desc.hidden; main.setAttribute("aria-expanded", String(!desc.hidden)); };
-    row.append(main, btns, desc); list.append(row);
+    opensText(row, main, () => el("div", "pk-desc", [o.wd ? `${o.wd.d} ${o.wd.t}${o.wd.p ? " · " + o.wd.p : ""}` : "", o.ac ? `AC ${o.ac}` : "", o.x || "No description."].filter(Boolean).join("\n\n")));
+    row.append(main, btns); return row;
   });
 }
 let ipSourceSet = false, fpSourceSet = false;
@@ -1965,7 +1978,7 @@ $("#openItemPicker").onclick = async () => {
   try { await loadItemDb(); if (!ipSourceSet) { ipSourceSet = true; $("#ipSource").value = charEdition(); } renderItemPicker(); $("#ipSearch").focus({ preventScroll: true }); }
   catch (e) { $("#ipCount").textContent = "The item list didn't load. Check your connection and press Browse item list again."; }
 };
-$("#closeItemPicker").onclick = () => { $("#ipicker").hidden = true; };
+$("#closeItemPicker").onclick = shutList("#ipicker", "#ipList");
 ["ipSearch", "ipType", "ipRar", "ipSource"].forEach(id => $("#" + id).addEventListener(id === "ipSearch" ? "input" : "change", () => itemDb.length && renderItemPicker()));
 
 /* ---------- delete (lists) ---------- */
@@ -2000,8 +2013,11 @@ function calcWeapon(w) {
   return { atk: fmt(m + (w.prof ? profBonus() : 0) + mg),
     dmg: w.dice ? `${w.dice} ${dm ? (dm > 0 ? "+ " + dm : "− " + Math.abs(dm)) : ""}`.trim() : (dm ? fmt(dm) : "–") };
 }
-function out(k, v) { document.querySelectorAll(`[data-out="${k}"]`).forEach(e => e.textContent = v); }
+// compute() looks the outputs up once, and only text that changed is written, so typing stays quick on a long sheet.
+let outs = {};
+function out(k, v) { v = String(v); (outs[k] || []).forEach(e => { if (e.textContent !== v) e.textContent = v; }); }
 function compute() {
+  outs = {}; document.querySelectorAll("[data-out]").forEach(e => (outs[e.dataset.out] = outs[e.dataset.out] || []).push(e));
   const lvl = Math.min(20, Math.max(1, Math.floor(num(state.level)) || 1));
   const pb = Math.ceil(lvl / 4) + 1;
   const mod = a => Math.floor((num(state[a]) - 10) / 2);
@@ -2357,14 +2373,6 @@ Class text:
 """
 ${body || "(No text: read the class from the attached pictures.)"}
 """`;
-}
-function classLevelTable(def) {
-  const rows = [];
-  for (let L = 1; L <= 20; L++) {
-    const x = def.levels[String(L)] || { features: [] };
-    rows.push({ level: L, pb: x.pb || stdPb(L), slots: Array.from({ length: 9 }, (_, i) => (x.slots && x.slots[i + 1]) || ""), counters: { ...(x.counters || {}) }, features: x.features.map(f => f.name) });
-  }
-  return rows;
 }
 /* Level-up and catch-up */
 // "Sword Study (2d8)" and "sword study" are the same feature at different levels.
@@ -3519,10 +3527,16 @@ function highlightText(node) {
   if (last < text.length) frag.append(text.slice(last));
   node.textContent = ""; node.append(frag); node.dataset.hl = "1";
 }
+const HL_SEL = ".pk-desc:not([data-hl]), .hl-text:not([data-hl])";
 function highlightAll(root) {
-  (root || document).querySelectorAll(".pk-desc:not([data-hl]), .hl-text:not([data-hl])").forEach(n => { if (!n.childElementCount) highlightText(n); });
+  (root || document).querySelectorAll(HL_SEL).forEach(n => { if (!n.childElementCount) highlightText(n); });
 }
-new MutationObserver(() => highlightAll()).observe(document.body, { childList: true, subtree: true });
+new MutationObserver(recs => {
+  const seen = new Set();
+  recs.forEach(m => { seen.add(m.target); m.addedNodes.forEach(n => { if (n.nodeType === 1) seen.add(n); }); });
+  seen.forEach(n => { if (n !== document.body && n.isConnected) { if (n.matches(HL_SEL) && !n.childElementCount) highlightText(n); } });
+  recs.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && n.isConnected && n.childElementCount) highlightAll(n); }));
+}).observe(document.body, { childList: true, subtree: true });
 // Spell details: a header line (school, components, duration) above the rules text.
 function spellDesc(s) {
   const d = el("div", "pk-desc");
@@ -3550,6 +3564,7 @@ function renderAbilities() {
     const sc = slotScaling(a.desc); if (!sc) return;
     a.sBase = sc.base; a.sPer = a.sPer || sc.per; a.sMax = a.sMax || sc.max; a.sType = a.sType || sc.type;
   });
+  if (drawLater("#abilities-list", renderAbilities)) return;
   const forms = formNames(state.abilities);
   if (!state.abilities.length) { box.innerHTML = `<div class="empty">No abilities yet.</div>`; applyLock(); return; }
   box.innerHTML = state.abilities.map((a, i) => `
@@ -3582,7 +3597,7 @@ function renderAbilities() {
       <textarea id="ab${i}x" data-bind="abilities.${i}.desc" placeholder="What it does, range, save DC, damage" aria-label="Ability description"></textarea>
       <div class="chips role-pick" data-roles="abilities.${i}"></div>
     </article>`).join("");
-  fill(box); paintRolePicks(box); applyLock();
+  fill(box); paintRolePicks(box); applyLock(box);
 }
 // Abilities marked "Uses Channel Divinity" all draw on one pool: the uses of the ability named Channel Divinity.
 const isCdName = a => featureKey(a.name) === "channeldivinity";
@@ -3718,6 +3733,7 @@ function loadFeats() {
 }
 const featMeta = f => [f.c, f.p ? "Prereq: " + f.p : "", f.a, bookLabel(f)].filter(Boolean).join(" · ");
 function renderFeats() {
+  if (drawLater("#feats", renderFeats)) return;
   const box = $("#feats");
   if (!state.feats.length) { box.innerHTML = `<div class="empty">No feats yet.</div>`; applyLock(); return; }
   box.innerHTML = state.feats.map((f, i) => `
@@ -3730,16 +3746,15 @@ function renderFeats() {
       <textarea id="ft${i}x" data-bind="feats.${i}.desc" placeholder="What the feat does, choices you made (e.g. +1 Dex)" aria-label="Feat description"></textarea>
     </article>`).join("");
   state.feats.forEach((f, i) => { const m = box.querySelector(`[data-feat-meta="${i}"]`); m.textContent = f.meta || ""; m.hidden = !f.meta; });
-  fill(box); applyLock();
+  fill(box); applyLock(box);
 }
 function renderFeatPicker() {
   const q = norm($("#fpSearch").value), cat = $("#fpCat").value, ed = $("#fpEd").value;
-  const hits = featDb.filter(f => (!cat || (f.c || "Other") === cat) && inSource(f, ed) && (!q || norm(f.n).includes(q) || norm(f.x).includes(q)));
-  if (q) hits.sort((a, b) => (norm(b.n).includes(q) - norm(a.n).includes(q)) || a.n.localeCompare(b.n));
+  const hits = featDb.filter(f => (!cat || (f.c || "Other") === cat) && inSource(f, ed) && (!q || nameOf(f).includes(q) || textOf(f).includes(q)));
+  if (q) hits.sort((a, b) => (nameOf(b).includes(q) - nameOf(a).includes(q)) || a.n.localeCompare(b.n));
   $("#fpCount").textContent = `${hits.length} feat${hits.length === 1 ? "" : "s"}`;
   const have = new Set(state.feats.map(f => norm(f.name)));
-  const list = $("#fpList"); list.textContent = "";
-  hits.forEach(f => {
+  showInSteps($("#fpList"), hits, f => {
     const row = el("div", "pk-row");
     const main = el("button", "pk-main"); main.type = "button";
     const fn = el("b", null, f.n), et = editionTag(f); if (et) fn.append(et);
@@ -3751,9 +3766,8 @@ function renderFeatPicker() {
       renderFeats(); touch(); add.textContent = "Added"; if (!f.rep) add.disabled = true;
       toast(`Added ${f.n}` + (f.a ? `. Remember the ability increase: ${f.a}` : ""));
     };
-    const desc = el("div", "pk-desc", f.x || "No description."); desc.hidden = true;
-    main.onclick = () => { desc.hidden = !desc.hidden; };
-    row.append(main, add, desc); list.append(row);
+    opensText(row, main, () => el("div", "pk-desc", f.x || "No description."));
+    row.append(main, add); return row;
   });
 }
 $("#openFeatPicker").onclick = async () => {
@@ -3768,7 +3782,7 @@ $("#openFeatPicker").onclick = async () => {
     renderFeatPicker(); $("#fpSearch").focus({ preventScroll: true });
   } catch (e) { $("#fpCount").textContent = "The feat list didn't load. Check your connection and press Browse feats again."; }
 };
-$("#closeFeatPicker").onclick = () => { $("#fpicker").hidden = true; };
+$("#closeFeatPicker").onclick = shutList("#fpicker", "#fpList");
 $("#fpSearch").addEventListener("input", () => featDb.length && renderFeatPicker());
 $("#fpCat").addEventListener("change", () => featDb.length && renderFeatPicker());
 $("#fpEd").addEventListener("change", () => featDb.length && renderFeatPicker());
@@ -3901,7 +3915,7 @@ function startForm(i) {
 function endForm(n) { state.activeForms = (state.activeForms || []).filter(f => f !== n); compute(); renderCombat(); touch(); }
 let condsOpen = false;   // the full list of conditions is showing
 function renderCombat() {
-  if (!$("#page-combat")) return;
+  if ($("#page-combat").hidden && $("#page-allies").hidden) return;   // showTab draws it when you open one of them
   // Only forms that still exist count, so a deleted form can't leave its actions behind.
   const af = activeFormAbilities().map(a => String(a.name).trim());
   // active forms banner
@@ -4342,10 +4356,10 @@ const LOCK_KEY = KEY + ":locked";
 let locked = false; try { locked = localStorage.getItem(LOCK_KEY) === "1"; } catch (e) {}
 // Things you still use at the table while the sheet is locked.
 const LIVE_IDS = new Set(["fpSearch","fpCat","fpEd","f-hpCur","f-hpTemp","hpAmt","f-insp","ds0","ds1","ds2","df0","df1","df2","c-cp","c-sp","c-ep","c-gp","c-pp","prepOnly","itemSearch","itemFilter","f-hitDiceLeft","srDice","srRoll"]);
-function applyLock() {
+function applyLock(root) {
   document.body.toggleAttribute("data-locked", locked);
   const b = $("#btnLock"); b.textContent = locked ? "Unlock sheet" : "Lock sheet"; b.setAttribute("aria-pressed", String(locked));
-  document.querySelectorAll("main input, main select, main textarea").forEach(e => {
+  (root || $("main")).querySelectorAll("input, select, textarea").forEach(e => {
     if (e.closest("#page-combat") || e.closest("#page-allies") || e.closest("#page-journal") || e.closest("#picker") || e.closest("#ipicker") || e.closest("#fpicker") || e.closest("#importPanel")) return;
     const live = LIVE_IDS.has(e.id) || /^sl\d_\d+$/.test(e.id) || /^it\d+[qe]$/.test(e.id) || !!e.dataset.live;
     const off = locked && !live;
@@ -4358,11 +4372,13 @@ $("#btnLock").onclick = () => {
 };
 
 /* ---------- tabs ---------- */
-function showTab() {
+function showTab(only) {
   const t = ["combat","character","spells","inventory","allies","journal"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "character";
   document.querySelectorAll("[data-page]").forEach(p => p.hidden = p.dataset.page !== t);
-  if (t === "combat" || t === "allies") renderCombat();
   document.querySelectorAll("[data-tab]").forEach(a => { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (only) return;   // at startup renderAll() draws the open tab
+  if (t === "combat" || t === "allies") renderCombat();
+  [...waiting.values()].forEach(draw => draw());
 }
 window.addEventListener("hashchange", () => { hideGuide(); showTab(); window.scrollTo(0, 0); });
 
@@ -5750,19 +5766,18 @@ function creatureBlock(card) {
   return d;
 }
 function renderCreaturePicker() {
-  const q = norm($("#crSearch").value), ty = $("#crType").value, max = $("#crMax").value, src = $("#crSource").value, list = $("#crList"); list.textContent = "";
+  const q = norm($("#crSearch").value), ty = $("#crType").value, max = $("#crMax").value, src = $("#crSource").value;
   const hits = creatureDb.filter(c => (!ty || c.y === ty) && (max === "" || (max === "none" ? c.cr === undefined : c.cr !== undefined && c.cr <= +max)) && inSource(c, src) && (!q || norm([c.n, c.y, c.fr].join(" ")).includes(q)))
     .sort((a, b) => q ? !norm(a.n).startsWith(q) - !norm(b.n).startsWith(q) : 0);
-  const CAP = 100;
-  $("#crCount").textContent = hits.length > CAP ? `Showing ${CAP} of ${hits.length} creatures` : `${hits.length} creature${hits.length === 1 ? "" : "s"}`;
-  $("#crSlotBox").hidden = !hits.slice(0, CAP).some(c => c.lv);
-  hits.slice(0, CAP).forEach(c => {
+  $("#crCount").textContent = `${hits.length} creature${hits.length === 1 ? "" : "s"}`;
+  $("#crSlotBox").hidden = !hits.some(c => c.lv);
+  showInSteps($("#crList"), hits, c => {
     const card = creatureCard(c, creatureVars(c)), row = el("div", "pk-row"), main = el("button", "pk-main"), b = el("b", null, c.n), et = editionTag(c); main.type = "button"; if (et) b.append(et);
     main.append(b, el("span", "hint", `${card.kind} · AC ${card.ac} · ${card.hpMax} HP · ${card.speed} · ${bookLabel(c)}`)); main.setAttribute("aria-expanded", "false");
     const add = el("button", "btn small primary pk-add", "Add"); add.type = "button"; add.onclick = () => { addCreature(card); };
     const desc = el("div", "pk-desc"); desc.hidden = true;
     main.onclick = () => { if (!desc.childElementCount) { desc.append(creatureBlock(card)); card.acts.forEach(a => { const p = el("div"); p.append(el("b", null, a.n + (a.k ? ` (${a.k.toLowerCase()})` : "") + ". "), a.x); desc.append(p); }); } desc.hidden = !desc.hidden; main.setAttribute("aria-expanded", String(!desc.hidden)); };
-    row.append(main, add, desc); list.append(row);
+    row.append(main, add, desc); return row;
   });
 }
 const CONC_SUMMON = /^(?:summon|conjure|giant insect|animate objects|create .*homunculus)/i;
@@ -5862,7 +5877,7 @@ async function openCreaturePicker(search, slot) {
   } catch (e) { $("#crCount").textContent = "The creature list didn't load. Check your connection and press Add a creature again."; }
 }
 $("#crAdd").onclick = () => openCreaturePicker();
-$("#crClose").onclick = () => { $("#crPicker").hidden = true; };
+$("#crClose").onclick = shutList("#crPicker", "#crList");
 $("#crBlank").onclick = () => { state.creatures.push({ name: "New creature", kind: "", ac: "10", hpMax: "5", hpCur: "5", hpTemp: "", speed: "30 ft", s: [], sv: {}, info: [], traits: [], acts: [], notes: "" }); creatureEdit = state.creatures.length - 1; $("#crPicker").hidden = true; renderCombat(); touch(); const x = $(`#cr${creatureEdit}name`); if (x) { x.focus(); x.select(); } };
 ["crSearch", "crType", "crMax", "crSource", "crSlot"].forEach(id => $("#" + id).addEventListener(id === "crSearch" ? "input" : "change", () => creatureDb.length && renderCreaturePicker()));
 // Casting one of these spells offers the matching cards.
@@ -6226,7 +6241,7 @@ function paintFolds() {
 function openFold(id) { if (folds[id]) { folds[id] = 0; LS.set(FOLD_KEY, folds); paintFolds(); } }
 $("#foldAll").onclick = () => { const v = foldBoxes.some(f => !folds[f.id]) ? 1 : 0; foldBoxes.forEach(f => { folds[f.id] = v; }); LS.set(FOLD_KEY, folds); paintFolds(); };
 
-bootLocal(); buildAbilities(); buildPickerFilters(); buildGear(); buildItemPickerFilters(); paintDiceOn(); renderAll(); showTab(); connect(); loadBuiltins().catch(() => {});
+bootLocal(); buildAbilities(); buildPickerFilters(); buildGear(); buildItemPickerFilters(); paintDiceOn(); showTab(true); renderAll(); connect(); loadBuiltins().catch(() => {});
 </script>
 
 </body></html>
