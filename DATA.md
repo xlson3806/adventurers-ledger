@@ -112,4 +112,5 @@ An object with two lists. The page works without this file.
 
 - `classes`: whole classes in the same format as `classes.json`, with `edition` set to `"homebrew"` and an `id` that starts with `homebrew`.
 - `subclasses`: subclasses to add to built-in classes. Each has `name`, `by` (who made it), `adds` (ids of the classes that get it), `features` and, if its features ask for a choice, `lists`. A feature is the same as in `classes.json`, plus `level`, and `level24` if the 2024 classes get it at another level.
-- A feature in any class can have `pool`: the name of another feature whose uses it spends, such as `"Specialty Kicks"`. The player can change it on the ability under "Also spends a use of".
+- Costs need no field. The app reads them from the text: "spend 2 ki", "expend a use of your Wild Shape", "spend a die to use it again". The points come from the feature with that name, or whose text says "you have 4 sorcery points", and it needs a number in `uses`. A limit such as "Uses: Wisdom modifier per long rest" is read from the text too.
+- If the text can't say it that way, a feature can have `pool`: the name of the feature whose uses it spends. The player can change it on the ability under "Also spends".

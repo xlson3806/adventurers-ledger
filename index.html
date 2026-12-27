@@ -287,10 +287,10 @@ select optgroup { font-style: normal; font-weight: 700; }
 .cb-skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; font-size: 14px; }
 .cb-skill { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dotted var(--line-soft); }
 .cb-slots { display: flex; flex-wrap: wrap; gap: 8px 18px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-.cb-slot { display: flex; align-items: center; gap: 8px; }
+.cb-slot { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
 .pip { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--accent); background: var(--accent); cursor: pointer; padding: 0; }
 .pip.spent { background: transparent; border-color: var(--muted); }
-.cb-slot .pips { gap: 6px; }
+.cb-slot .pips { gap: 6px; min-width: 0; justify-content: flex-start; }
 
 /* ---------- locked sheet ---------- */
 .lock-btn[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); font-weight: 700; }
@@ -315,6 +315,9 @@ body[data-locked] input[readonly]::placeholder, body[data-locked] textarea[reado
 .cb-slots:empty { display: none; }
 .cb-turn .cb-row, #cbAlwaysOn .cb-row { grid-template-columns: minmax(0, 1fr) auto; }
 .cb-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+/* many dots: a line of their own, under the name */
+.cb-row > .cb-acts:has(> .pips.many) { grid-column: 1 / -1; justify-content: flex-start; } .cb-turn .cb-row.has-star > .cb-acts:has(> .pips.many) { grid-column: 2 / -1; }
+.pips.many { justify-content: flex-start; min-width: 0; }
 .cb-sum { font-size: 14px; color: var(--ink); }
 .cb-divider { margin-top: 10px; padding: 4px 2px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
 .cb-turn .cb-row.used-up { opacity: .5; }
@@ -2356,7 +2359,7 @@ Reply with only one JSON object, no prose, in exactly this shape:
  "subclasses": [{"name": string, "levels": [levels at which the subclass grants features]}],
  "levels": {"1": {"pb": number, "slots": {"1": number, ...}, "cantrips": number, "spellsKnown": number,
    "counters": {"Bound Weapons": number, ...},
-   "features": [{"name": string, "desc": string, "type": "Action"|"Bonus action"|"Reaction"|"Free / once per turn"|"Passive", "uses": "PB" or a number as a string or "", "reset": "Short rest"|"Long rest"|"Dawn"|"", "subclass": string (only for subclass features; "?" when you can't tell), "pool": string (only when using it spends a use of another feature: that feature's exact name, e.g. "Specialty Kicks"), "choice": {"count": number, "options": [{"name": string, "desc": string}]} (only when the player picks from options the text lists, such as a fighting style; "count" is the total picked by that level)}]},
+   "features": [{"name": string, "desc": string, "type": "Action"|"Bonus action"|"Reaction"|"Free / once per turn"|"Passive", "uses": "PB" or a number as a string or "", "reset": "Short rest"|"Long rest"|"Dawn"|"", "subclass": string (only for subclass features; "?" when you can't tell), "choice": {"count": number, "options": [{"name": string, "desc": string}]} (only when the player picks from options the text lists, such as a fighting style; "count" is the total picked by that level)}]},
   "2": {...}, ... up to "20"}}
 Rules:
 - Omit any value the text doesn't give. Never guess numbers.
@@ -3578,10 +3581,99 @@ function spellDesc(s) {
 }
 
 /* ---------- actions & abilities ---------- */
+/*<pure:points>*/
+// Points, dice and limited uses, read from the rules text: how many you have, and what each ability costs.
+const cached = (make, m = new Map()) => k => { k = String(k || ""); if (!m.has(k)) { if (m.size > 3000) m.clear(); m.set(k, make(k)); } return m.get(k); };
+const plainRules = cached(t => t.replace(/([a-z])- ([a-z])/g, "$1$2").replace(/[ \t]+/g, " "));   // "ex- pended" from a book's line break
+const ABIL_WORD = { strength: "str", dexterity: "dex", constitution: "con", intelligence: "int", wisdom: "wis", charisma: "cha" };
+const textLimit = cached(raw => {
+  const t = plainRules(raw), who = "(?:your )?(?:(strength|dexterity|constitution|intelligence|wisdom|charisma) modifier|(proficiency bonus))";
+  const m = new RegExp(`(?:\\buses: |\\b(?:a )?number of times equal to |\\buses equal to |\\byou have \\w+(?: points?| dice)? equal to )(?:(\\d) ?\\+ ?)?${who}`, "i").exec(t), p = !m && /\bpool of d\d+s equal to (?:(\d) ?\+ ?)?(?:your )?([a-z ]+?) level/i.exec(t);
+  const once = !m && !p && /\bonce you use this (?:feature|trait|ability|benefit), you can't use it again until you finish (?=a )/i.exec(t.replace(/’/g, "'"));
+  if (!m && !p && !once) return null;
+  // "Regain one when you finish a short rest and all when you finish a long rest": the one that gives all back.
+  const from = t.slice((m || p || once).index), all = /\bregains? all\b[^.]*/i.exec(from), rest = /\b(short|long) (?:or long )?rest\b|\b(dawn)\b/i.exec(all && / rest\b|\bdawn\b/i.test(all[0]) ? all[0] : from);
+  const reset = !rest ? "" : rest[2] ? "Dawn" : rest[1].toLowerCase() === "short" ? "Short rest" : "Long rest";
+  if (once) return reset ? { by: "once", plus: 1, reset } : null;
+  if (p) return { by: "level", cls: featureKey(p[2]), plus: +(p[1] || 0), reset };
+  return reset ? { by: m[2] ? ABIL_WORD[m[2].toLowerCase()] : "pb", plus: +(m[1] || 0), reset } : null;
+});
+const refillsOnShort = cached(raw => { const m = /\bregain all (?:of )?your expended uses of ([a-z' ]+?) when you finish a short\b/i.exec(plainRules(raw)); return m ? featureKey(m[1]) : ""; });
+const oneOnShort = cached(raw => /\bregains? one (?:of (?:its|your) )?(?:expended )?(?:uses? )?(?:when you finish|on|after) a short rest/i.test(plainRules(raw)));
+// What an ability's uses are called: its name, and the points or dice it says you have.
+const poolWords = cached(both => {
+  const [name, desc] = both.split("\u0001"), t = plainRules(desc).toLowerCase(), out = new Set();
+  const add = s => { s = s.trim().replace(/\s+/g, " "); if (s) out.add(s); };
+  add(String(name).toLowerCase().replace(/\([^)]*\)/g, "").replace(/ (?:dice|points)$/, m => m));
+  const no = /^(?:hit|ability|experience|damage|the|these|those|this|your|of|more|many|expended|remaining|temporary|d\d+|\d+|two|three|four|five|six|eight|ten|twelve)$/;
+  for (const m of t.matchAll(/\b(?:you have|represented by|number of|you gain|you regain)\b[^.]{0,30}?\b([a-z]+) (points|dice)\b/g)) if (!no.test(m[1])) add(m[1] + " " + m[2]);
+  const eq = /\byou have ([a-z]+) equal to your\b/.exec(t); if (eq && !no.test(eq[1])) add(eq[1] + " points");
+  return [...out];
+});
+const NUM_WORD = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const numWord = s => s == null ? 0 : NUM_WORD[s] || Math.floor(+s) || 0;
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Every cost paid in `word` ("sorcery points", "wild shape", "dice" for any die) in a text: [{n, max (0 = as many as you like), optional, again}]
+const costsIn = cached(both => {
+  const [word, raw] = both.split("\u0001"), t = plainRules(raw).toLowerCase().replace(/’/g, "'"), out = [];
+  const unit = /(?:^| )(points?|dice)$/.exec(word), stem = unit ? word.slice(0, unit.index) : word.replace(/s$/, "");
+  const N = "\\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten", tail = unit ? (unit[1][0] === "p" ? "points?" : "(?:dice|die)") : "";
+  // Points may be shortened to their first word ("2 ki"); dice need the word die or dice.
+  const noun = unit ? (stem ? `${reEsc(stem)}(?: ${tail})${unit[1][0] === "p" ? "?" : ""}` : tail) : `${reEsc(stem)}s?(?: (?:uses?|points?|dice|die))?`;
+  const amount = `(?:(up to (?:half )?(?:your )?)|(any number of |a number of ))?(?:(${N})\\b(?: (?:to|or|-) (${N})\\b)?(or more)? )?`;
+  const own = "(?:(?:of )?(?:your|the|its|this class's|remaining|expended) )*", uses = "(?:(?:of )?(?:your )?(?:uses?|amount|number) of )?";
+  const re = new RegExp(`(^|\\b(?:spend|spends|expend|expends|spending|expending|costs?:?|relies on|use|uses) (?:(?:a|an|one) (?:[a-z0-9+-]+ )*?slot or )?)${amount}${own}${uses}${own}(${noun})(?![a-z'])`, "gm");
+  for (const m of t.matchAll(re)) {
+    const verb = m[1].trim(), before = t.slice(0, m.index), num1 = numWord(m[4]);
+    if ((!verb || /^uses?$/.test(verb)) && (!num1 || /^an?$/.test(m[4]))) continue;        // "2 ki: ..." and "use 1 ki", not "using Wild Shape"
+    if (/(?:\b(?:after|when|whenever|each time|every time|once)(?: you)?|\b(?:without|instead of|rather than|than|extra)) $/.test(before)) continue;
+    const from = Math.max(before.lastIndexOf(". "), before.lastIndexOf(".\n"), before.lastIndexOf("\n")) + 1, lead = t.slice(from, m.index).trim(), after = t.slice(m.index + m[0].length).split(/[.\n]/)[0];
+    const plural = /(?:points|dice)$/.test(m[7]), open = !!(m[2] && !num1) || !!m[3] || !!m[6] || (!num1 && !!unit && plural && !/^relies/.test(verb)) || /^ (?:per|for each) /.test(after);
+    out.push({ n: m[2] ? 1 : num1 || 1, max: open ? 0 : m[2] ? num1 : numWord(m[5]) || num1 || 1,
+      again: /\bto (?:(?:use (?:it|this(?: feature)?)|do so) again|restore (?:your use|a use|one use))\b/.test(after) || /\bunless you$/.test(lead),
+      optional: /\bor$|\b(?:can|may) (?:also|then)$/.test(lead) || (from > 0 && /^(?:if|alternatively|additionally|in addition|at the same time)\b/.test(lead)) || /\bmore each\b/.test(after) });
+  }
+  return out;
+});
+// Which pool an ability spends, from its text. pools: [{i, words, max, from, dice}]. Returns {p, costs, picks: [{name, costs}]} or null.
+function readCost(a, pools) {
+  const name = String(a.name || "").trim().toLowerCase(), text = String(a.desc || "");
+  const same = p => (p.from && p.from === String(a.fromName || "").toLowerCase() ? 100 : 0) + p.max;
+  const ranked = [...pools].sort((x, y) => same(y) - same(x));
+  // "Channel Divinity: Turn Undead" spends Channel Divinity.
+  const named = ranked.find(p => name.startsWith(p.words[0] + ":"));
+  const find = t => {
+    for (const p of ranked) for (const w of p.words) { const c = costsIn(w + "\u0001" + t); if (c.length) return { p: p.i, costs: c }; }
+    const d = ranked.filter(p => p.words.some(w => / dice$/.test(w))); if (!d.length) return null;
+    const c = costsIn("dice\u0001" + t); return c.length ? { p: d[0].i, costs: c } : null;                 // "spend a die"
+  };
+  const picks = (Array.isArray(a.picks) ? a.picks : []).map(n => { const k = String(n).toLowerCase(), l = text.split(/\n+/).find(x => x.toLowerCase().startsWith(k + ":")); const c = l && find(l.slice(k.length + 1).trim()); return c && { name: n, ...c }; }).filter(Boolean);
+  if (picks.length) return { p: picks[0].p, picks: picks.filter(x => x.p === picks[0].p), costs: [] };
+  const hit = find(text); if (hit) return hit;
+  return named ? { p: named.i, costs: [{ n: 1, max: 1 }] } : null;
+}
+/*</pure:points>*/
 const AB_TYPES = ["Action", "Bonus action", "Reaction", "Free / once per turn", "Passive"];
 const AB_RESETS = ["", "Short rest", "Long rest", "Dawn"];
 const AB_FROM = ["Class", "Subclass", "Race / species", "Background", "Feat", "Item", "Other"];
-const abMax = a => Math.max(0, Math.min(20, /^\s*pb\s*$/i.test(String(a.uses || "")) ? profBonus() : Math.floor(num(a.uses))));
+// Uses and recharge as typed on the sheet, or read from the rules text when the box is empty ("Uses: Wisdom modifier per long rest").
+const abMax = a => {
+  const u = String(a.uses == null ? "" : a.uses).trim();
+  if (!u) return autoMax(a);
+  return Math.max(0, Math.min(20, /^pb$/i.test(u) ? profBonus() : Math.floor(num(u))));
+};
+function autoMax(a) {
+  const t = textLimit(a.desc); if (!t || a.slotCost) return 0;
+  const c = t.by === "level" ? classSplitLevels(state).find(x => featureKey(baseClassName(x.name)) === t.cls) : null;
+  const n = t.by === "once" ? 0 : t.by === "pb" ? profBonus() : t.by === "level" ? (c ? c.level : num(state.level)) : abMod(t.by);
+  return Math.max(1, Math.min(20, n + t.plus));
+}
+// Typed recharge, or the one in the text. "You regain all expended uses of X when you finish a short or long rest" on another ability counts for X.
+function abReset(a) {
+  const k = featureKey(a.name);
+  if (k && abMax(a) && state.abilities.some(x => x !== a && (x.desc || "").length < 4000 && refillsOnShort(x.desc) === k)) return "Short rest";
+  return a.reset || (String(a.uses || "").trim() ? "" : (textLimit(a.desc) || {}).reset || "");
+}
 const abLeft = a => abMax(a) - (a.used || []).slice(0, abMax(a)).filter(Boolean).length;
 function renderAbilities() {
   const box = $("#abilities-list");
@@ -3604,8 +3696,8 @@ function renderAbilities() {
       ${a.src ? `<span class="hint ab-src">From: ${escHtml(a.src)}</span>` : ""}
       <div class="meta">
         <label class="f"><select id="ab${i}t" data-bind="abilities.${i}.type">${AB_TYPES.map(t => `<option>${t}</option>`).join("")}</select><span>Used as</span></label>
-        <label class="f"><input id="ab${i}m" class="num" data-bind="abilities.${i}.uses" data-rerender="abilities" placeholder="No limit" title="A number, or PB for your proficiency bonus"><span>Uses (number or PB)</span></label>
-        <label class="f"><select id="ab${i}r" data-bind="abilities.${i}.reset">${AB_RESETS.map(r => `<option value="${r}">${r || "Never"}</option>`).join("")}</select><span>Recharges on</span></label>
+        <label class="f"><input id="ab${i}m" class="num" data-bind="abilities.${i}.uses" data-rerender="abilities" placeholder="${!String(a.uses || "").trim() && abMax(a) ? `Auto: ${abMax(a)}` : "No limit"}" title="A number, or PB for your proficiency bonus"><span>Uses (number or PB)</span></label>
+        <label class="f"><select id="ab${i}r" data-bind="abilities.${i}.reset">${AB_RESETS.map(r => `<option value="${r}">${r || (!a.reset && abMax(a) && abReset(a) ? "Auto: " + abReset(a).toLowerCase() : "Never")}</option>`).join("")}</select><span>Recharges on</span></label>
       </div>
       <div class="meta slot-meta">
         <label class="f"><select id="ab${i}fr" data-bind="abilities.${i}.from"><option value="">Not set</option>${AB_FROM.map(f => `<option>${f}</option>`).join("")}</select><span>Where it's from</span></label>
@@ -3628,29 +3720,56 @@ function renderAbilities() {
     </article>`).join("");
   fill(box); paintRolePicks(box); applyLock(box);
 }
-// An ability can spend the uses of another one: "Uses Channel Divinity" (cdCost), or `pool`, the name of any ability with a number of uses.
+// An ability can spend the uses of another one: ki, sorcery points, superiority dice, Channel Divinity, anything with a number of uses.
 const isCdName = a => featureKey(a.name) === "channeldivinity";
 const cdPool = () => state.abilities.findIndex(a => isCdName(a) && abMax(a) > 0);
-// Index of the ability whose uses this one spends, or -1.
-function poolOf(a) {
-  if (!a || isCdName(a)) return -1;
-  if (a.cdCost) return cdPool();
-  const k = a.pool ? featureKey(a.pool) : ""; return k ? state.abilities.findIndex(x => x !== a && !x.cdCost && !x.pool && featureKey(x.name) === k && abMax(x) > 0) : -1;
+// What an ability spends: {p: index of the ability that has the uses, opts: [{n, max, label}], own: "both" | "first" | "", free, auto}. Null when it spends nothing.
+// `pool` on the ability is the player's choice ("-" for nothing); without it the rules text decides.
+const abPools = a => state.abilities.map((x, i) => ({ x, i })).filter(({ x }) => x !== a && !x.cdCost && (!x.pool || x.pool === "-") && abMax(x) > 0 && String(x.name || "").trim())
+  .map(({ x, i }) => ({ i, max: abMax(x), from: String(x.fromName || "").toLowerCase(), words: poolWords(x.name + "\u0001" + (x.desc || "")) }));
+function linkOf(a, autoOnly) {
+  if (!a || isCdName(a)) return null;
+  const fixed = (p, n) => p < 0 ? null : { p, opts: [{ n, max: n }], own: abMax(a) ? "both" : "", free: false };
+  if (a.cdCost) return fixed(cdPool(), 1);
+  if (a.pool === "-" && !autoOnly) return null;
+  const pools = abPools(a);
+  if (a.pool && !autoOnly) { const k = featureKey(a.pool), p = pools.find(x => featureKey(state.abilities[x.i].name) === k); return p ? fixed(p.i, Math.max(1, Math.floor(num(a.poolCost)) || 1)) : null; }
+  const c = readCost(a, pools); if (!c) return null;
+  const left = m => m || Math.min(9, abMax(state.abilities[c.p])), opts = [];
+  if (c.picks) c.picks.forEach(x => { const o = x.costs[0]; opts.push({ n: o.n, max: left(o.max), label: x.name }); });
+  else c.costs.forEach(o => { if (!opts.some(q => q.n === o.n && q.max === left(o.max))) opts.push({ n: o.n, max: left(o.max) }); });
+  const again = !c.picks && c.costs.some(o => o.again) && abMax(a) > 0;
+  return { p: c.p, opts, own: again ? "first" : abMax(a) && a.type !== "Passive" ? "both" : "", free: !c.picks && !again && a.type !== "Passive" && c.costs.every(o => o.optional || o.again), auto: true };
 }
-const poolName = p => isCdName(state.abilities[p]) ? "Channel Divinity" : String(state.abilities[p].name).trim();
+const minCost = L => Math.min(...L.opts.map(o => o.n));
+const canPay = (a, L, n) => (L.own === "first" && abLeft(a) > 0) || (abLeft(state.abilities[L.p]) >= (n || minCost(L)) && (L.own !== "both" || abLeft(a) > 0));
+// "Sorcery Points" for Font of Magic, "Superiority Dice" for Combat Superiority, otherwise the ability's own name.
+const poolName = p => {
+  const a = state.abilities[p]; if (isCdName(a)) return "Channel Divinity";
+  const w = poolWords(a.name + "\u0001" + (a.desc || "")).find(x => / (?:points|dice)$/.test(x));
+  return w ? w.replace(/(^| )[a-z]/g, c => c.toUpperCase()) : String(a.name).replace(/\s*\([^)]*\)/g, "").trim();
+};
+const poolUnits = (n, name) => String(n) === "1" ? name.replace(/ Points$/, " Point").replace(/ Dice$/, " Die").replace(/([^su])s$/, "$1") : name;
+// "2 Ki", "1–3 Ki", "1 or 2 Ki"
+const costText = L => { const ns = [...new Set([...L.opts].sort((x, y) => x.n - y.n).map(o => o.max > o.n ? `${o.n}–${o.max}` : String(o.n)))]; return ns.length > 3 ? `${ns[0]} or more ${poolName(L.p)}` : `${ns.join(", ").replace(/, (?=[^,]*$)/, " or ")} ${poolUnits(ns.join(), poolName(L.p))}`; };
 function poolSelect(a, i) {
-  const names = [...new Set(state.abilities.filter(x => x !== a && !x.cdCost && !x.pool && !isCdName(x) && abMax(x) > 0).map(x => String(x.name || "").trim()).filter(Boolean))], cur = String(a.pool || "");
-  if (isCdName(a) || a.cdCost || (!names.length && !cur)) return "";
+  if (isCdName(a) || a.cdCost) return "";
+  const names = [...new Set(abPools(a).map(p => state.abilities[p.i]).filter(x => !isCdName(x)).map(x => String(x.name).trim()))], cur = a.pool && a.pool !== "-" ? String(a.pool) : "";
+  const auto = linkOf(a, true);
+  if (!names.length && !cur && !auto && !a.pool) return "";
   const hit = names.find(n => featureKey(n) === featureKey(cur)), list = cur && !hit ? [cur, ...names] : names;
-  return `<div class="meta slot-meta"><label class="f" style="grid-column:1/-1"><select id="ab${i}pl" data-pool="${i}"><option value="">Nothing else</option>${list.map(n => `<option${n === (hit || cur) ? " selected" : ""}>${escHtml(n)}</option>`).join("")}</select><span>Also spends a use of</span></label></div>`;
+  return `<div class="meta slot-meta"><label class="f" style="grid-column:1/${cur ? "3" : "-1"}"><select id="ab${i}pl" data-pool="${i}"><option value="">Automatic: ${auto ? escHtml(costText(auto)) : "nothing"}</option><option value="-"${a.pool === "-" ? " selected" : ""}>Nothing</option>${list.map(n => `<option${n === (hit || cur) ? " selected" : ""}>${escHtml(n)}</option>`).join("")}</select><span>Also spends</span></label>${cur ? `<label class="f"><input id="ab${i}pc" class="num" data-bind="abilities.${i}.poolCost" data-rerender="abilities" placeholder="1"><span>How many</span></label>` : ""}</div>`;
 }
-document.addEventListener("change", e => { const i = e.target.dataset && e.target.dataset.pool; if (i == null) return; const a = state.abilities[+i]; if (!a) return; if (e.target.value) a.pool = e.target.value; else delete a.pool; touch(); rerender("abilities"); });
+document.addEventListener("change", e => { const i = e.target.dataset && e.target.dataset.pool; if (i == null) return; const a = state.abilities[+i]; if (!a) return; if (e.target.value) a.pool = e.target.value; else delete a.pool; delete a.poolCost; touch(); rerender("abilities"); });
 const cdPips = p => Array.from({ length: abMax(state.abilities[p]) }, (_, j) => `<button type="button" class="pip${(state.abilities[p].used || [])[j] ? " spent" : ""}" data-abpip="${p}:${j}" aria-label="${escHtml(poolName(p))} ${j + 1} ${(state.abilities[p].used || [])[j] ? "spent" : "available"}"></button>`).join("");
-// Spends one use of the pool, plus one of the ability's own uses if it has a limit.
-function useCd(i) {
-  const a = state.abilities[i], p = poolOf(a); if (!a || p < 0 || abLeft(state.abilities[p]) <= 0) return false;
-  if (abMax(a)) { if (abLeft(a) <= 0) return false; a.used = a.used || []; for (let k = 0; k < abMax(a); k++) if (!a.used[k]) { a.used[k] = true; break; } }
-  useAbility(p); return true;
+const markUsed = (a, n) => { a.used = a.used || []; for (let k = 0; k < abMax(a) && n > 0; k++) if (!a.used[k]) { a.used[k] = true; n--; } };
+// Spends `n` from the pool, plus one of the ability's own uses if it has a limit. "Spend 5 points to use it again": its own uses go first.
+function useCd(i, n) {
+  const a = state.abilities[i], L = linkOf(a); if (!L) return false;
+  n = n || minCost(L); if (!canPay(a, L, n)) return false;
+  if (L.own === "first" && abLeft(a) > 0) markUsed(a, 1);
+  else { if (L.own === "both") markUsed(a, 1); markUsed(state.abilities[L.p], n); }
+  renderAbilities(); renderCombat(); touch(); return true;
 }
 function useAbility(i, j) {
   const a = state.abilities[i]; if (!a) return;
@@ -3659,7 +3778,7 @@ function useAbility(i, j) {
   else a.used[j] = !a.used[j];
   renderAbilities(); renderCombat(); touch();
 }
-function restAbilities(kinds) { state.abilities.forEach(a => { if (kinds.includes(a.reset)) a.used = []; }); }
+function restAbilities(kinds) { state.abilities.forEach(a => { if (kinds.includes(abReset(a))) a.used = []; }); }
 document.addEventListener("click", e => {
   const p = e.target.closest("[data-abpip]"); if (!p) return;
   const [i, j] = p.dataset.abpip.split(":").map(Number); useAbility(i, j);
@@ -3734,6 +3853,12 @@ $("#srOk").onclick = () => {
     const k = (cd.used || []).slice(0, abMax(cd)).lastIndexOf(true);
     if (k >= 0) { cd.used[k] = false; toast($("#toast").textContent.replace(/\.?$/, ".") + " Regained 1 Channel Divinity."); }
   }
+  // Others say so themselves: 2024 Rage, Wild Shape, Second Wind, psionic dice.
+  state.abilities.forEach(a => {
+    if (a === cd || abReset(a) !== "Long rest" || !oneOnShort(a.desc)) return;
+    const k = (a.used || []).slice(0, abMax(a)).lastIndexOf(true); if (k < 0) return;
+    a.used[k] = false; toast($("#toast").textContent.replace(/\.?$/, ".") + ` Regained 1 ${String(a.name).replace(/\s*\([^)]*\)/g, "").trim()}.`);
+  });
   // Pact Magic slots come back on a short rest.
   const pact = pactSlots(classList());
   if (pact) {
@@ -3949,7 +4074,7 @@ const moreOpen = new Set();   // turn tabs whose "More" drawer is open (this vis
 const abilityFx = a => { const t = fxTypes(a.desc); return t[0] === "arcane" && (a.cdCost || isCdName(a) || /divine|holy|sacred/i.test(a.name)) ? ["radiant"] : t; };
 function startForm(i) {
   const a = state.abilities[i]; const n = String((a && a.name) || "").trim(); if (!n) return;
-  if (poolOf(a) >= 0) { if (!useCd(i)) return; }
+  if (linkOf(a)) { if (!useCd(i)) return; }
   else if (abMax(a)) { if (abLeft(a) <= 0) return; useAbility(i); }
   state.activeForms = [...(state.activeForms || []).filter(f => f !== n), n];
   FX.play("transmutation", 3);
@@ -4017,7 +4142,7 @@ function renderCombat() {
     }
     g.append(pips); sl.append(g);
   }
-  [...new Set(state.abilities.map(poolOf))].filter(p => p >= 0).forEach(p => {
+  [...new Set(state.abilities.map(a => (linkOf(a) || { p: -1 }).p))].filter(p => p >= 0).forEach(p => {
     const g = el("div", "cb-slot"), pips = el("div", "pips"); pips.innerHTML = cdPips(p);
     g.append(el("span", "lbl", poolName(p)), pips); sl.append(g);
   });
@@ -4066,15 +4191,15 @@ function renderCombat() {
   state.abilities.forEach((a, i) => {
     if (!(a.name || "").trim()) return;
     if (!a.isForm && !formVisible(a.onlyIn, af)) return;   // a form itself is never hidden by a leftover link
-    const slot = turnSlot("ability", a), cd = poolOf(a), usesCd = cd >= 0, cdLeft = usesCd ? abLeft(state.abilities[cd]) : 0, cdName = usesCd ? poolName(cd) : "";
-    const e = { key: "a" + i, src: a, fav: !!a.fav, form: !!a.onlyIn, slot, name: a.name, sub: abMax(a) && a.reset ? "Recharges on " + a.reset.toLowerCase() : (a.type === "Free / once per turn" ? "Once per turn" : "Ability"),
+    const slot = turnSlot("ability", a), link = linkOf(a), usesCd = !!link, cdLeft = usesCd ? abLeft(state.abilities[link.p]) : 0, cdName = usesCd ? poolName(link.p) : "", reset = abReset(a);
+    const e = { key: "a" + i, src: a, fav: !!a.fav, form: !!a.onlyIn, slot, name: a.name, sub: abMax(a) && reset ? "Recharges on " + reset.toLowerCase() : (a.type === "Free / once per turn" ? "Once per turn" : "Ability"),
       roles: entryRoles("ability", a, a.desc), summary: withHeal(effectSummary(a.desc), healFor(a.desc)), text: a.desc || "No description.", btns: [], rolls: () => textRolls(a.desc).length ? () => diceForText(a.name, a.desc) : null };
     const what = a.fromName || a.src;
     const origin = a.from ? a.from + (what ? ": " + what : "") : what ? "From " + what : "";
     if (origin) e.sub = origin + " · " + e.sub;
     const isActiveForm = a.isForm && af.includes(String(a.name).trim());
     if (abMax(a)) {
-      const pips = el("div", "pips");
+      const pips = el("div", abMax(a) > 5 ? "pips many" : "pips");
       for (let j = 0; j < abMax(a); j++) { const p = el("button", "pip" + ((a.used || [])[j] ? " spent" : "")); p.type = "button"; p.dataset.abpip = i + ":" + j; p.setAttribute("aria-label", "Use " + (j + 1)); pips.append(p); }
       e.btns.push(pips);
       if (!a.isForm && !usesCd) {
@@ -4084,17 +4209,33 @@ function renderCombat() {
       }
     }
     if (usesCd) {
-      e.sub = `Uses ${cdName} (${cdLeft} left)` + (a.cdCost || !/^(.* · )?Once per turn$/.test(e.sub) ? " · " + e.sub : origin ? " · " + origin : "");
+      const first = link.own === "first" && abLeft(a) > 0, perTurn = /^(.* · )?Once per turn$/.test(e.sub);
+      e.sub = (first ? `Then uses ${costText(link)}` : link.free ? `Can use ${costText(link)}` : `Uses ${costText(link)}`) + ` (${cdLeft} left)` + (a.cdCost || !perTurn ? " · " + e.sub : origin ? " · " + origin : "");
       if (!a.isForm) {
-        const u = el("button", "btn small primary", "Use"); u.type = "button"; u.disabled = cdLeft <= 0 || (abMax(a) > 0 && abLeft(a) <= 0);
-        u.onclick = () => { if (useCd(i)) { FX.play(abilityFx(a), 2); toast(`Used ${a.name}. ${abLeft(state.abilities[cd])} ${cdName} left.`); if (diceOn && !diceForText(a.name, a.desc, true)) closeTray(); } };
-        e.btns.push(u);
+        const did = n => () => { if (!useCd(i, n)) return; FX.play(abilityFx(a), 2); toast(`Used ${a.name}. ${abLeft(state.abilities[link.p])} ${poolUnits(abLeft(state.abilities[link.p]), cdName)} left.`); if (diceOn && !diceForText(a.name, a.desc, true)) closeTray(); };
+        const one = link.opts.length === 1 && link.opts[0].max === link.opts[0].n && !link.opts[0].label;
+        const btn = (label, n, main) => { const u = el("button", "btn small" + (main ? " primary" : ""), label); u.type = "button"; u.disabled = !canPay(a, link, n); u.onclick = did(n); return u; };
+        if (first || (one && !link.free)) e.btns.push(btn("Use", link.opts[0].n, true));
+        else {
+          if (link.free) { const u = el("button", "btn small primary", "Use"); u.type = "button"; u.disabled = link.own === "both" && abLeft(a) <= 0; u.onclick = () => { FX.play(abilityFx(a), 1); if (link.own === "both") useAbility(i); toast("Used " + a.name); if (diceOn && !diceForText(a.name, a.desc, true)) closeTray(); }; e.btns.push(u); }
+          // One button per price; "Twinned Spell" opens its own row of amounts.
+          const box = el("div", "slot-btns"), many = link.opts.length > 1, later = [];
+          if (link.opts.every(o => !o.label)) box.append(el("span", "hint", "Spend " + cdName + ":"));
+          link.opts.forEach(o => {
+            const row = []; for (let n = o.n; n <= o.max; n++) row.push(btn(o.label && o.max > o.n ? String(n) : o.label ? `${o.label} (${n})` : String(n), n));
+            if (o.label && o.max > o.n) {
+              const g = el("button", "btn small", `${o.label} (${o.n}+)`); g.type = "button"; g.dataset.free = "1"; g.disabled = !canPay(a, link, o.n); g.title = "Choose how many to spend";
+              g.onclick = () => row.forEach(b => { b.hidden = !b.hidden; }); row.forEach(b => { b.hidden = true; b.setAttribute("aria-label", `${o.label}: spend ${b.textContent}`); }); box.append(g); later.push(...row);
+            } else row.filter((b, k) => !many || ![...box.children].some(x => x.textContent === b.textContent)).forEach(b => box.append(b));
+          });
+          later.forEach(b => box.append(b)); e.slotRow = box;
+        }
       }
     }
     if (a.isForm) {
       // Transforming spends a use (if it has uses) and turns the form on.
       const t = el("button", "btn small primary", isActiveForm ? "Active" : "Transform"); t.type = "button";
-      t.disabled = isActiveForm || (abMax(a) > 0 && abLeft(a) <= 0) || (usesCd && cdLeft <= 0);
+      t.disabled = isActiveForm || (usesCd ? !canPay(a, link) : abMax(a) > 0 && abLeft(a) <= 0);
       t.onclick = () => startForm(i);
       e.btns.push(t);
     }
@@ -4114,14 +4255,14 @@ function renderCombat() {
       e.slotRow = box;
     }
     // No limit on uses: still a button, so it can spend your action and play its effect.
-    if (slot && !a.slotCost && !e.btns.some(b => b.tagName === "BUTTON")) {
+    if (slot && !a.slotCost && !usesCd && !e.btns.some(b => b.tagName === "BUTTON")) {
       const u = el("button", "btn small", "Use"); u.type = "button"; u.onclick = () => { FX.play(abilityFx(a), 1); toast("Used " + a.name); if (diceOn && !diceForText(a.name, a.desc, true)) closeTray(); }; e.btns.push(u);
     }
     // Used up: no uses left, or it needs a spell slot and none are free.
     let anySlot = false; for (let l = 1; l <= 9; l++) if (slotsFree(l) > 0) anySlot = true;
-    if (abMax(a) && abLeft(a) <= 0 && !isActiveForm) { e.out = true; e.why = a.reset ? "Used up until " + a.reset.toLowerCase() : "Used up"; }
+    if (abMax(a) && abLeft(a) <= 0 && !isActiveForm && !(usesCd && canPay(a, link))) { e.out = true; e.why = reset ? "Used up until " + reset.toLowerCase() : "Used up"; }
     else if (a.slotCost && !anySlot) { e.out = true; e.why = "No slots left"; }
-    else if (usesCd && cdLeft <= 0 && !isActiveForm) { e.out = true; e.why = `No ${cdName} left`; }
+    else if (usesCd && !link.free && !canPay(a, link) && !isActiveForm) { e.out = true; e.why = cdLeft ? `Not enough ${cdName}` : `No ${cdName} left`; }
     if (slot) entries.push(e); else always.push(e);
   });
   state.items.forEach((it, i) => {
