@@ -24,7 +24,7 @@ Opening `index.html` by double-clicking won't fully work, because browsers block
 
 `items.json` (583 items for the 2014 rules) and `items-2024.json` (495 for 2024) hold the gear and magic items of the free rules (SRD 5.1 and 5.2.1, credited below), plus short unofficial summaries of popular items from other books. `feats.json` has 150 feats: 18 from the free rules, the rest summaries. The text was reformatted for this page. To add your own, use the format in [DATA.md](DATA.md).
 
-`creatures.json` has 722 creatures for the Combat page: 656 from the free rules, and 66 short unofficial summaries of summoned spirits and class companions.
+`creatures.json` has 722 creatures for the Allies page: 656 from the free rules, and 66 short unofficial summaries of summoned spirits and class companions.
 
 `guide.json` has the species, backgrounds and starting gear for the new character guide. The free rules credited below cover the class basics, most species and five backgrounds. The rest are short unofficial summaries.
 

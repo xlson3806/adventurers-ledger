@@ -446,7 +446,11 @@ body[data-guide] main > .page { display: none; }
 .cr-block { display: grid; gap: 4px; padding-top: 6px; } .pk-desc .cr-block { padding: 0 0 6px; }
 .cr-saves { align-items: center; } .cr-warn { color: var(--danger); } .cr-notes { white-space: pre-wrap; font-size: 14px; }
 .cr-wide { grid-column: 1 / -1; }
-#crBox[data-empty] #crCards { display: none; }
+#crBox[data-empty] #crCards { display: none; } #crNone, #ptNone { margin: 0; }
+.cb-condbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 10px; } .cb-condbox h3 { margin: 0; } .cb-condbox .chips { align-items: center; flex: 1 1 200px; }
+.cb-allies { display: flex; flex-wrap: wrap; gap: 6px; } .cb-allies[hidden] { display: none; }
+.ally { display: inline-flex; gap: 8px; align-items: baseline; max-width: 100%; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); text-decoration: none; } .ally b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ally span { flex: none; color: var(--accent); }
+.ally:hover { border-color: var(--accent); } .ally[data-state="low"] span { color: var(--gold-ink); } .ally[data-state="crit"] span { color: var(--danger); }
 .cl-multi { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .cl-multi:empty { display: none; }
 .cl-multi > select { width: auto; max-width: 100%; }
@@ -698,6 +702,7 @@ h2, h3 { letter-spacing: .03em; }
 .tabs a[data-tab="character"] { --ribbon: var(--accent); }
 .tabs a[data-tab="spells"] { --ribbon: var(--indigo); }
 .tabs a[data-tab="inventory"] { --ribbon: var(--gold); }
+.tabs a[data-tab="allies"] { --ribbon: var(--accent); }
 .tabs a[data-tab="journal"] { --ribbon: var(--sepia); }
 .tabs a[aria-current="page"] { border-radius: 0 0 var(--r-sm) var(--r-sm);
   box-shadow: inset 0 3px 0 var(--ribbon, var(--accent)), inset 0 0 0 1px var(--line), 0 1px 2px rgb(40 25 10 / .18); }
@@ -834,6 +839,7 @@ td { padding: 4px; }
       <a href="#character" data-tab="character">Character</a>
       <a href="#spells" data-tab="spells">Spells</a>
       <a href="#inventory" data-tab="inventory">Inventory</a>
+      <a href="#allies" data-tab="allies">Allies</a>
       <a href="#journal" data-tab="journal">Journal</a>
     </nav>
     <div class="bar-tools">
@@ -905,42 +911,8 @@ td { padding: 4px; }
   </div>
   <div id="cbForm" class="page" style="gap:8px" hidden></div>
 
-  <div class="box">
-    <div class="box-head"><h3>Conditions</h3></div>
-    <div class="chips" id="cbConds"></div>
-  </div>
-
-  <div class="box" id="ptBox" hidden>
-    <div class="box-head"><h3>Party</h3></div>
-    <div class="spell-tools" id="ptTools"></div>
-    <div class="pt-list" id="ptList"></div>
-  </div>
-
-  <div class="box" id="crBox">
-    <div class="box-head"><h3>Creatures you control</h3><button class="btn small" type="button" id="crAdd">Add a creature</button></div>
-    <div class="box" id="crPicker" hidden style="background:var(--paper)">
-      <div class="box-head"><h3>Creature list</h3><button type="button" class="x" id="crClose" aria-label="Close creature list">×</button></div>
-      <div class="inv-tools">
-        <input id="crSearch" type="search" placeholder="Search by name or spell, e.g. wolf, summon beast" aria-label="Search creatures">
-        <select id="crType" aria-label="Filter by creature type"></select>
-        <select id="crMax" aria-label="Filter by challenge rating"></select>
-        <select id="crSource" aria-label="Filter by where the creature is from"></select>
-      </div>
-      <div class="inv-tools">
-        <label id="crAsBox" hidden>Add as <select id="crAs"><option value="ally">Creature I control</option><option value="shape">My Wild Shape</option></select></label>
-        <label id="crSlotBox">Spell slot used <select id="crSlot"><option value="0">Lowest</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option><option value="5">5th</option><option value="6">6th</option><option value="7">7th</option><option value="8">8th</option><option value="9">9th</option></select></label>
-        <button class="btn small" type="button" id="crBlank">Make my own</button>
-      </div>
-      <div class="hint" id="crCount" role="status">Loading creatures…</div>
-      <div class="pk-list" id="crList" style="background:var(--card)"></div>
-      <details class="hint"><summary>About the creature list</summary>
-        <p>Entries marked "Free rules" come from the rules credited below. The ones marked "summary" are short unofficial summaries, so check them against your book.</p>
-        <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>, and material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. Both are licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
-        <p>The text was reformatted for this page.</p>
-      </details>
-    </div>
-    <div class="cards" id="crCards"></div>
-  </div>
+  <div class="box cb-condbox"><h3>Conditions</h3><div class="chips" id="cbConds"></div></div>
+  <div class="cb-allies" id="cbAllies" hidden></div>
 
   <div class="cb-grid">
     <div class="box cb-turn">
@@ -1338,6 +1310,43 @@ td { padding: 4px; }
     </div>
     <div class="cards" id="items"></div>
   </div>
+</section>
+
+<!-- ===================== ALLIES ===================== -->
+<section class="page" id="page-allies" data-page="allies" hidden>
+  <div class="box" id="ptBox" hidden>
+    <div class="box-head"><h3>Party</h3></div>
+    <div class="spell-tools" id="ptTools"></div>
+    <div class="pt-list" id="ptList"></div>
+  </div>
+
+  <div class="box" id="crBox">
+    <div class="box-head"><h3>Creatures you control</h3><button class="btn small" type="button" id="crAdd">Add a creature</button></div>
+    <div class="box" id="crPicker" hidden style="background:var(--paper)">
+      <div class="box-head"><h3>Creature list</h3><button type="button" class="x" id="crClose" aria-label="Close creature list">×</button></div>
+      <div class="inv-tools">
+        <input id="crSearch" type="search" placeholder="Search by name or spell, e.g. wolf, summon beast" aria-label="Search creatures">
+        <select id="crType" aria-label="Filter by creature type"></select>
+        <select id="crMax" aria-label="Filter by challenge rating"></select>
+        <select id="crSource" aria-label="Filter by where the creature is from"></select>
+      </div>
+      <div class="inv-tools">
+        <label id="crAsBox" hidden>Add as <select id="crAs"><option value="ally">Creature I control</option><option value="shape">My Wild Shape</option></select></label>
+        <label id="crSlotBox">Spell slot used <select id="crSlot"><option value="0">Lowest</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option><option value="5">5th</option><option value="6">6th</option><option value="7">7th</option><option value="8">8th</option><option value="9">9th</option></select></label>
+        <button class="btn small" type="button" id="crBlank">Make my own</button>
+      </div>
+      <div class="hint" id="crCount" role="status">Loading creatures…</div>
+      <div class="pk-list" id="crList" style="background:var(--card)"></div>
+      <details class="hint"><summary>About the creature list</summary>
+        <p>Entries marked "Free rules" come from the rules credited below. The ones marked "summary" are short unofficial summaries, so check them against your book.</p>
+        <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>, and material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. Both are licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
+        <p>The text was reformatted for this page.</p>
+      </details>
+    </div>
+    <p class="hint" id="crNone">Pets, familiars, summons and mounts go here, each with its own HP, attacks and saves.</p>
+    <div class="cards" id="crCards"></div>
+  </div>
+  <p class="hint" id="ptNone">To see your friends' characters here, open the sheet on its Claude page while signed in, as someone invited to it.</p>
 </section>
 
 <!-- ===================== JOURNAL ===================== -->
@@ -3880,6 +3889,7 @@ function startForm(i) {
   compute(); renderCombat(); touch(); toast(n + ": transformed");
 }
 function endForm(n) { state.activeForms = (state.activeForms || []).filter(f => f !== n); compute(); renderCombat(); touch(); }
+let condsOpen = false;   // the full list of conditions is showing
 function renderCombat() {
   if (!$("#page-combat")) return;
   // Only forms that still exist count, so a deleted form can't leave its actions behind.
@@ -3898,7 +3908,7 @@ function renderCombat() {
   // conditions
   const conds = $("#cbConds"); conds.textContent = "";
   const active = new Set(state.conditions || []);
-  CONDITIONS.forEach(c => {
+  CONDITIONS.filter(c => condsOpen || active.has(c)).forEach(c => {
     const b = el("button", "cond" + (active.has(c) ? " on" : ""), c); b.type = "button"; b.setAttribute("aria-pressed", String(active.has(c)));
     b.onclick = () => { const s = new Set(state.conditions || []); s.has(c) ? s.delete(c) : s.add(c); state.conditions = [...s]; renderCombat(); touch(); };
     conds.append(b);
@@ -3907,7 +3917,10 @@ function renderCombat() {
   const exSel = el("select"); exSel.id = "cbExh"; exSel.setAttribute("aria-label", "Exhaustion level");
   exSel.innerHTML = [0,1,2,3,4,5,6].map(n => `<option value="${n}">${n}</option>`).join(""); exSel.value = String(num(state.exhaustion));
   exSel.onchange = () => { state.exhaustion = exSel.value === "0" ? "" : exSel.value; renderCombat(); touch(); };
-  ex.append(exSel); if (num(state.exhaustion)) ex.classList.add("on"); conds.append(ex);
+  ex.append(exSel); if (num(state.exhaustion)) ex.classList.add("on"); if (condsOpen || num(state.exhaustion)) conds.append(ex);
+  if (!conds.childElementCount) conds.append(el("span", "hint", "None"));
+  const more = el("button", "btn small", condsOpen ? "Done" : "Add or change"); more.type = "button"; more.id = "cbCondMore"; more.setAttribute("aria-expanded", String(condsOpen));
+  more.onclick = () => { condsOpen = !condsOpen; renderCombat(); $("#cbCondMore").focus({ preventScroll: true }); }; conds.append(more);
   // defenses
   const df = $("#cbDef"); df.textContent = "";
   [["Resistant", state.resist, "res"], ["Immune", state.immune, "imm"], ["Vulnerable", state.vuln, "vul"], ["Can't be", state.condImmune, "imm"]].forEach(([label, v, cls]) => {
@@ -4323,7 +4336,7 @@ function applyLock() {
   document.body.toggleAttribute("data-locked", locked);
   const b = $("#btnLock"); b.textContent = locked ? "Unlock sheet" : "Lock sheet"; b.setAttribute("aria-pressed", String(locked));
   document.querySelectorAll("main input, main select, main textarea").forEach(e => {
-    if (e.closest("#page-combat") || e.closest("#page-journal") || e.closest("#picker") || e.closest("#ipicker") || e.closest("#fpicker") || e.closest("#importPanel")) return;
+    if (e.closest("#page-combat") || e.closest("#page-allies") || e.closest("#page-journal") || e.closest("#picker") || e.closest("#ipicker") || e.closest("#fpicker") || e.closest("#importPanel")) return;
     const live = LIVE_IDS.has(e.id) || /^sl\d_\d+$/.test(e.id) || /^it\d+[qe]$/.test(e.id) || !!e.dataset.live;
     const off = locked && !live;
     if (e.type === "checkbox" || e.tagName === "SELECT") e.disabled = off; else e.readOnly = off;
@@ -4336,9 +4349,9 @@ $("#btnLock").onclick = () => {
 
 /* ---------- tabs ---------- */
 function showTab() {
-  const t = ["combat","character","spells","inventory","journal"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "character";
+  const t = ["combat","character","spells","inventory","allies","journal"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "character";
   document.querySelectorAll("[data-page]").forEach(p => p.hidden = p.dataset.page !== t);
-  if (t === "combat") renderCombat();
+  if (t === "combat" || t === "allies") renderCombat();
   document.querySelectorAll("[data-tab]").forEach(a => { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
 }
 window.addEventListener("hashchange", () => { hideGuide(); showTab(); window.scrollTo(0, 0); });
@@ -4631,11 +4644,22 @@ function queueParty() {
     partyWrite(() => partyMine() && party.col.doc(party.uid).set({ char: m.char, exact: !!m.exact, card, at: Date.now() }));
   }, 1200);
 }
+// One line on the Combat page: who is with you and how they are doing. Each opens the Allies page.
+function renderAllyStrip() {
+  const box = $("#cbAllies"); if (!box) return; box.textContent = "";
+  const add = (name, hp, state) => { const a = el("a", "ally"); a.href = "#allies"; a.dataset.state = state; a.append(el("b", null, name), el("span", "num", hp)); box.append(a); };
+  const level = (hp, mx) => mx && hp <= mx / 4 ? "crit" : mx && hp <= mx / 2 ? "low" : "ok";
+  (state.creatures || []).forEach(c => add(c.name || "Creature", c.own ? "Wild Shape" : `${num(c.hpCur)}/${num(c.hpMax)}`, c.own ? "ok" : level(num(c.hpCur), num(c.hpMax))));
+  if (party && party.ready && !party.denied) Object.entries(party.docs).filter(([id]) => id !== party.uid).forEach(([, v]) => {
+    const c = v.card, hp = Number(c.hp) || 0, mx = Number(c.max) || 0, exact = v.exact && mx;
+    add(str(c.name, 30) || "Unnamed", exact ? `${hp}/${mx}` : str(c.look, 12), exact ? level(hp, mx) : { Down: "crit", Bloodied: "low" }[c.look] || "ok"); });
+  box.hidden = !box.childElementCount;
+}
 function renderParty() {
   const box = $("#ptBox"); if (!box) return;
   // Someone who can neither see nor join the party gets no box at all.
-  if (!party || (party.denied && party.write !== true) || (!party.ready && !party.denied)) { box.hidden = true; return; }
-  box.hidden = false; const mine = partyMine(), tools = $("#ptTools"), list = $("#ptList"); tools.textContent = ""; list.textContent = "";
+  if (!party || (party.denied && party.write !== true) || (!party.ready && !party.denied)) { box.hidden = true; $("#ptNone").hidden = false; renderAllyStrip(); return; }
+  box.hidden = false; $("#ptNone").hidden = true; renderAllyStrip(); const mine = partyMine(), tools = $("#ptTools"), list = $("#ptList"); tools.textContent = ""; list.textContent = "";
   const btn = (t, cls, on) => { const b = el("button", "btn small" + (cls ? " " + cls : ""), t); b.type = "button"; b.onclick = on; return b; };
   if (party.write === false && !mine) tools.append(el("span", "hint", "To share your own character, ask the page's owner to invite you as an editor."));
   else if (!mine) tools.append(btn(`Share ${state.name || "this character"}`, "primary", () => shareParty(true)), el("span", "hint", "The group sees your name, class, level, HP, AC, conditions and concentration. Nothing else on your sheet is shared."));
@@ -5770,7 +5794,7 @@ function rollCreatureAction(c, a) {
 }
 function renderCreatures() {
   const box = $("#crCards"); if (!box) return; const list = state.creatures || []; box.textContent = "";
-  $("#crBox").toggleAttribute("data-empty", !list.length);
+  $("#crBox").toggleAttribute("data-empty", !list.length); $("#crNone").hidden = !!list.length; renderAllyStrip();
   list.forEach((c, i) => {
     const card = el("article", "card cr-card"), cur = num(c.hpCur), mx = num(c.hpMax), btn = (t, cls, on, title) => { const b = el("button", "btn small" + (cls ? " " + cls : ""), t); b.type = "button"; b.onclick = on; if (title) b.title = title; return b; };
     const top = el("div", "card-top"), h = el("div", "cr-name"); h.append(el("b", null, c.name || "Creature"), el("span", "hint", [c.shape ? "Your Wild Shape" : "", c.kind].filter(Boolean).join(" · "))); top.append(h);
@@ -5812,7 +5836,7 @@ function creatureForm(c, i) {
   return f;
 }
 async function openCreaturePicker(search, slot) {
-  const p = $("#crPicker"); p.hidden = false; if (location.hash !== "#combat") location.hash = "#combat"; p.scrollIntoView({ block: "start", behavior: "smooth" });
+  const p = $("#crPicker"); p.hidden = false; if (location.hash !== "#allies") location.hash = "#allies"; p.scrollIntoView({ block: "start", behavior: "smooth" });
   try {
     await loadCreatures();
     if (!$("#crType").options.length) {
