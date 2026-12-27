@@ -267,6 +267,16 @@ select optgroup { font-style: normal; font-weight: 700; }
 .cb-conc .btn { margin-left: auto; }
 .cond { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 4px 11px; font-size: 14px; cursor: pointer; }
 .cond.on { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); font-weight: 700; }
+.cond-on { display: inline-flex; align-items: center; } .cond-on .x, .fx-own .x { min-width: 30px; }
+.cond-help { flex: 1 1 100%; display: grid; gap: 6px; font-size: 15px; } .cond-help p { margin: 0; }
+.cb-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; } .cb-pair > [data-open] { grid-column: 1 / -1; }
+.fx-list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 340px; } #cbFx { align-items: flex-start; }
+.fx-row { display: flex; align-items: center; gap: 8px; padding: 3px 4px 3px 12px; border-radius: var(--r-sm); background: var(--accent-soft); max-width: 100%; }
+.fx-text { flex: 1 1 auto; min-width: 0; padding-block: 3px; } .fx-text select { margin: 2px 0 2px 8px; } .fx-text b { color: var(--accent); } .fx-row .x { margin-left: auto; }
+.fx-row select, .hp-adjust select { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); padding: 4px 6px; font-size: 15px; }
+.fx-panel { flex: 1 1 100%; display: grid; gap: 8px; } .fx-panel[hidden] { display: none; } .fx-new { justify-self: start; } .fx-own { display: inline-flex; align-items: center; }
+.fx-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; align-items: end; } .fx-form .wide { grid-column: span 2; } .fx-acts { grid-column: 1 / -1; display: flex; gap: 8px; }
+.dmg-note { margin-top: 6px; } .stat.boosted b { color: var(--accent); }
 .cond.exh { display: inline-flex; align-items: center; gap: 6px; }
 .cond.exh select { border: 0; background: transparent; font-weight: 700; }
 .cb-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -530,7 +540,7 @@ body[data-guide] main > .page { display: none; }
   .brand { font-size: 17px; }
   .brand-btn .brand { display: none; }
   .cm-cur { font-family: var(--font-display); font-size: 19px; font-weight: 400; color: var(--ink); max-width: 60vw; }
-  .cb-top, .cb-grid { grid-template-columns: minmax(0, 1fr); }
+  .cb-top, .cb-grid, .cb-pair { grid-template-columns: minmax(0, 1fr); }
   .cb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cb-big { font-size: 44px; }
   .cb-saves { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -837,7 +847,7 @@ td { padding: 4px; }
           <button class="btn small warn" type="button" id="cmDel">Delete</button>
         </div>
         <div class="cm-actions">
-          <button class="btn small" id="btnFx" type="button" title="Animations when you use a spell, attack or ability">Effects: on</button>
+          <button class="btn small" id="btnFx" type="button" title="Animations when you use a spell, attack or ability">Spell visuals: on</button>
           <button class="btn small" id="btnDice" type="button" title="Roll dice by pressing the numbers on the sheet">Dice: on</button>
         </div>
         <div class="cm-actions edit-only">
@@ -891,10 +901,12 @@ td { padding: 4px; }
       <div class="hpbar" data-hpbar><i></i></div>
       <div class="hp-adjust">
         <input id="cbAmt" type="number" min="0" inputmode="numeric" placeholder="Amount" aria-label="Amount of HP" class="num">
+        <select id="cbType" aria-label="Damage type" title="Damage type"></select>
         <button class="btn warn" type="button" id="cbDmg">Damage</button>
         <button class="btn" type="button" id="cbHeal">Heal</button>
         <button class="btn" type="button" id="cbTemp">Set temp HP</button>
       </div>
+      <div class="dmg-note hint" id="cbDmgNote" aria-live="polite" hidden></div>
       <div class="cb-death" id="cbDeath" hidden>
         <span class="lbl">Death saves</span>
         <label>Successes <span class="ticks"><input type="checkbox" id="cds0" data-bind="dsS.0" aria-label="Success 1"><input type="checkbox" id="cds1" data-bind="dsS.1" aria-label="Success 2"><input type="checkbox" id="cds2" data-bind="dsS.2" aria-label="Success 3"></span></label>
@@ -923,7 +935,10 @@ td { padding: 4px; }
   </div>
   <div id="cbForm" class="page" style="gap:8px" hidden></div>
 
-  <div class="box cb-condbox"><h3>Conditions</h3><div class="chips" id="cbConds"></div></div>
+  <div class="cb-pair">
+    <div class="box cb-condbox"><h3>Conditions</h3><div class="chips" id="cbConds"></div><div id="cbCondHelp" class="cond-help" hidden></div></div>
+    <div class="box cb-condbox" id="cbFx"><h3>Active effects</h3><div class="fx-list" id="cbFxList"></div><div id="cbFxPanel" class="fx-panel" hidden></div></div>
+  </div>
   <div class="cb-allies" id="cbAllies" hidden></div>
 
   <div class="cb-grid">
@@ -1077,11 +1092,13 @@ td { padding: 4px; }
           <div class="hpbar" id="hpbar" data-hpbar><i></i></div>
           <div class="hp-adjust">
             <input id="hpAmt" type="number" min="0" placeholder="Amount" aria-label="HP amount" class="num">
+            <select id="hpType" aria-label="Damage type" title="Damage type"></select>
             <button class="btn small warn" type="button" id="btnDmg">Take damage</button>
             <button class="btn small" type="button" id="btnHeal">Heal</button>
             <button class="btn small" type="button" id="btnShortRest" title="Spend hit dice and restore short-rest abilities">Short rest</button>
             <button class="btn small" type="button" id="btnRest" title="Restores HP and spell slots, clears death saves">Long rest</button>
           </div>
+          <div class="dmg-note hint" id="hpDmgNote" aria-live="polite" hidden></div>
         </div>
         <div class="two">
           <div class="grid2" style="gap:10px">
@@ -1438,7 +1455,7 @@ function defaults() {
     traits: "", ideals: "", bonds: "", flaws: "", age: "", height: "", weight: "", eyes: "", skin: "", hair: "", backstory: "",
     spellClass: "", spellAbility: "", spellNotes: "", slots, spells: [],
     coins: { cp: "", sp: "", ep: "", gp: "", pp: "" }, items: [],
-    conditions: [], exhaustion: "", concentration: "", feats: [], abilities: [], activeForms: [], creatures: [],
+    conditions: [], exhaustion: "", concentration: "", feats: [], abilities: [], activeForms: [], creatures: [], effects: [],
     resist: "", immune: "", vuln: "", condImmune: "",
     classId: "", subclassName: "", counters: {}, multi: [], hdUsed: {},
     combatRole: "", healBonus: "", healBonusLvl: false, spellBonus: ""
@@ -2014,26 +2031,31 @@ function rerender(what) {
 /* ---------- derived numbers ---------- */
 const profBonus = () => Math.ceil(Math.min(20, Math.max(1, Math.floor(num(state.level)) || 1)) / 4) + 1;
 const abMod = a => Math.floor((num(state[a]) - 10) / 2);
+// What a weapon does right now, with the active effects in it. same/other: the extra damage of its own type and of other types.
 function calcWeapon(w) {
-  const m = w.abil === "finesse" ? Math.max(abMod("str"), abMod("dex")) : w.abil === "none" || !w.abil ? 0 : abMod(w.abil);
-  const mg = num(w.magic), dm = m + mg;
-  return { atk: fmt(m + (w.prof ? profBonus() : 0) + mg),
-    dmg: w.dice ? `${w.dice} ${dm ? (dm > 0 ? "+ " + dm : "− " + Math.abs(dm)) : ""}`.trim() : (dm ? fmt(dm) : "–") };
+  const tags = weaponTags(w), m = !w.abil || w.abil === "none" ? 0 : abMod(weaponAbil(w));
+  const mg = num(w.magic), hit = m + (w.prof ? profBonus() : 0) + mg + fxFlat("attack", "", tags), extra = fxDamage(tags), type = String(w.type || "").trim().toLowerCase();
+  const same = extra.filter(d => !d.type || d.type === type), other = extra.filter(d => !same.includes(d)), dm = m + mg + same.reduce((s, d) => s + d.p.flat, 0), sd = same.flatMap(d => d.p.dice);
+  const plus = p => { const t = diceText(p); return /^−/.test(t) ? " − " + t.slice(1) : " + " + t; }, dice = fxBonus("attack", "", tags).filter(b => !b.e.offer && b.p.dice.length);
+  return { hit, base: m + mg, extra, atk: fmt(hit) + dice.map(b => plus({ dice: b.p.dice, flat: 0 })).join(""),
+    dmg: (w.dice ? `${w.dice} ${dm ? (dm > 0 ? "+ " + dm : "− " + Math.abs(dm)) : ""}`.trim() : (dm ? fmt(dm) : sd.length ? "0" : "–")) + (sd.length ? plus({ dice: sd, flat: 0 }) : ""),
+    more: other.map(d => plus(d.p) + " " + d.type).join("") };
 }
 // compute() looks the outputs up once, and only text that changed is written, so typing stays quick on a long sheet.
 let outs = {};
 function out(k, v) { v = String(v); (outs[k] || []).forEach(e => { if (e.textContent !== v) e.textContent = v; }); }
 function compute() {
+  fxPrune();
   outs = {}; document.querySelectorAll("[data-out]").forEach(e => (outs[e.dataset.out] = outs[e.dataset.out] || []).push(e));
   const lvl = Math.min(20, Math.max(1, Math.floor(num(state.level)) || 1));
   const pb = Math.ceil(lvl / 4) + 1;
   const mod = a => Math.floor((num(state[a]) - 10) / 2);
   out("pb", fmt(pb));
-  ABIL.forEach(a => { out("mod." + a, fmt(mod(a))); out("save." + a, fmt(mod(a) + (state.saves[a] ? pb : 0))); });
+  ABIL.forEach(a => { out("mod." + a, fmt(mod(a))); out("save." + a, fmt(saveMod(a))); });
   const sk = {};
-  SKILLS.forEach(([k, , a]) => { sk[k] = mod(a) + (state.skills[k] || 0) * pb; out("skill." + k, fmt(sk[k])); });
+  SKILLS.forEach(([k, , a]) => { sk[k] = skillMod(k); out("skill." + k, fmt(sk[k])); });
   out("pp", 10 + sk.perception); out("pi", 10 + sk.insight); out("pinv", 10 + sk.investigation);
-  out("init", fmt(mod("dex") + num(state.initMisc)));
+  out("init", fmt(initMod()));
   const acr = armorClass();
   $("#acTotal").textContent = "AC " + acr.total;
   $("#acBreak").textContent = acr.text + (String(acr.total) === String(state.ac).trim() ? " · matches your AC" : "");
@@ -2048,18 +2070,17 @@ function compute() {
     bar.dataset.state = pct <= 25 ? "crit" : pct <= 50 ? "low" : "ok";
   });
   out("hpCur", state.hpCur === "" ? "–" : num(state.hpCur)); out("hpMax", state.hpMax === "" ? "–" : num(state.hpMax)); out("hpTemp", num(state.hpTemp));
-  out("acNow", state.ac || "–"); out("speedNow", speedLabel(state.speed, activeFormAbilities()));
+  [["acNow", acNow()], ["speedNow", speedNow()]].forEach(([k, x]) => { out(k, x.v); (outs[k] || []).forEach(n => { const s = n.closest(".stat"); if (s) { s.classList.toggle("boosted", !!x.why); s.title = x.why; } }); });
   out("cbName", state.name || "Your character");
   out("cbSub", [state.race, state.multi.length ? classSplitLevels(state).map(c => `${baseClassName(c.name)} ${c.level}`).join(" / ") : [state.cls, state.subclass].filter(Boolean).join(" · "), state.level ? "level " + state.level : ""].filter(Boolean).join(" · "));
   const cd = $("#cbDeath"); if (cd) cd.hidden = !(state.hpMax !== "" && num(state.hpCur) <= 0);
 
   // weapons
-  state.weapons.forEach((w, i) => { const c = calcWeapon(w); out(`w.${i}.atk`, c.atk); out(`w.${i}.dmg`, c.dmg); });
+  state.weapons.forEach((w, i) => { const c = calcWeapon(w); out(`w.${i}.atk`, c.atk); out(`w.${i}.dmg`, c.dmg + c.more); });
 
   // spells
-  const sa = state.spellAbility;
-  out("dc", sa ? 8 + pb + mod(sa) + num(state.spellBonus) : "–");
-  out("satk", sa ? fmt(pb + mod(sa) + num(state.spellBonus)) : "–");
+  out("dc", spellDc() == null ? "–" : spellDc());
+  out("satk", spellAtk() == null ? "–" : fmt(spellAtk()));
   out("prepCount", state.spells.filter(s => num(s.lvl) > 0 && s.prep).length);
   for (let l = 1; l <= 9; l++) {
     const el = document.querySelector(`[data-slotinfo="${l}"]`); if (!el) continue;
@@ -2078,10 +2099,12 @@ function compute() {
   $("#tWeight").classList.toggle("over", wt > cap);
   out("value", r(val).toLocaleString() + " gp"); out("wealth", r(val + coinGp).toLocaleString() + " gp");
   out("attune", att + " / 3"); $("#tAttune").classList.toggle("over", att > 3);
+  paintDamage();
 }
 
 /* ---------- HP + rest ---------- */
-function applyDamage(amt) {
+// say: what to tell first, such as why the damage was halved.
+function applyDamage(amt, say) {
   amt = Math.floor(num(amt)); if (amt <= 0) return false;
   const total = amt;
   const tmp = num(state.hpTemp); const absorbed = Math.min(tmp, amt);
@@ -2090,7 +2113,8 @@ function applyDamage(amt) {
   fill(document); compute(); touch();
   if (state.concentration) {
     const dc = Math.min(charEdition() === "2024" ? 30 : Infinity, Math.max(10, Math.floor(total / 2)));
-    if (diceOn) diceForConcentration(dc); else toast(`Concentration check: Con save DC ${dc}`);
+    if (diceOn) diceForConcentration(dc); else toast(`${say ? say + " " : ""}Concentration check: Con save DC ${dc}`);
+    if (say && diceOn) toast(say);
   }
   return true;
 }
@@ -2100,9 +2124,7 @@ function applyHeal(amt) {
   state.hpCur = String(v); state.dsS = [false,false,false]; state.dsF = [false,false,false];
   fill(document); compute(); touch(); return true;
 }
-$("#btnDmg").onclick = () => { if (applyDamage($("#hpAmt").value)) $("#hpAmt").value = ""; };
 $("#btnHeal").onclick = () => { if (applyHeal($("#hpAmt").value)) $("#hpAmt").value = ""; };
-$("#cbDmg").onclick = () => { if (applyDamage($("#cbAmt").value)) $("#cbAmt").value = ""; };
 $("#cbHeal").onclick = () => { if (applyHeal($("#cbAmt").value)) $("#cbAmt").value = ""; };
 $("#cbTemp").onclick = () => {
   const v = Math.floor(num($("#cbAmt").value)); if (v <= 0) return;
@@ -2112,7 +2134,7 @@ $("#cbTemp").onclick = () => {
 $("#btnRest").onclick = $("#cbLongRest").onclick = () => {
   const snap = JSON.stringify(state); $("#srPanel").hidden = true;
   if (state.hpMax !== "") state.hpCur = state.hpMax;
-  state.hpTemp = ""; state.dsS = [false,false,false]; state.dsF = [false,false,false]; state.concentration = ""; state.activeForms = []; state.turn = { on: false };
+  state.hpTemp = ""; state.dsS = [false,false,false]; state.dsF = [false,false,false]; state.concentration = ""; state.activeForms = []; state.turn = { on: false }; fxRest(true);
   state.creatures = state.creatures.filter(c => !c.shape && !c.conc); state.creatures.forEach(c => { c.hpCur = c.hpMax; c.hpTemp = ""; });
   { const hd = parseHitDice(state.hitDice, state.level); state.hitDiceLeft = String(longRestHitDiceLeft(hd.count, state.hitDiceLeft === "" ? hd.count : state.hitDiceLeft)); state.hdUsed = hdUsedAfter(state.hdUsed, hd.count - num(state.hitDiceLeft)); }
   restAbilities(["Short rest", "Long rest", "Dawn"]); renderAbilities();
@@ -3000,19 +3022,21 @@ const diceMods = () => { const m = {}; ABIL.forEach(a => { m[a] = abMod(a); }); 
 let castAs = "";
 const castAbil = () => castAs || state.spellAbility;
 const asSpell = (sp, fn) => { const was = castAs; castAs = (sp && sp.abil) || ""; try { return fn(); } finally { castAs = was; } };
-const spellAtk = () => castAbil() ? profBonus() + abMod(castAbil()) + num(state.spellBonus) : null;
-const spellDc = () => castAbil() ? 8 + profBonus() + abMod(castAbil()) + num(state.spellBonus) : null;
-const skillMod = k => { const s = SKILLS.find(x => x[0] === k); return abMod(s[2]) + (state.skills[k] || 0) * profBonus(); };
-const saveMod = a => abMod(a) + (state.saves[a] ? profBonus() : 0);
-const initMod = () => abMod("dex") + num(state.initMisc);
+const spellAtk = () => castAbil() ? profBonus() + abMod(castAbil()) + num(state.spellBonus) + fxFlat("attack", "", ["spell"]) : null;
+const spellDc = () => castAbil() ? 8 + profBonus() + abMod(castAbil()) + num(state.spellBonus) + fxLive().reduce((n, e) => n + (e.dc ? fxRoll(e.dc).flat : 0), 0) : null;
+const skillMod = k => { const s = SKILLS.find(x => x[0] === k); return abMod(s[2]) + (state.skills[k] || 0) * profBonus() + fxFlat("check", s[2]); };
+const saveMod = (a, tags) => abMod(a) + (state.saves[a] ? profBonus() : 0) + fxFlat("save", a, tags);
+const initMod = () => abMod("dex") + num(state.initMisc) + fxFlat("check", "dex");
 // Conditions that matter for a roll. Only a reminder: the player decides. kind: "attack", "check" or "save".
-function rollReminders(kind, abil) {
+function rollReminders(kind, abil, tags) {
   const on = c => (state.conditions || []).includes(c), out = [], ex = Math.min(6, num(state.exhaustion)), new24 = charEdition() === "2024";
   const dis = kind === "attack" ? ["Blinded", "Frightened", "Poisoned", "Prone", "Restrained"] : kind === "check" ? ["Frightened", "Poisoned"] : abil === "dex" ? ["Restrained"] : [];
   dis.filter(on).forEach(c => out.push(`${c}: disadvantage`));
   if (kind === "attack" && on("Invisible")) out.push("Invisible: advantage");
   if (kind === "save" && (abil === "str" || abil === "dex")) ["Paralyzed", "Petrified", "Stunned", "Unconscious"].filter(on).forEach(c => out.push(`${c}: fails automatically`));
   if (ex) { if (new24) out.push(`Exhaustion: −${ex * 2}`); else if (kind === "check" || ex >= 3) out.push("Exhaustion: disadvantage"); }
+  const keys = [kind, kind + "." + abil, ...(tags || [])];
+  fxLive().forEach(e => { if ((e.adv || []).some(k => keys.includes(k))) out.push(`${e.name}: advantage${e.target ? " on its target" : ""}`); if ((e.dis || []).some(k => keys.includes(k))) out.push(`${e.name}: disadvantage`); });
   return out;
 }
 let dice = null, diceLog = [];   // the roll on show, and this visit's rolls
@@ -3050,13 +3074,18 @@ function paintDice() {
 }
 // Roll a d20. o: {title, label, mod, sub, kind, abil, judge(total, natural) -> {note, tone, acts}}
 function rollD20(o) {
-  const rolls = [rollDie(20)]; let keep = "";
-  const d = { title: o.title, sub: o.sub || "", reminders: rollReminders(o.kind, o.abil) };
+  const rolls = [rollDie(20)], fx = fxBonus(o.kind, o.abil, o.tags); let keep = "", offers = fx.filter(b => b.e.offer);
+  // Dice from active effects (Bless, Bane) are rolled once and stay when a second d20 joins.
+  const extra = b => { const r = rollParsed({ dice: b.p.dice, flat: 0 }); return { name: b.name, total: r.total, text: `${/^−/.test(r.detail) ? "− " + r.detail.slice(1) : "+ " + r.detail} ${b.name}`, dice: r.dice, seen: false }; };
+  const plus = fx.filter(b => !b.e.offer && b.p.dice.length).map(extra);
+  const d = { title: o.title, sub: o.sub || "", reminders: rollReminders(o.kind, o.abil, o.tags) };
   const settle = same => {
-    const nat = keep === "dis" ? Math.min(...rolls) : Math.max(...rolls), total = nat + o.mod, j = (o.judge && o.judge(total, nat)) || {};
+    const nat = keep === "dis" ? Math.min(...rolls) : Math.max(...rolls), total = nat + o.mod + plus.reduce((s, x) => s + x.total, 0), j = (o.judge && o.judge(total, nat)) || {};
     const out = rolls.length > 1 ? rolls.indexOf(keep === "adv" ? Math.min(...rolls) : Math.max(...rolls)) : -1;   // the d20 that doesn't count
-    d.res = { total, flat: o.mod, dc: o.dc, dice: rolls.map((v, i) => ({ d: 20, v, still: i < rolls.length - 1, drop: i === out })), label: (o.label || "") + (keep ? (o.label ? " with " : "With ") + (keep === "adv" ? "advantage" : "disadvantage") : ""), detail: `d20 (${rolls.join(", ")}) ${o.mod < 0 ? "−" : "+"} ${Math.abs(o.mod)}`, note: j.note || (nat === 20 ? "Natural 20" : nat === 1 ? "Natural 1" : ""), tone: j.tone || (nat === 20 ? "good" : nat === 1 ? "bad" : "") };
+    d.res = { total, flat: o.mod, dc: o.dc, dice: [...rolls.map((v, i) => ({ d: 20, v, still: rolls.seen > i, drop: i === out })), ...plus.flatMap(x => x.dice.map(q => ({ ...q, still: x.seen })))], label: (o.label || "") + (keep ? (o.label ? " with " : "With ") + (keep === "adv" ? "advantage" : "disadvantage") : ""), detail: `d20 (${rolls.join(", ")}) ${o.mod < 0 ? "−" : "+"} ${Math.abs(o.mod)}${plus.map(x => " " + x.text).join("")}`, note: j.note || (nat === 20 ? "Natural 20" : nat === 1 ? "Natural 1" : ""), tone: j.tone || (nat === 20 ? "good" : nat === 1 ? "bad" : "") };
+    rolls.seen = rolls.length; plus.forEach(x => { x.seen = true; });
     d.acts = [...(j.acts || [])];
+    offers.forEach(b => d.acts.push({ label: `Add ${b.name} (${diceText(b.p)})`, title: b.e.once ? "Rolls it, adds it and uses it up" : "Rolls it and adds it", on: () => { offers = offers.filter(x => x !== b); plus.push(extra(b)); if (b.e.once) { fxDrop(e => e === b.e); fxRefresh(); } settle("same"); } }));
     const again = (label, k) => d.acts.push({ label, title: "Rolls a second d20 and uses the " + (k === "adv" ? "higher" : "lower"), on: () => { rolls.push(rollDie(20)); keep = k; settle("same"); } });
     if (!keep) { again("Advantage", "adv"); again("Disadvantage", "dis"); }
     if (o.more) d.acts.push(...o.more);
@@ -3116,17 +3145,17 @@ function weaponCrit(w) {
 }
 function rollAttack(o) {
   const from = o.crit || 20;
-  rollD20({ title: o.title, label: "Attack", mod: o.mod, sub: o.sub, kind: "attack", more: o.more, judge: (total, nat) => {
+  rollD20({ title: o.title, label: "Attack", mod: o.mod, sub: o.sub, kind: "attack", tags: o.tags, more: o.more, judge: (total, nat) => {
     const after = { title: o.title, sub: `Attack: ${total}${nat >= from ? " (critical hit)" : ""}` };
     return { note: nat >= from ? "Critical hit" : nat === 1 ? "Natural 1: misses" : "", tone: nat >= from ? "good" : "", acts: optionActs(o.opts, after, true, nat >= from) };
   } });
 }
 function rollWeapon(w) {
-  const c = calcWeapon(w), mod = parseDice(c.atk).flat, opts = [], flat = (parseDice(c.dmg.replace(String(w.dice || ""), "").trim() || "0") || { flat: 0 }).flat;
+  const c = calcWeapon(w), opts = [], flat = c.base;
   const add = (text, tag) => { const p = parseDice(text); if (!p) return; const x = { parts: [{ p: { dice: p.dice, flat: p.flat + flat }, type: String(w.type || "").trim().toLowerCase() }] }; x.label = diceText(x.parts[0].p) + (x.parts[0].type ? " " + x.parts[0].type : "") + tag; opts.push(x); };
-  if (w.dice) add(w.dice, ""); else if (flat) add("0", "");
+  if (w.dice) add(w.dice, ""); else if (flat || c.extra.length) add("0", "");
   const v = /versatile\s*\(?\s*(\d*d\d+)/i.exec(w.notes || ""); if (v && w.dice && v[1] !== String(w.dice).trim()) add(v[1], " (two hands)");
-  rollAttack({ title: w.name || "Attack", mod, opts, crit: weaponCrit(w) });
+  rollAttack({ title: w.name || "Attack", mod: c.hit, opts: fxAddDamage(opts, c.extra), crit: Math.min(weaponCrit(w), fxCrit()), tags: weaponTags(w) });
 }
 // What a spell can roll with this slot.
 const spellRolls = (sp, slot) => asSpell(sp, () => spellRollsNow(sp, slot));
@@ -3144,9 +3173,9 @@ function diceForSpellNow(sp, slot, auto) {
   const sum = effectSummary(text, { cantripLevel: num(sp.lvl) ? 0 : num(state.level) }), beams = /× (\d+ )?(\w+ )?beams/.exec(sum), more = slot > num(sp.lvl) && /^\+/.test(slotEffect(sp, slot)) ? slotEffect(sp, slot) : "";
   const sub = [!atk && save ? `${save[1]} save` + (dc != null ? `, DC ${dc}` : "") : "", beams ? beams[0].replace("× ", "") + ", roll each one" : "", more].filter(Boolean).join(" · ");
   if (atk && bonus != null) {
-    const go = () => rollAttack({ title, mod: bonus, opts, sub, more: [{ label: "Attack again", title: "For spells with more than one attack", on: () => go() }] });
+    const hits = fxAddDamage(opts, fxDamage(["spell"])), go = () => rollAttack({ title, mod: bonus, opts: hits, crit: fxCrit(), tags: ["spell"], sub, more: [{ label: "Attack again", title: "For spells with more than one attack", on: () => go() }] });
     if (auto) { go(); return true; }
-    showDice({ title, sub, acts: [{ label: `Attack ${fmt(bonus)}`, primary: true, on: go }, ...optionActs(opts, { title, sub }, true).map(a => ({ ...a, primary: false }))] }); return true;
+    showDice({ title, sub, acts: [{ label: `Attack ${fmt(bonus)}`, primary: true, on: go }, ...optionActs(hits, { title, sub }, true).map(a => ({ ...a, primary: false }))] }); return true;
   }
   const o = { title, sub: sub || (atk ? "Pick your spellcasting ability on the Spells page to roll attacks" : ""), half: !!save && /\bhalf\b/i.test(cut > 0 ? text.slice(0, cut) : text) };
   const acts = optionActs(opts, o, atk);
@@ -3170,11 +3199,11 @@ function diceForSlotDamage(title, dmg, type) {
 function rollKey(k) {
   if (!diceOn) return;
   const [kind, id] = k.split(".");
-  if (kind === "skill") { const s = SKILLS.find(x => x[0] === id); rollD20({ title: s[1], label: "Skill check", mod: skillMod(id), kind: "check", abil: s[2] }); }
+  if (kind === "skill") { const s = SKILLS.find(x => x[0] === id); rollD20({ title: s[1], label: "Skill check", mod: skillMod(id), kind: "check", abil: s[2], tags: ["skill." + id] }); }
   else if (kind === "save") rollD20({ title: `${ABN[id]} save`, label: "", mod: saveMod(id), kind: "save", abil: id });
-  else if (kind === "mod") rollD20({ title: `${ABN[id]} check`, label: "", mod: abMod(id), kind: "check", abil: id });
+  else if (kind === "mod") rollD20({ title: `${ABN[id]} check`, label: "", mod: abMod(id) + fxFlat("check", id), kind: "check", abil: id });
   else if (kind === "init") rollD20({ title: "Initiative", label: "", mod: initMod(), kind: "check", abil: "dex" });
-  else if (kind === "satk") { if (spellAtk() == null) toast("Pick your spellcasting ability on the Spells page first"); else rollD20({ title: "Spell attack", label: "", mod: spellAtk(), kind: "attack" }); }
+  else if (kind === "satk") { if (spellAtk() == null) toast("Pick your spellcasting ability on the Spells page first"); else rollD20({ title: "Spell attack", label: "", mod: spellAtk(), kind: "attack", tags: ["spell"] }); }
   else if (kind === "death") rollDeathSave();
 }
 function rollDeathSave() {
@@ -3190,11 +3219,11 @@ function rollDeathSave() {
 }
 // After taking damage while concentrating.
 function diceForConcentration(dc) {
-  const what = state.concentration, end = { label: "End concentration", on: () => { state.concentration = ""; renderCombat(); touch(); closeTray(); toast(`Stopped concentrating on ${what}`); } };
+  const what = state.concentration, end = { label: "End concentration", on: () => { state.concentration = ""; fxRefresh(); closeTray(); toast(`Stopped concentrating on ${what}`); } };
   if (state.hpMax !== "" && num(state.hpCur) <= 0) { showDice({ title: "Concentration", sub: `You're at 0 HP, so you lose ${what}.`, acts: [{ ...end, primary: true }] }); return; }
-  const go = () => rollD20({ title: "Concentration", sub: `${what} · DC ${dc}`, label: "Constitution save", mod: saveMod("con"), dc, kind: "save", abil: "con",
+  const go = () => rollD20({ title: "Concentration", sub: `${what} · DC ${dc}`, label: "Constitution save", mod: saveMod("con", ["conc"]), dc, kind: "save", abil: "con", tags: ["conc"],
     judge: t => t >= dc ? { note: "You keep concentrating", tone: "good" } : { note: "You lose concentration", tone: "bad", acts: [{ ...end, primary: true }] } });
-  showDice({ title: "Concentration", sub: `Constitution save, DC ${dc}, to keep ${what}`, acts: [{ label: `Roll ${fmt(saveMod("con"))}`, primary: true, on: go }] });
+  showDice({ title: "Concentration", sub: `Constitution save, DC ${dc}, to keep ${what}`, acts: [{ label: `Roll ${fmt(saveMod("con", ["conc"]))}`, primary: true, on: go }] });
 }
 function rollTyped(text) {
   const p = parseDice(text); if (!p || !p.dice.length) { toast("Type dice like 2d6 + 3"); return false; }
@@ -3508,7 +3537,7 @@ const Stage = (() => {
   const others = on => [...document.body.children].forEach(x => { if (x !== box && x.id !== "toast" && x.tagName !== "SCRIPT") x.inert = on; });
   function roll(d) {
     const r = d.res; stop(); if (box.hidden) back = { focus: document.activeElement, all: !$("#dice").hidden && $("#dice").hasAttribute("data-all") };
-    const all = r.dice.flatMap(tableDice); cur = { d, tone: r.tone || "", hidden: Math.max(0, all.length - MAX), d20: r.dice.every(x => x.d === 20) && r.dice.length < 3 };
+    const all = r.dice.flatMap(tableDice); cur = { d, tone: r.tone || "", hidden: Math.max(0, all.length - MAX), d20: r.dice[0].d === 20 && r.dice.length < 5 };
     box.removeAttribute("data-done"); box.removeAttribute("data-shake"); box.dataset.rolling = "1"; $("#stageTotal").textContent = "\u00a0"; $("#stageTotal").className = "stage-total num"; $("#stageMod").textContent = "\u00a0"; $("#stageMod").className = "stage-mod num";
     box.hidden = false; $("#dice").hidden = true; $("#diceOpen").hidden = true; others(true); text(); $("#stagePanel").focus({ preventScroll: true });
     const calm = still.matches || document.hidden, side = Math.random() < .5 ? -1 : 1;
@@ -3533,7 +3562,7 @@ function paintStageOn() { const b = $("#diceAnim"); b.textContent = stageOn ? "A
 $("#diceAnim").onclick = () => { stageOn = !stageOn; try { localStorage.setItem(STAGE_KEY, stageOn ? "1" : "0"); } catch (e) {} paintStageOn(); };
 paintStageOn();
 
-function paintFxButton() { const b = $("#btnFx"); b.textContent = fxOn ? "Effects: on" : "Effects: off"; b.setAttribute("aria-pressed", String(fxOn)); }
+function paintFxButton() { const b = $("#btnFx"); b.textContent = fxOn ? "Spell visuals: on" : "Spell visuals: off"; b.setAttribute("aria-pressed", String(fxOn)); }
 $("#btnFx").onclick = () => { fxOn = !fxOn; try { localStorage.setItem(FX_KEY, fxOn ? "1" : "0"); } catch (e) {} paintFxButton(); if (fxOn) FX.play("arcane", 1); };
 paintFxButton();
 
@@ -3846,7 +3875,7 @@ $("#srOk").onclick = () => {
     if (num(state.hpCur) > 0) { state.dsS = [false,false,false]; state.dsF = [false,false,false]; }
     toast(`Short rest: +${num(state.hpCur) - before} HP, ${left - n} hit dice left. Short-rest abilities restored.`);
   } else toast("Short rest: short-rest abilities restored");
-  restAbilities(["Short rest"]); $("#srPanel").hidden = true; state.turn = { on: false };
+  restAbilities(["Short rest"]); fxRest(false); compute(); $("#srPanel").hidden = true; state.turn = { on: false };
   // Channel Divinity recharges fully on a long rest, and one use comes back on a short rest.
   const cd = state.abilities[cdPool()];
   if (cd && cd.reset === "Long rest") {
@@ -3956,7 +3985,281 @@ $("#fpCat").addEventListener("change", () => featDb.length && renderFeatPicker()
 $("#fpEd").addEventListener("change", () => featDb.length && renderFeatPicker());
 $("#addFeat").onclick = () => { state.feats.push({ name: "", src: "", meta: "", desc: "" }); renderFeats(); touch(); $(`#ft${state.feats.length - 1}n`).focus(); };
 
+/* ---------- active effects ---------- */
+/* state.effects holds what is on right now, each one a copy with its numbers filled in, so the stored AC, saves and weapons never change.
+   ac, atk, dmg, save, check, dc, speed: a number or dice as text ("2", "1d4", "-1d4"). on: which attacks atk and dmg count for ("" all,
+   "weapon", "str" = weapons using Strength, "one" = the weapon named in w). adv/dis: "attack", "save.dex", "check.str", "skill.stealth", "spell".
+   conc: ends with that concentration. ends: "start" or "end" of your turn (n times). mins: how long it lasts, for short rests. keep: stays after a rest.
+   once: offered on the next roll and used up. offer: offered each time. own: made by the player, so it is only switched off, never removed. */
+const PHYS = "bludgeoning, piercing, slashing", ELEMENTS = ["acid", "cold", "fire", "lightning", "thunder"];
+const fxKey = n => String(n || "").toLowerCase().replace(/\([^)]*\)/g, "").replace(/^\s*channel divinity\s*:/, "").replace(/[^a-z0-9]+/g, "");
+const fxClassLevel = re => { const c = classSplitLevels(state).find(x => re.test(x.name)); return c ? c.level : num(state.level) || 1; };
+const atLeast1 = a => String(Math.max(1, abMod(a)));
+// Which totem or animal was picked, for a bear's wider resistance while raging.
+const fxBear = () => state.abilities.some(a => /^(?:totem spirit|rage of the wilds)/i.test(a.name || "") && (Array.isArray(a.picks) ? a.picks.includes("Bear") : /^bear\b/i.test(a.desc || "")));
+// [name, make(c), when]. c: {new24, slot}. when: "auto" on as soon as you use it, "ask" offered when you use it, "" only from the list.
+const FX_LIST = [
+  ["Bless", () => ({ atk: "1d4", save: "1d4", mins: 1 }), "auto"],
+  ["Shield of Faith", () => ({ ac: "2", mins: 10 }), "auto"],
+  ["Shield", () => ({ ac: "5", ends: "start" }), "auto"],
+  ["Mage Armor", () => ({ acBase: 13, mins: 480 }), "auto"],
+  ["Haste", () => ({ ac: "2", adv: ["save.dex"], speedX: 2, mins: 1, note: "one extra action each turn" }), "auto"],
+  ["Barkskin", c => ({ acMin: c.new24 ? 17 : 16, mins: 60 }), "auto"],
+  ["Hunter's Mark", c => ({ dmg: "1d6", dmgType: c.new24 ? "force" : "", on: c.new24 ? "" : "weapon", target: true, mins: 60 }), "auto"],
+  ["Hex", () => ({ dmg: "1d6", dmgType: "necrotic", target: true, mins: 60 }), "auto"],
+  ["Divine Favor", () => ({ dmg: "1d4", dmgType: "radiant", on: "weapon", mins: 1 }), "auto"],
+  ["Crusader's Mantle", () => ({ dmg: "1d4", dmgType: "radiant", on: "weapon", mins: 1 }), "auto"],
+  ["Spirit Shroud", c => ({ dmg: 1 + Math.max(0, Math.floor((c.slot - 3) / 2)) + "d8", pick: ["radiant", "necrotic", "cold"], mins: 1, note: "within 10 ft" }), "auto"],
+  ["Holy Weapon", () => ({ dmg: "2d8", dmgType: "radiant", on: "one", mins: 60 }), "auto"],
+  ["Magic Weapon", c => { const b = String(c.slot >= 6 ? 3 : c.slot >= (c.new24 ? 3 : 4) ? 2 : 1); return { atk: b, dmg: b, on: "one", mins: 60 }; }, "auto"],
+  ["Elemental Weapon", c => { const b = c.slot >= 7 ? 3 : c.slot >= 5 ? 2 : 1; return { atk: String(b), dmg: b + "d4", pick: ELEMENTS, on: "one", mins: 60 }; }, "auto"],
+  ["Absorb Elements", () => ({ pick: ELEMENTS, pickRes: true, ends: "start" }), "auto"],
+  ["Protection from Energy", () => ({ pick: ELEMENTS, pickRes: true, mins: 60 }), "auto"],
+  ["Stoneskin", () => ({ res: PHYS, mins: 60 }), "auto"],
+  ["Fire Shield", () => ({ pick: ["cold", "fire"], pickRes: true, mins: 10 }), "auto"],
+  ["Blade Ward", c => c.new24 ? { mins: 1, note: "attackers take 1d4 off their attack rolls" } : { res: PHYS, ends: "end", n: 2 }, "auto"],
+  ["Blur", () => ({ mins: 1, note: "attacks against you have disadvantage" }), "auto"],
+  ["Greater Invisibility", () => ({ adv: ["attack"], mins: 1, note: "attacks against you have disadvantage" }), "auto"],
+  ["Foresight", () => ({ adv: ["attack", "check", "save"], mins: 480, note: "attacks against you have disadvantage" }), "auto"],
+  ["Beacon of Hope", () => ({ adv: ["save.wis", "death"], mins: 1, note: "healing on you is always the most possible" }), "auto"],
+  ["Longstrider", () => ({ speed: "10", mins: 60 }), "auto"],
+  ["Fly", () => ({ fly: 60, mins: 10 }), "auto"],
+  ["Enlarge", () => ({ dmg: "1d4", on: "weapon", adv: ["check.str", "save.str"], mins: 1 }), "ask"],
+  ["Reduce", () => ({ dmg: "-1d4", on: "weapon", dis: ["check.str", "save.str"], mins: 1 }), ""],
+  ["Warding Bond", () => ({ ac: "1", save: "1", res: "all damage", mins: 60 }), ""],
+  ["Guidance", c => ({ check: "1d4", once: !c.new24, offer: true, mins: 1 }), "ask"],
+  ["Resistance", c => c.new24 ? { mins: 1, note: "takes 1d4 off one damage type, once a turn" } : { save: "1d4", once: true, offer: true, mins: 1 }, "ask"],
+  ["Bardic Inspiration", () => ({ atk: "1d6", save: "1d6", check: "1d6", once: true, offer: true, size: ["d6", "d8", "d10", "d12"], mins: 10 }), ""],
+  ["Rage", c => { const L = fxClassLevel(/barbarian/i); return { dmg: L >= 16 ? "4" : L >= 9 ? "3" : "2", on: "str", adv: ["check.str", "save.str"], mins: 1,
+    res: fxBear() ? (c.new24 ? "all damage except force, necrotic, psychic, radiant" : "all damage except psychic") : PHYS, note: "no spells or concentration" }; }, "auto"],
+  ["Reckless Attack", () => ({ adv: ["attack.str"], ends: "start", note: "attacks against you have advantage" }), "auto"],
+  ["Bladesong", () => ({ ac: atLeast1("int"), concSave: atLeast1("int"), speed: "10", adv: ["skill.acrobatics"], mins: 1 }), "auto"],
+  ["Sacred Weapon", c => ({ atk: atLeast1("cha"), on: "one", mins: c.new24 ? 10 : 1 }), "auto"],
+  ["Vow of Enmity", () => ({ adv: ["attack"], target: true, mins: 1 }), "auto"],
+  ["Innate Sorcery", () => ({ dc: "1", adv: ["spell"], mins: 1 }), "auto"],
+  ["Steady Aim", () => ({ adv: ["attack"], ends: "end", note: "you can't move this turn" }), "auto"],
+  ["Hexblade's Curse", () => ({ dmg: String(profBonus()), target: true, crit: 19, mins: 1 }), "auto"],
+  ["Crimson Rite", () => { const L = fxClassLevel(/blood hunter/i); return { dmg: "1d" + (L >= 17 ? 10 : L >= 11 ? 8 : L >= 5 ? 6 : 4), pick: ["fire", "cold", "lightning", "necrotic", "psychic", "thunder"], on: "one", mins: 60 }; }, "auto"],
+  ["Aura of Protection", () => ({ save: atLeast1("cha"), keep: true }), ""],
+  ["Dodge", () => ({ adv: ["save.dex"], ends: "start", note: "attacks against you have disadvantage" }), ""],
+  ["Half cover", () => ({ ac: "2", save: "2", saveAbil: "dex" }), ""],
+  ["Three-quarters cover", () => ({ ac: "5", save: "5", saveAbil: "dex" }), ""],
+  ["Bane", () => ({ atk: "-1d4", save: "-1d4", mins: 1 }), ""],
+  ["Slow", () => ({ ac: "-2", save: "-2", saveAbil: "dex", speedX: .5, mins: 1, note: "no reactions" }), ""],
+];
+const FX_ALIAS = { enlargereduce: "enlarge", patientdefense: "dodge", potionofspeed: "haste" };
+const fxPreset = name => { const k = fxKey(name); return FX_LIST.find(x => fxKey(x[0]) === (FX_ALIAS[k] || k)); };
+const fxAll = () => (Array.isArray(state.effects) ? state.effects : []).filter(e => e && typeof e === "object" && e.name);
+const fxLive = () => fxAll().filter(e => !e.off && !(e.conc && e.conc !== state.concentration) && !(e.form && !(state.activeForms || []).includes(e.form)));
+const fxIsOn = name => { const k = fxKey(name), p = fxPreset(name); return fxLive().some(e => fxKey(e.name) === k || (p && fxKey(e.name) === fxKey(p[0]))); };
+const fxRoll = v => parseDice(String(v == null ? "" : v)) || { dice: [], flat: 0 };
+// Does an effect's attack or damage bonus count for this attack? tags come from the roll: "weapon", "spell", "attack.str", "w:Longsword".
+const fxHits = (e, tags) => !e.on || (e.on === "weapon" ? tags.includes("weapon") : e.on === "str" ? tags.includes("weapon") && tags.includes("attack.str") && !tags.includes("ammo") : tags.includes("w:" + e.w));
+// The bonuses for one roll, as {name, p}. kind: "attack", "check" or "save".
+function fxBonus(kind, abil, tags) {
+  const f = { attack: "atk", check: "check", save: "save" }[kind]; if (!f) return [];
+  return fxLive().filter(e => kind === "attack" ? fxHits(e, tags || []) : kind === "save" ? !e.saveAbil || e.saveAbil === abil : true)
+    .flatMap(e => [e[f] && { e, name: e.name, p: fxRoll(e[f]) }, kind === "save" && e.concSave && (tags || []).includes("conc") && { e, name: e.name, p: fxRoll(e.concSave) }]).filter(Boolean);
+}
+const fxFlat = (kind, abil, tags) => fxBonus(kind, abil, tags).reduce((n, b) => n + (b.e.offer ? 0 : b.p.flat), 0);
+// Extra damage on a hit: [{p, type, name, target}]. An empty type is the weapon's own.
+const fxDamage = tags => fxLive().filter(e => e.dmg && fxHits(e, tags)).map(e => ({ p: fxRoll(e.dmg), type: e.pick ? e.type || e.pick[0] : e.dmgType || "", name: e.name, target: !!e.target }));
+const fxCrit = () => Math.min(20, ...fxLive().map(e => e.crit || 20));
+// Adds that damage to roll options. Effects on one marked target also get a button without them.
+function fxAddDamage(opts, list) {
+  if (!list.length) return opts;
+  const add = (x, use, tag) => {
+    const parts = x.parts.map(q => ({ ...q, p: { dice: [...q.p.dice], flat: q.p.flat } }));
+    use.forEach(d => { const q = !d.type || d.type === parts[0].type ? parts[0] : parts.find((r, i) => i && r.type === d.type); if (q) { q.p.dice.push(...d.p.dice); q.p.flat += d.p.flat; } else parts.push({ p: { dice: [...d.p.dice], flat: d.p.flat }, type: d.type }); });
+    return { ...x, parts, label: parts.map(q => diceText(q.p) + (q.type ? " " + q.type : "")).join(" + ") + (/ \([^)]*\)$/.exec(x.label) || [""])[0] + tag };
+  };
+  const first = opts.findIndex(x => !x.heal), marks = list.filter(d => d.target), out = opts.map(x => x.heal ? x : add(x, list, ""));
+  if (first >= 0 && marks.length) out.push(add(opts[first], list.filter(d => !d.target), ` (without ${marks.map(d => d.name).join(" or ")})`));
+  return out;
+}
+const weaponAbil = w => w.abil === "finesse" ? (abMod("str") >= abMod("dex") ? "str" : "dex") : w.abil;
+const weaponTags = w => ["weapon", "attack." + weaponAbil(w), "w:" + w.name, ...(/ammunition/i.test(w.notes || "") ? ["ammo"] : [])];
+// Armor class right now, with what changed it.
+function acNow() {
+  if (String(state.ac).trim() === "") return { v: "–", why: "" };
+  const base = num(state.ac), why = [], list = fxLive(); let v = base;
+  list.filter(e => e.acBase && !state.armorKey).forEach(e => { const x = e.acBase + abMod("dex") + (state.shieldKey ? 2 + num(state.shieldMagic) : 0) + num(state.acBonus); if (x > v) { v = x; why.push(`${e.name} makes it ${x}`); } });
+  list.filter(e => e.ac).forEach(e => { const n = fxRoll(e.ac).flat; if (n) { v += n; why.push(`${e.name} ${fmt(n)}`); } });
+  list.filter(e => e.acMin && e.acMin > v).forEach(e => { v = e.acMin; why.push(`${e.name} makes it ${v}`); });
+  return { v, base, why: why.length ? `${base} on your sheet. ${why.join(", ")}.` : "" };
+}
+function speedNow() {
+  const raw = String(state.speed == null ? "" : state.speed).trim(), list = fxLive(), why = []; let v = raw;
+  if (/^\d+$/.test(raw)) {
+    let n = +raw; list.filter(e => e.speed).forEach(e => { const x = fxRoll(e.speed).flat; if (x) { n += x; why.push(`${e.name} ${fmt(x)}`); } });
+    list.filter(e => e.speedX).forEach(e => { n *= e.speedX; why.push(`${e.name} ${e.speedX > 1 ? "doubles" : "halves"} it`); }); v = String(Math.max(0, Math.floor(n)));
+  }
+  const fly = list.filter(e => e.fly); fly.forEach(e => why.push(`${e.name}: fly ${e.fly} ft`));
+  return { v: speedLabel(v, [...activeFormAbilities(), ...fly.map(e => ({ formSpeed: "fly " + e.fly }))]), why: why.length ? `${raw} ft on your sheet. ${why.join(", ")}.` : "" };
+}
+const FX_ADV = { attack: "attacks", check: "ability checks", save: "saves", spell: "spell attacks", death: "death saves", "attack.str": "Strength attacks" };
+const advName = k => { if (FX_ADV[k]) return FX_ADV[k]; const [a, b] = k.split("."); if (a === "skill") return (SKILLS.find(s => s[0] === b) || ["", b])[1]; return `${ABN[b] || b} ${a === "save" ? "saves" : "checks"}`; };
+// "+1d4 to attacks and saves · advantage on Dexterity saves"
+function fxText(e) {
+  const parts = [], sign = v => { const t = diceText(fxRoll(v)); return (/^−/.test(t) ? "" : "+") + t; }, by = {};
+  const put = (v, what) => { if (v) (by[v] = by[v] || []).push(what); }, and = a => a.length < 3 ? a.join(" and ") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+  put(e.ac, "AC"); put(e.atk, "attacks"); if (e.dmg && !e.dmgType && !e.pick) put(e.dmg, e.on === "str" ? "Strength weapon damage" : "damage"); put(e.save, e.saveAbil ? (ABN[e.saveAbil] || "") + " saves" : "saves"); put(e.check, "ability checks"); put(e.dc, "spell save DC"); put(e.concSave, "concentration saves");
+  Object.entries(by).forEach(([v, a]) => parts.push(`${sign(v)} to ${and(a)}`));
+  if (e.dmg && (e.dmgType || e.pick)) parts.push(`${sign(e.dmg)} ${e.pick ? "" : e.dmgType + " "}damage`);
+  if (e.crit) parts.push(`critical on ${e.crit}–20`);
+  if (e.acBase) parts.push(state.armorKey ? "no effect while you wear armor" : `base AC ${e.acBase} + Dex`);
+  if (e.acMin) parts.push(`AC at least ${e.acMin}`);
+  if ((e.adv || []).length) parts.push("advantage on " + and(e.adv.map(advName)));
+  if (e.target && parts.length) parts[parts.length - 1] += " against its target";
+  if ((e.dis || []).length) parts.push("disadvantage on " + and(e.dis.map(advName)));
+  if (e.speed) parts.push(`${sign(e.speed)} ft speed`); if (e.speedX) parts.push(e.speedX > 1 ? "double speed" : "half speed"); if (e.fly) parts.push(`fly ${e.fly} ft`);
+  if (e.res) parts.push("resists " + e.res); if (e.pickRes) parts.push("resists");
+  if (e.once) parts.push("for one roll"); if (e.note) parts.push(e.note);
+  return parts.join(" · ");
+}
+// Switch one off. The player's own stay in the list for next time.
+function fxDrop(test) {
+  const gone = fxAll().filter(e => !e.off && test(e)); if (!gone.length) return gone;
+  state.effects = fxAll().flatMap(e => !gone.includes(e) ? [e] : e.own ? [{ ...e, off: true, conc: "", form: "" }] : []); return gone;
+}
+// Concentration or a form that ended takes its effects along.
+const fxPrune = () => fxDrop(e => (e.conc && e.conc !== state.concentration) || (e.form && !(state.activeForms || []).includes(e.form)));
+function fxRefresh() { compute(); renderCombat(); touch(); }
+function fxStart(name, o) {
+  const own = fxAll().find(e => e.own && fxKey(e.name) === fxKey(name)), p = fxPreset(name), c = { new24: charEdition() === "2024", slot: (o && o.slot) || 0 };
+  if (!own && !p) return null;
+  const e = own ? { ...own, off: false } : { ...p[1](c), name: p[0] };
+  const named = state.weapons.filter(w => (w.name || "").trim()); if (e.on === "one") e.w = (named[0] || {}).name || "";
+  if (e.pick) e.type = e.pick[0];
+  e.conc = (o && o.conc) || (state.concentration && fxKey(state.concentration) === fxKey(name) ? state.concentration : ""); e.form = (o && o.form) || "";
+  if (own) state.effects = fxAll().map(x => x === own ? e : x); else state.effects = [...fxAll().filter(x => x.own || fxKey(x.name) !== fxKey(e.name)), e];
+  return e;
+}
+const fxEnd = name => { fxDrop(e => fxKey(e.name) === fxKey(name)); fxRefresh(); };
+// What using a spell or ability with this name switches on: "auto", "ask" or "".
+const fxWhen = name => fxAll().some(e => e.own && fxKey(e.name) === fxKey(name)) ? "auto" : (fxPreset(name) || [])[2] || "";
+// Its damage is part of later attacks, so using it shouldn't roll it by itself.
+const fxDealsLater = name => { if (fxWhen(name) !== "auto") return false; const own = fxAll().find(e => e.own && fxKey(e.name) === fxKey(name)); return !!(own || fxPreset(name)[1]({ slot: 0 })).dmg; };
+// After a spell or ability was used: switch its effect on and say so on the message that is showing.
+function fxFromUse(name, o) {
+  const when = fxWhen(name); if (!when) return;
+  const t = $("#toast"), btn = (label, on) => { const b = el("button", "btn small", label); b.type = "button"; b.onclick = () => { t.hidden = true; on(); }; t.append(" ", b); clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 12000); };
+  if (when === "ask") { btn(`${(fxPreset(name) || [name])[0]} is on me`, () => { fxStart(name, o); fxRefresh(); }); return; }
+  const e = fxStart(name, o); if (!e) return; fxRefresh();
+  t.append(` Switched on: ${fxText(e) || e.name}.`); if (o.self) { clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 7000); } else btn("Not on me", () => fxEnd(e.name));
+}
+// "start" or "end" of your turn.
+function fxTurn(when) {
+  state.effects = fxAll().map(e => !e.off && e.ends === when && e.n > 1 ? { ...e, n: e.n - 1, held: true } : e);
+  const gone = fxDrop(e => e.ends === when && !e.held); state.effects = fxAll().map(({ held, ...e }) => e);
+  if (gone.length) compute(); return gone.map(e => e.name);
+}
+const fxRest = long => fxDrop(e => !e.keep && (long || (e.mins && e.mins <= 60 && !e.conc) || e.ends));
+
+let fxOpen = false, fxMake = false;   // the list and the "make your own" form are showing
+function renderEffects() {
+  const box = $("#cbFx"), list = $("#cbFxList"), panel = $("#cbFxPanel"), active = fxLive(), btn = (cls, text, on) => { const b = el("button", cls, text); b.type = "button"; b.onclick = on; return b; };
+  list.textContent = "";
+  active.forEach(e => {
+    const row = el("div", "fx-row"), t = el("span", "fx-text"); t.append(el("b", null, e.name), " ", el("span", "hint", fxText(e))); row.append(t);
+    const pick = (label, values, cur, set) => { const s = el("select"); s.setAttribute("aria-label", `${label} for ${e.name}`); values.forEach(v => { const o = el("option", null, v); o.value = v; s.append(o); }); if (!values.includes(cur)) { const o = el("option", null, "Pick a " + label.toLowerCase()); o.value = ""; s.prepend(o); } s.value = values.includes(cur) ? cur : ""; s.onchange = () => { set(s.value); fxRefresh(); }; t.append(" ", s); };
+    if (e.pick) pick("Damage type", e.pick, e.type, v => { e.type = v; });
+    if (e.size) pick("Die", e.size, "d" + (/d(\d+)/.exec(e.check) || [0, 6])[1], v => { e.atk = e.save = e.check = "1" + v; });
+    const named = [...new Set(state.weapons.map(w => w.name).filter(n => (n || "").trim()))]; if (e.on === "one" && (named.length > 1 || !named.includes(e.w))) pick("Weapon", named, e.w, v => { e.w = v; });
+    const x = btn("x", "×", () => { fxEnd(e.name); }); x.setAttribute("aria-label", "End " + e.name); x.title = "End " + e.name; row.append(x); list.append(row);
+  });
+  const more = btn("btn small", fxOpen ? "Done" : "Add effect", () => { fxOpen = !fxOpen; fxMake = false; renderEffects(); $("#cbFxMore").focus({ preventScroll: true }); }); more.id = "cbFxMore"; more.setAttribute("aria-expanded", String(fxOpen));
+  if (!active.length) list.append(el("span", "hint", "None")); list.append(more);
+  box.toggleAttribute("data-open", fxOpen); if (panel.hidden === !fxOpen && fxOpen && panel.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;   // someone is typing in the form
+  panel.hidden = !fxOpen; panel.textContent = ""; if (!fxOpen) return;
+  const mine = new Set([...state.spells, ...state.abilities].map(x => { const p = fxPreset(x.name); return p && p[0]; }).filter(Boolean)), own = fxAll().filter(e => e.own);
+  const chip = (name, tip, mineOwn) => {
+    const on = active.some(e => fxKey(e.name) === fxKey(name)), b = btn("cond fx-chip" + (on ? " on-tag" : ""), name, () => { on ? fxEnd(name) : (fxStart(name), fxRefresh()); }); b.setAttribute("aria-pressed", String(on)); b.title = tip; if (!mineOwn) return b;
+    const w = el("span", "fx-own"), del = btn("x", "×", () => { state.effects = fxAll().filter(e => e !== mineOwn); fxRefresh(); }); del.setAttribute("aria-label", "Delete " + name); del.title = "Delete " + name; w.append(b, del); return w; };
+  const group = (title, chips) => { if (!chips.length) return; const c = el("div", "chips"); c.append(...chips); panel.append(el("span", "lbl", title), c); };
+  const make = p => chip(p[0], fxText(p[1]({ new24: charEdition() === "2024", slot: 0 })));
+  group("From your sheet", FX_LIST.filter(p => mine.has(p[0])).map(make)); group("Your own", own.map(e => chip(e.name, fxText(e), e)));
+  group(mine.size ? "Others" : "Effects", FX_LIST.filter(p => !mine.has(p[0])).map(make));
+  if (!fxMake) { panel.append(btn("btn small fx-new", "Make your own", () => { fxMake = true; renderEffects(); $("#fxName").focus(); })); return; }
+  const form = el("div", "fx-form"), inp = {}, field = (id, label, ph, wide) => { const l = el("label", "f" + (wide ? " wide" : "")), i = el("input"); i.id = id; i.placeholder = ph; l.append(i, el("span", null, label)); form.append(l); inp[id] = i; };
+  field("fxName", "Name", "Potion of courage", true); field("fxAc", "AC", "+1"); field("fxAtk", "Attack rolls", "+1d4"); field("fxDmg", "Damage", "+1d6 fire"); field("fxSave", "Saves", "+1"); field("fxCheck", "Ability checks", "+1d4"); field("fxDc", "Spell save DC", "+1"); field("fxSpeed", "Speed (ft)", "+10"); field("fxRes", "Resists", "fire, cold", true);
+  const keep = el("label", "chip"), kc = el("input"); kc.type = "checkbox"; kc.id = "fxKeep"; keep.append(kc, " Stays on after a rest"); form.append(keep);
+  const save = btn("btn small primary", "Add it", () => {
+    const v = id => inp[id].value.trim(), name = v("fxName"), bad = ["fxAc", "fxAtk", "fxDmg", "fxSave", "fxCheck", "fxDc", "fxSpeed"].find(id => v(id) && !parseDice(v(id))), flat = ["fxAc", "fxDc", "fxSpeed"].find(id => v(id) && !bad && parseDice(v(id)).dice.length);
+    if (!name) { toast("Give the effect a name"); inp.fxName.focus(); return; }
+    if (bad) { toast("Type a number like +1, or dice like 1d4"); inp[bad].focus(); return; }
+    if (flat) { toast("This one needs a plain number, like +1"); inp[flat].focus(); return; }
+    if (own.some(e => fxKey(e.name) === fxKey(name))) { toast("You already have an effect with that name"); inp.fxName.focus(); return; }
+    const d = v("fxDmg"), ty = (new RegExp(`\\b(${DTYPES})\\b`, "i").exec(d) || [""])[0].toLowerCase(), t = x => x ? diceText(parseDice(x)).replace(/−/g, "-") : "";
+    state.effects = [...fxAll().filter(e => fxKey(e.name) !== fxKey(name)), { name, own: true, ac: t(v("fxAc")), atk: t(v("fxAtk")), dmg: t(d), dmgType: ty, save: t(v("fxSave")), check: t(v("fxCheck")), dc: t(v("fxDc")), speed: t(v("fxSpeed")), res: v("fxRes"), keep: kc.checked }];
+    fxMake = false; save.focus(); fxRefresh(); toast(`${name} is on. It stays in the list for next time.`);
+  });
+  const acts = el("div", "fx-acts"); acts.append(save, btn("btn small", "Cancel", () => { fxMake = false; document.activeElement.blur(); renderEffects(); })); form.append(acts);
+  panel.append(el("span", "lbl", "Make your own: fill in only what it changes"), form);
+}
+
+/* ---------- damage types ---------- */
+// Is a damage type in a list the player wrote? "" no, "yes", or "nonmagical" when the text limits it to nonmagical attacks.
+function listHasType(text, type) {
+  const t = String(text || "").toLowerCase(), ex = /\b(?:except|but not|other than)\b([^;.]*)/.exec(t), main = ex ? t.replace(ex[0], "") : t, word = new RegExp(`\\b${type}\\b`);
+  if (ex && word.test(ex[1])) return "";
+  if (!word.test(main) && !/^\s*all\s*$|\ball (?:other )?(?:types of )?damage\b/.test(main) && !(PHYS.includes(type) && /\b(?:physical|b\/p\/s)\b/.test(main))) return "";
+  return PHYS.includes(type) && /non-?\s?magical/.test(t) ? "nonmagical" : "yes";
+}
+// What a hit does to this character: {v, why, cond}. why is "" when nothing changes it.
+function damageTaken(amt, type) {
+  if (!type) return { v: amt, why: "" };
+  const find = list => { for (const [text, name] of list) { const h = listHasType(text, type); if (h) return { h, name }; } return null; };
+  const imm = find([[state.immune, ""]]), vul = find([[state.vuln, ""]]);
+  const srcs = [[state.resist, ""], ...fxLive().map(e => [e.pickRes ? e.type : e.res, e.name]), ...((state.conditions || []).includes("Petrified") ? [["all damage", "Petrified"]] : [])];
+  const res = srcs.map(s => find([s])).filter(Boolean).sort((a, b) => (a.h === "yes" ? 0 : 1) - (b.h === "yes" ? 0 : 1))[0], by = x => x.name ? ` (${x.name})` : "";
+  if (imm) return { v: 0, why: `immune to ${type}`, tag: "none", cond: imm.h === "nonmagical" };
+  let v = amt; if (res) v = Math.floor(v / 2); if (vul) v *= 2;
+  return { v, why: [res && `resistant to ${type}${by(res)}`, vul && `vulnerable to ${type}`].filter(Boolean).join(" and "), tag: res && vul ? "" : res ? "half" : vul ? "double" : "", cond: !!((res && res.h === "nonmagical") || (vul && vul.h === "nonmagical")) };
+}
+// Each damage box: amount, type, a line that says what will happen, and the button.
+const DMG_BOXES = [["#cbAmt", "#cbType", "#cbDmgNote", "#cbDmg"], ["#hpAmt", "#hpType", "#hpDmgNote", "#btnDmg"]].map(ids => ({ ids, full: false }));
+DMG_BOXES.forEach(b => {
+  const [amt, type, , go] = b.ids.map(x => $(x)); type.append(new Option("Any type", ""), ...DTYPES.split("|").map(t => new Option(t, t)));
+  amt.addEventListener("input", paintDamage); type.addEventListener("change", () => { b.full = false; paintDamage(); });
+  go.onclick = () => {
+    const n = Math.floor(num(amt.value)), t = type.value; if (n <= 0) { amt.focus(); return; }
+    const r = b.full ? { v: n, why: "" } : damageTaken(n, t), say = r.why ? (r.v ? `${n} ${t} damage became ${r.v}: ${r.why}.` : `No damage: ${r.why}.`) : "";
+    amt.value = ""; type.value = ""; b.full = false;
+    if (r.v > 0) applyDamage(r.v, say); else paintDamage();
+    if (say && !(r.v > 0 && state.concentration)) toast(say);
+  };
+});
+function paintDamage() {
+  DMG_BOXES.forEach(b => {
+    const [amt, type, note] = b.ids.map(x => $(x)), n = Math.floor(num(amt.value)), t = type.value, r = damageTaken(n > 0 ? n : 0, t);
+    [...type.options].forEach(o => { if (!o.value) return; const tag = damageTaken(0, o.value).tag, x = o.value + (tag ? ` (${tag})` : ""); if (o.textContent !== x) o.textContent = x; });
+    note.textContent = ""; note.hidden = !r.why; if (!r.why) return;
+    note.append(b.full ? `Taking it in full, though you're ${r.why}. ` : `You're ${r.why}` + (n > 0 ? `, so ${n} becomes ${r.v}. ` : ". ") + (r.cond ? "Only against nonmagical attacks. " : ""));
+    const s = el("button", "btn small", b.full ? "Apply it" : "Take it in full"); s.type = "button"; s.onclick = () => { b.full = !b.full; paintDamage(); }; note.append(s);
+  });
+}
+
 const CONDITIONS = ["Blinded","Charmed","Deafened","Frightened","Grappled","Incapacitated","Invisible","Paralyzed","Petrified","Poisoned","Prone","Restrained","Stunned","Unconscious"];
+// In our own words: [name, what it does, what the 2024 rules add]. A third text starting with "=" replaces the first one.
+const COND_TEXT = [
+  ["Blinded", "You can't see, and fail checks that need sight. Attacks against you have advantage; yours have disadvantage."],
+  ["Charmed", "You can't attack the charmer or target them with harmful magic. They have advantage on social checks with you."],
+  ["Deafened", "You can't hear, and fail checks that need hearing."],
+  ["Frightened", "Disadvantage on your checks and attacks while you can see what scares you. You can't willingly move closer to it."],
+  ["Grappled", "Your speed is 0. It ends if the grappler is incapacitated or something moves you apart.", "You also have disadvantage on attacks against anyone but the grappler."],
+  ["Incapacitated", "No actions or reactions, and your concentration ends.", "No bonus actions or speech either, and disadvantage on initiative."],
+  ["Invisible", "You can't be seen without magic or a special sense. Attacks against you have disadvantage; yours have advantage.", "You also have advantage on initiative. No benefit against someone who can see you anyway."],
+  ["Paralyzed", "You're incapacitated, and can't move or speak. You fail Strength and Dexterity saves. Attacks against you have advantage, and a hit from within 5 feet is a critical."],
+  ["Petrified", "You're turned to stone: incapacitated, and can't move or speak. Attacks against you have advantage. You fail Strength and Dexterity saves, resist all damage and can't be poisoned."],
+  ["Poisoned", "Disadvantage on your attacks and ability checks."],
+  ["Prone", "You can only crawl, or stand up for half your speed. Your attacks have disadvantage. Attacks from within 5 feet have advantage; others have disadvantage."],
+  ["Restrained", "Your speed is 0. Attacks against you have advantage; yours have disadvantage. Disadvantage on Dexterity saves."],
+  ["Stunned", "You're incapacitated, can't move, and barely speak. You fail Strength and Dexterity saves. Attacks against you have advantage.", "=You're incapacitated, but can still move. You fail Strength and Dexterity saves. Attacks against you have advantage."],
+  ["Unconscious", "You're incapacitated and prone, drop what you hold and notice nothing. You fail Strength and Dexterity saves. Attacks against you have advantage, and a hit from within 5 feet is a critical."],
+  ["Exhaustion", "Adds up by level: 1 disadvantage on checks, 2 half speed, 3 disadvantage on attacks and saves, 4 half maximum HP, 5 speed 0, 6 death. A long rest removes one level.", "=Each level gives −2 to every d20 roll and −5 feet of speed. Death at 6. A long rest removes one level."],
+];
+const condText = c => { const [, text, more] = COND_TEXT.find(r => r[0] === c) || [], m = charEdition() === "2024" && more; return !m ? text || "" : m[0] === "=" ? m.slice(1) : text + " " + m; };
 const ORD = ["Cantrip","1st","2nd","3rd","4th","5th","6th","7th","8th","9th"];
 const cbOpen = new Set();
 const TURN_TABS = ["All", "Action", "Bonus action", "Reaction", "Other"];
@@ -4055,7 +4358,8 @@ function castSpell(i, at) {
   const heal = asSpell(sp, () => healFor(sp.desc, { spellLevel: L, slot: used || 0 }));
   FX.play(fxTypes(sp.desc, sp.school, !!heal), used || 0);
   toast(`Cast ${sp.name || "spell"}` + (used ? ` with a ${ORD[used]}-level slot` + (used > L ? " (upcast)" : "") : "") + (used > L && !heal && slotEffect(sp, used) ? `: ${slotEffect(sp, used)}` : "") + (heal ? `. Heal ${heal}` : "") + (sp.conc ? ". Concentrating." : ""));
-  offerCreature(sp, used || 0);
+  offerCreature(sp, used || 0); fxFromUse(sp.name, { slot: used || 0, conc: sp.conc ? state.concentration : "", self: /^self/i.test(sp.range || "") });
+  if (fxDealsLater(sp.name)) return;
   if (diceOn && !diceForSpell(sp, used || 0, true)) closeTray();
 }
 function spendSlotFor(a, l, dmg) {
@@ -4082,6 +4386,7 @@ function startForm(i) {
 }
 function endForm(n) { state.activeForms = (state.activeForms || []).filter(f => f !== n); compute(); renderCombat(); touch(); }
 let condsOpen = false;   // the full list of conditions is showing
+const condHelp = new Set();   // conditions whose explanation is showing
 function renderCombat() {
   if ($("#page-combat").hidden && $("#page-allies").hidden) return;   // showTab draws it when you open one of them
   // Only forms that still exist count, so a deleted form can't leave its actions behind.
@@ -4101,34 +4406,42 @@ function renderCombat() {
   const conds = $("#cbConds"); conds.textContent = "";
   const active = new Set(state.conditions || []);
   CONDITIONS.filter(c => condsOpen || active.has(c)).forEach(c => {
-    const b = el("button", "cond" + (active.has(c) ? " on" : ""), c); b.type = "button"; b.setAttribute("aria-pressed", String(active.has(c)));
-    b.onclick = () => { const s = new Set(state.conditions || []); s.has(c) ? s.delete(c) : s.add(c); state.conditions = [...s]; renderCombat(); touch(); };
-    conds.append(b);
+    const on = active.has(c), b = el("button", "cond" + (on ? " on" : ""), c); b.type = "button"; b.dataset.cond = c; b.setAttribute("aria-pressed", String(on)); b.title = on ? "What does it do?" : condText(c);
+    const set = v => { const s = new Set(state.conditions || []); v ? s.add(c) : s.delete(c); state.conditions = [...s]; v ? condHelp.add(c) : condHelp.delete(c); renderCombat(); touch(); };
+    b.onclick = () => { if (!on) return set(true); condHelp.has(c) ? condHelp.delete(c) : condHelp.add(c); renderCombat(); const n = document.querySelector(`[data-cond="${c}"]`); if (n) n.focus({ preventScroll: true }); };
+    if (!on) { conds.append(b); return; }
+    b.setAttribute("aria-expanded", String(condHelp.has(c)));
+    const x = el("button", "x", "×"), w = el("span", "cond-on"); x.type = "button"; x.title = "Remove " + c; x.setAttribute("aria-label", "Remove " + c); x.onclick = () => set(false); w.append(b, x); conds.append(w);
   });
   const ex = el("label", "cond exh"); ex.append("Exhaustion ");
   const exSel = el("select"); exSel.id = "cbExh"; exSel.setAttribute("aria-label", "Exhaustion level");
   exSel.innerHTML = [0,1,2,3,4,5,6].map(n => `<option value="${n}">${n}</option>`).join(""); exSel.value = String(num(state.exhaustion));
-  exSel.onchange = () => { state.exhaustion = exSel.value === "0" ? "" : exSel.value; renderCombat(); touch(); };
+  exSel.onchange = () => { state.exhaustion = exSel.value === "0" ? "" : exSel.value; condHelp.add("Exhaustion"); renderCombat(); touch(); };
   ex.append(exSel); if (num(state.exhaustion)) ex.classList.add("on"); if (condsOpen || num(state.exhaustion)) conds.append(ex);
   if (!conds.childElementCount) conds.append(el("span", "hint", "None"));
   const more = el("button", "btn small", condsOpen ? "Done" : "Add or change"); more.type = "button"; more.id = "cbCondMore"; more.setAttribute("aria-expanded", String(condsOpen));
   more.onclick = () => { condsOpen = !condsOpen; renderCombat(); $("#cbCondMore").focus({ preventScroll: true }); }; conds.append(more);
+  const help = $("#cbCondHelp"); help.textContent = "";
+  [...CONDITIONS.filter(c => active.has(c)), ...(num(state.exhaustion) ? ["Exhaustion"] : [])].filter(c => condHelp.has(c)).forEach(c => {
+    const p = el("p"); p.append(el("b", null, c + ". "), condText(c) + (c !== "Exhaustion" && String(state.condImmune || "").toLowerCase().includes(c.toLowerCase()) ? " Your sheet says you can't have this condition." : "")); help.append(p); });
+  help.hidden = !help.childElementCount;
+  renderEffects(); paintDamage();
   // defenses
   const df = $("#cbDef"); df.textContent = "";
   [["Resistant", state.resist, "res"], ["Immune", state.immune, "imm"], ["Vulnerable", state.vuln, "vul"], ["Can't be", state.condImmune, "imm"]].forEach(([label, v, cls]) => {
     String(v || "").split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).forEach(x => { const c = el("span", "def-chip " + cls); c.append(el("b", null, label + " "), x); df.append(c); });
   });
+  fxLive().forEach(e => { const x = e.pickRes ? e.type : e.res; if (x) { const c = el("span", "def-chip res"); c.append(el("b", null, e.name + " "), "resists " + x); df.append(c); } });
   df.hidden = !df.childElementCount;
   // concentration
   $("#cbConc").hidden = !state.concentration; $("#cbConcName").textContent = state.concentration || "";
   const cs = state.concentration && state.spells.find(s => s.name === state.concentration), cr = $("#cbConcRoll");
   cr.hidden = !cs || !(spellRolls(cs, num(state.concSlot)).length || isSpellAttack(cs)); cr.onclick = () => diceForSpell(cs, num(state.concSlot), true);
   // saves & skills
-  const pb = profBonus();
   const sv = $("#cbSaves"); sv.textContent = "";
-  ABIL.forEach(a => { const t = el("button", "cb-save" + (state.saves[a] ? " prof" : "")); t.type = "button"; t.dataset.roll = "save." + a; t.title = `Roll a ${ABN[a]} save`; t.append(el("span", "lbl", a.toUpperCase()), el("b", "num", fmt(abMod(a) + (state.saves[a] ? pb : 0)))); sv.append(t); });
+  ABIL.forEach(a => { const t = el("button", "cb-save" + (state.saves[a] ? " prof" : "")); t.type = "button"; t.dataset.roll = "save." + a; t.title = `Roll a ${ABN[a]} save`; t.append(el("span", "lbl", a.toUpperCase()), el("b", "num", fmt(saveMod(a)))); sv.append(t); });
   const sk = $("#cbSkills"); sk.textContent = "";
-  SKILLS.forEach(([k, n, a]) => { const v = state.skills[k] || 0; const r = el("button", "cb-skill" + (v ? " prof" : "")); r.type = "button"; r.dataset.roll = "skill." + k; r.title = `Roll ${n}`; r.append(el("span", null, n), el("b", "num", fmt(abMod(a) + v * pb))); sk.append(r); });
+  SKILLS.forEach(([k, n, a]) => { const v = state.skills[k] || 0; const r = el("button", "cb-skill" + (v ? " prof" : "")); r.type = "button"; r.dataset.roll = "skill." + k; r.title = `Roll ${n}`; r.append(el("span", null, n), el("b", "num", fmt(skillMod(k)))); sk.append(r); });
   // slots
   const sl = $("#cbSlots"); sl.textContent = "";
   for (let l = 1; l <= 9; l++) {
@@ -4153,9 +4466,9 @@ function renderCombat() {
     if (!(w.name || "").trim() && !w.dice) return;
     if (!formVisible(w.onlyIn, af)) return;
     const c = calcWeapon(w), hit = el("button", "btn small", "Attack"); hit.type = "button";
-    hit.onclick = () => { FX.play(fxTypes(allDamage(w.type)), 1); if (diceOn) rollWeapon(w); else toast(`${w.name || "Attack"}: ${c.atk} to hit, ${c.dmg}${w.type ? " " + w.type : ""}`); };
+    hit.onclick = () => { FX.play(fxTypes(allDamage(w.type)), 1); if (diceOn) rollWeapon(w); else toast(`${w.name || "Attack"}: ${c.atk} to hit, ${c.dmg}${w.type ? " " + w.type : ""}${c.more}`); };
     entries.push({ key: "w" + i, src: w, fav: !!w.fav, form: !!w.onlyIn, slot: turnSlot("attack", w), name: w.name || "Unnamed attack", roles: ["dmg"],
-      sub: "Weapon attack", summary: `${c.atk} to hit · ${c.dmg}${w.type ? " " + w.type : ""}${weaponCrit(w) < 20 && critIn(w.notes, 20) === 20 ? ` · Critical on ${weaponCrit(w)}–20` : ""}${w.notes ? " · " + w.notes : ""}`, btns: [hit] });
+      sub: "Weapon attack", summary: `${c.atk} to hit · ${c.dmg}${w.type ? " " + w.type : ""}${c.more}${weaponCrit(w) < 20 && critIn(w.notes, 20) === 20 ? ` · Critical on ${weaponCrit(w)}–20` : ""}${w.notes ? " · " + w.notes : ""}`, btns: [hit] });
   });
   state.spells.map((s, i) => ({ s, i })).sort((a, b) => num(a.s.lvl) - num(b.s.lvl) || String(a.s.name).localeCompare(String(b.s.name))).forEach(({ s, i }) => {
     const L = num(s.lvl);
@@ -4204,7 +4517,7 @@ function renderCombat() {
       e.btns.push(pips);
       if (!a.isForm && !usesCd) {
         const u = el("button", "btn small primary", "Use"); u.type = "button"; u.disabled = abLeft(a) <= 0;
-        u.onclick = () => { FX.play(abilityFx(a), 1); useAbility(i); toast("Used " + a.name + ". " + abLeft(a) + " left."); if (diceOn && !diceForText(a.name, a.desc, true)) closeTray(); };
+        u.onclick = () => { FX.play(abilityFx(a), 1); useAbility(i); toast("Used " + a.name + ". " + abLeft(a) + " left."); if (diceOn && !fxDealsLater(a.name) && !diceForText(a.name, a.desc, true)) closeTray(); };
         e.btns.push(u);
       }
     }
@@ -4212,12 +4525,12 @@ function renderCombat() {
       const first = link.own === "first" && abLeft(a) > 0, perTurn = /^(.* · )?Once per turn$/.test(e.sub);
       e.sub = (first ? `Then uses ${costText(link)}` : link.free ? `Can use ${costText(link)}` : `Uses ${costText(link)}`) + ` (${cdLeft} left)` + (a.cdCost || !perTurn ? " · " + e.sub : origin ? " · " + origin : "");
       if (!a.isForm) {
-        const did = n => () => { if (!useCd(i, n)) return; FX.play(abilityFx(a), 2); toast(`Used ${a.name}. ${abLeft(state.abilities[link.p])} ${poolUnits(abLeft(state.abilities[link.p]), cdName)} left.`); if (diceOn && !diceForText(a.name, a.desc, true)) closeTray(); };
+        const did = n => () => { if (!useCd(i, n)) return; FX.play(abilityFx(a), 2); toast(`Used ${a.name}. ${abLeft(state.abilities[link.p])} ${poolUnits(abLeft(state.abilities[link.p]), cdName)} left.`); if (diceOn && !fxDealsLater(a.name) && !diceForText(a.name, a.desc, true)) closeTray(); };
         const one = link.opts.length === 1 && link.opts[0].max === link.opts[0].n && !link.opts[0].label;
         const btn = (label, n, main) => { const u = el("button", "btn small" + (main ? " primary" : ""), label); u.type = "button"; u.disabled = !canPay(a, link, n); u.onclick = did(n); return u; };
         if (first || (one && !link.free)) e.btns.push(btn("Use", link.opts[0].n, true));
         else {
-          if (link.free) { const u = el("button", "btn small primary", "Use"); u.type = "button"; u.disabled = link.own === "both" && abLeft(a) <= 0; u.onclick = () => { FX.play(abilityFx(a), 1); if (link.own === "both") useAbility(i); toast("Used " + a.name); if (diceOn && !diceForText(a.name, a.desc, true)) closeTray(); }; e.btns.push(u); }
+          if (link.free) { const u = el("button", "btn small primary", "Use"); u.type = "button"; u.disabled = link.own === "both" && abLeft(a) <= 0; u.onclick = () => { FX.play(abilityFx(a), 1); if (link.own === "both") useAbility(i); toast("Used " + a.name); if (diceOn && !fxDealsLater(a.name) && !diceForText(a.name, a.desc, true)) closeTray(); }; e.btns.push(u); }
           // One button per price; "Twinned Spell" opens its own row of amounts.
           const box = el("div", "slot-btns"), many = link.opts.length > 1, later = [];
           if (link.opts.every(o => !o.label)) box.append(el("span", "hint", "Spend " + cdName + ":"));
@@ -4256,7 +4569,7 @@ function renderCombat() {
     }
     // No limit on uses: still a button, so it can spend your action and play its effect.
     if (slot && !a.slotCost && !usesCd && !e.btns.some(b => b.tagName === "BUTTON")) {
-      const u = el("button", "btn small", "Use"); u.type = "button"; u.onclick = () => { FX.play(abilityFx(a), 1); toast("Used " + a.name); if (diceOn && !diceForText(a.name, a.desc, true)) closeTray(); }; e.btns.push(u);
+      const u = el("button", "btn small", "Use"); u.type = "button"; u.onclick = () => { FX.play(abilityFx(a), 1); toast("Used " + a.name); if (diceOn && !fxDealsLater(a.name) && !diceForText(a.name, a.desc, true)) closeTray(); }; e.btns.push(u);
     }
     // Used up: no uses left, or it needs a spell slot and none are free.
     let anySlot = false; for (let l = 1; l <= 9; l++) if (slotsFree(l) > 0) anySlot = true;
@@ -4282,8 +4595,9 @@ function renderCombat() {
     e.block = e.out ? "" : turnBlock(e);
     [...(e.btns || []), ...(e.slotRow ? e.slotRow.children : [])].filter(b => b.tagName === "BUTTON").forEach(b => {
       if (e.block) { b.disabled = true; b.title = e.block; return; }
-      const use = b.onclick; if (!use || !inCombat() || b.dataset.free) return;   // data-free: only opens something
-      b.onclick = () => { spendTurn(e); use(); renderCombat(); touch(); };
+      const use = b.onclick; if (!use || b.dataset.free) return;   // data-free: only opens something
+      const fx = e.key[0] === "a" && !e.src.slotCost && fxWhen(e.name); if (!inCombat() && !fx) return;
+      b.onclick = () => { if (inCombat()) spendTurn(e); use(); if (fx) fxFromUse(e.name, { self: true, form: e.src.isForm ? String(e.name).trim() : "" }); renderCombat(); touch(); };
     });
   });
   const makeRow = (e, tip) => {
@@ -4372,7 +4686,7 @@ function renderCombat() {
   $("#cbAlwaysOnBox").hidden = !always.length;
   always.forEach(e => ao.append(makeRow(e)));
 }
-$("#cbConcEnd").onclick = () => { state.concentration = ""; renderCombat(); touch(); };
+$("#cbConcEnd").onclick = () => { state.concentration = ""; fxRefresh(); };
 
 /* ---------- suggestions (All tab) ---------- */
 /* Rough estimates from the rules text, for one target: enough to rank options, not a simulator. */
@@ -4445,17 +4759,17 @@ function suggestFor(entries, role) {
   const usable = entries.filter(e => !e.out && (e.slot !== "Reaction" || (inCombat() && state.turn.off)) && !/minute|hour/i.test(String((e.src && e.key[0] === "s" && e.src.time) || "")));
   const breaks = e => busy && (e.key[0] === "s" ? e.src.conc : holds(e.src));   // would end what you're concentrating on
   const mod = state.spellAbility ? abMod(state.spellAbility) : 0;
-  const caster = !!state.spellAbility && profBonus() + mod + num(state.spellBonus) >= 3 + Math.max(-9, ...state.weapons.map(w => num(calcWeapon(w).atk.replace("−", "-"))));
+  const caster = !!state.spellAbility && profBonus() + mod + num(state.spellBonus) >= 3 + Math.max(-9, ...state.weapons.map(w => calcWeapon(w).hit));
   const slotOf = e => lowestSlot(num(e.src.lvl)) || num(e.src.lvl);
   const dmg = e => {
-    if (e.key[0] === "w") { const c = calcWeapon(e.src); return avgDice(c.dmg) * .65 * attackCount(); }
+    if (e.key[0] === "w") { const c = calcWeapon(e.src); return avgDice(c.dmg + c.more) * .65 * attackCount(); }
     if (e.key[0] === "s") return estimateDamage(e.src.desc, { level: num(state.level), spellLevel: num(e.src.lvl), slot: num(e.src.lvl) ? slotOf(e) : 0, mod }) * (breaks(e) ? .5 : 1);
     if (e.src.slotCost) { let best = 0; for (let l = 1; l <= 9; l++) if (slotsFree(l) > 0) best = Math.max(best, avgDice(slotDamage(e.src.sBase, e.src.sPer, e.src.sMax, l)) * .65); return best; }
     return estimateDamage(e.key[0] === "a" ? e.src.desc : e.src.notes, { mod });
   };
   const heal = e => avgDice((/^heals ([^·]+)/.exec(e.summary || "") || [])[1]);
   const buff = e => {
-    if (state.concentration && e.src.name === state.concentration) return null;
+    if ((state.concentration && e.src.name === state.concentration) || (e.src.name && fxWhen(e.src.name) && fxIsOn(e.src.name))) return null;
     if (e.src.isForm && (state.activeForms || []).includes(String(e.src.name).trim())) return null;
     const text = e.key[0] === "i" ? e.src.notes : e.src.desc, b = e.src.isForm ? estimateForm(e.src) : estimateBuff(text); if (!b.score) return null;
     const lasts = /\b(?:minute|hour)/i.test((e.src.dur || "") + " " + (e.key[0] === "s" ? "" : text));
@@ -4527,8 +4841,8 @@ function renderTurnBar() {
     uses.append(b);
   });
   const acts = el("div", "tb-acts");
-  acts.append(t.off ? btn("primary", "Start my turn", () => setTurn({ ...t, off: false, a: false, b: false, r: false, atk: 0, round: (t.round || 1) + 1 }, `Round ${(t.round || 1) + 1}: your turn`))
-    : btn("primary", "End turn", () => setTurn({ ...t, off: true, atk: 0 }, t.r ? "Turn over. Your reaction is used until your next turn." : "Turn over. You still have your reaction.")),
+  acts.append(t.off ? btn("primary", "Start my turn", () => { const over = fxTurn("start"); setTurn({ ...t, off: false, a: false, b: false, r: false, atk: 0, round: (t.round || 1) + 1 }, `Round ${(t.round || 1) + 1}: your turn` + (over.length ? `. ${over.join(" and ")} ended.` : "")); })
+    : btn("primary", "End turn", () => { const over = fxTurn("end"); setTurn({ ...t, off: true, atk: 0 }, (t.r ? "Turn over. Your reaction is used until your next turn." : "Turn over. You still have your reaction.") + (over.length ? ` ${over.join(" and ")} ended.` : "")); }),
     btn("small", "End combat", () => setTurn({ on: false }, "Combat over")));
   box.append(head, uses, acts);
 }
@@ -4537,7 +4851,7 @@ function renderTurnBar() {
 const LOCK_KEY = KEY + ":locked";
 let locked = false; try { locked = localStorage.getItem(LOCK_KEY) === "1"; } catch (e) {}
 // Things you still use at the table while the sheet is locked.
-const LIVE_IDS = new Set(["fpSearch","fpCat","fpEd","f-hpCur","f-hpTemp","hpAmt","f-insp","ds0","ds1","ds2","df0","df1","df2","c-cp","c-sp","c-ep","c-gp","c-pp","prepOnly","itemSearch","itemFilter","f-hitDiceLeft","srDice","srRoll"]);
+const LIVE_IDS = new Set(["fpSearch","fpCat","fpEd","f-hpCur","f-hpTemp","hpAmt","hpType","f-insp","ds0","ds1","ds2","df0","df1","df2","c-cp","c-sp","c-ep","c-gp","c-pp","prepOnly","itemSearch","itemFilter","f-hitDiceLeft","srDice","srRoll"]);
 function applyLock(root) {
   document.body.toggleAttribute("data-locked", locked);
   const b = $("#btnLock"); b.textContent = locked ? "Unlock sheet" : "Lock sheet"; b.setAttribute("aria-pressed", String(locked));
@@ -4834,7 +5148,7 @@ function partyWrite(fn, failText) {
 }
 const PARTY_FAIL = "That didn't save. The page's owner has to invite you to the page as an editor first.";
 function shareParty(exact) {
-  const id = activeId, card = partyCard(state, exact);
+  const id = activeId, card = partyCard({ ...state, ac: String(acNow().v) }, exact);
   return partyWrite(() => party.col.doc(party.uid).set({ char: id, exact, card, at: Date.now() }), PARTY_FAIL);
 }
 function stopParty() { clearTimeout(partyTimer); partyTimer = null; return partyWrite(() => party.col.doc(party.uid).delete(), "That didn't save. Try again in a moment."); }
@@ -4847,7 +5161,7 @@ function queueParty() {
     const s = m.char === activeId ? state : LS.get(K.char(m.char)); if (!s) return;
     // Another device may hold the newer sheet, so only the open character is sent.
     if (m.char !== activeId) return;
-    const card = partyCard(s, !!m.exact), key = c => JSON.stringify(Object.keys(c).sort().map(k => [k, c[k]]));
+    const card = partyCard({ ...s, ac: String(acNow().v) }, !!m.exact), key = c => JSON.stringify(Object.keys(c).sort().map(k => [k, c[k]]));
     if (key(card) === key(m.card)) return;
     partyWrite(() => partyMine() && party.col.doc(party.uid).set({ char: m.char, exact: !!m.exact, card, at: Date.now() }));
   }, 1200);
@@ -4874,7 +5188,7 @@ function renderParty() {
   else {
     const l = el("label", "chip"), c = el("input"); c.type = "checkbox"; c.checked = !!mine.exact; c.onchange = () => {
       const s = mine.char === activeId ? state : LS.get(K.char(mine.char)); if (!s) return;
-      const exact = c.checked; partyWrite(() => party.col.doc(party.uid).set({ char: mine.char, exact, card: partyCard(s, exact), at: Date.now() }), PARTY_FAIL); };
+      const exact = c.checked; partyWrite(() => party.col.doc(party.uid).set({ char: mine.char, exact, card: partyCard(s === state ? { ...s, ac: String(acNow().v) } : s, exact), at: Date.now() }), PARTY_FAIL); };
     l.append(c, " Show my exact HP and AC"); tools.append(l);
     if (mine.char !== activeId) tools.append(btn(`Share ${state.name || "this character"} instead`, "", () => shareParty(!!mine.exact)));
     tools.append(btn("Stop sharing", "", stopParty));
