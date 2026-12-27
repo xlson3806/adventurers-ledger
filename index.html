@@ -447,6 +447,7 @@ body[data-guide] main > .page { display: none; }
 .cr-saves { align-items: center; } .cr-warn { color: var(--danger); } .cr-notes { white-space: pre-wrap; font-size: 14px; }
 .cr-wide { grid-column: 1 / -1; }
 #crBox[data-empty] #crCards { display: none; } #crNone, #ptNone { margin: 0; }
+.cl-offer { display: grid; gap: 8px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--gold); border-radius: var(--r); } .cl-offer[hidden] { display: none; }
 .fold-tools { display: flex; justify-content: flex-end; margin: -6px 0; }
 .fold-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; }
 .fold-btn::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px; border-right: 2px solid var(--gold); border-bottom: 2px solid var(--gold); transform: translateY(-2px) rotate(45deg); transition: transform 150ms ease; }
@@ -988,6 +989,7 @@ td { padding: 4px; }
         <button class="btn small warn" type="button" id="clDel">Delete class</button>
       </div>
     </div>
+    <div class="cl-offer" id="clOffer" hidden></div>
     <div class="cl-multi" id="clMulti"></div>
     <details class="hint" id="clCredit" hidden><summary>About the built-in classes</summary>
       <p>All 12 core classes with the Player's Handbook subclasses, for the 2014 and 2024 rules. The 2014 list also has the Artificer and the subclasses from Xanathar's Guide to Everything and Tasha's Cauldron of Everything. The 12 core classes and one subclass each come from the free rules credited below. The Artificer and the other subclasses are short unofficial summaries, so check them against your book. Press Customize to change a class or add a subclass.</p>
@@ -2225,8 +2227,11 @@ function splitFeatures(text) {
 }
 // A character export is a JSON object with at least one sheet field; anything else is rejected.
 function parseExport(text) {
-  let o; try { o = JSON.parse(String(text || "")); } catch (e) { return null; }
+  // Text around the export (a note's title, code marks) is skipped, and a sheet inside a "sheet" field is unpacked.
+  const t = String(text || ""), read = x => { try { return JSON.parse(x); } catch (e) { return null; } };
+  let o = read(t) || read(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
   if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  if (o.sheet && typeof o.sheet === "object" && !Array.isArray(o.sheet)) o = o.journal ? { ...o.sheet, journal: o.journal } : o.sheet;
   return ["name", "str", "spells", "items"].some(k => k in o) ? o : null;
 }
 /*</pure>*/
@@ -5030,7 +5035,7 @@ function renderClassBox() {
   $("#clEdit").textContent = isBuiltin(state.classId) ? "Customize" : "Edit class";
   $("#clCredit").hidden = !Object.keys(builtins).length;
   $("#clSummary").textContent = def ? `d${def.hitDie} hit die${def.spellAbility ? " · casts with " + ABN[def.spellAbility] : ""}${def.counters.length ? " · tracks " + def.counters.join(", ") : ""}` : "Pick a class to get level-up help. Homebrew works too: paste the class page and Claude reads it.";
-  renderMulti();
+  renderMulti(); paintClassOffer(def);
   if (typeof renderLevelUpButton === "function") renderLevelUpButton();
 }
 // Every class of the character with its definition, the linked one first. A clashing feature name in a later class gets the class added.
@@ -5101,6 +5106,49 @@ async function linkClass(id) {
   if (!def.subclasses.some(s => s.name === state.subclassName)) state.subclassName = "";
   fill($("#page-character")); touch(); renderClassBox();
   if (typeof afterClassLinked === "function") afterClassLinked(def);
+}
+/* A character from another copy of this page (such as the original project) names its class, but the class itself stays in that copy's library.
+   These offer the classes here with the same name. Nothing is linked until the player picks one. */
+const plainClass = n => norm(String(n || "").replace(/\s*\([^)]*\)\s*$/, ""));
+function classesNamed(cls) {   // "Fighter 5 / Wizard 3" -> [{name, level}], in the order written
+  const t = " " + norm(cls) + " ", known = [...new Set([...Object.values(builtins), ...listClasses()].map(c => plainClass(c.name)))].filter(Boolean);
+  return known.map(name => ({ name, at: t.indexOf(" " + name + " ") })).filter(x => x.at >= 0).sort((a, b) => a.at - b.at)
+    .map(x => { const m = /^\s*(\d+)(?!\d)/.exec(t.slice(x.at + x.name.length + 1)); return { name: x.name, level: m && +m[1] <= 20 ? +m[1] : 0 }; });
+}
+function subNamed(def, text) {
+  const q = norm(text); if (q.length < 3) return "";
+  const hit = def.subclasses.find(s => norm(s.name) === q) || def.subclasses.find(s => (" " + norm(s.name) + " ").includes(" " + q + " ") || (" " + q + " ").includes(" " + norm(s.name) + " "));
+  return hit ? hit.name : "";
+}
+function classOffer() {
+  if (getClass(state.classId) || !String(state.cls || "").trim() || !Object.keys(builtins).length) return null;
+  const named = classesNamed(state.cls), all = [...listClasses(), ...Object.values(builtins)], total = lvlOf(state.level);
+  if (!named.length) return state.classId ? { named, picks: [] } : null;
+  // Several classes are only split up when the levels are written out and add up.
+  if (named.length > 1 && (named.some(n => !n.level) || named.reduce((s, n) => s + n.level, 0) !== total)) return { named, picks: [] };
+  const want = state.subclassName || state.subclass, picks = all.filter(c => plainClass(c.name) === named[0].name).map(c => {
+    const ed = c.edition || "", rest = named.slice(1).map(n => { const l = all.filter(x => plainClass(x.name) === n.name); return { c: l.find(x => (x.edition || "") === ed) || l[0], level: n.level }; });
+    return { id: c.id, name: c.name, sub: subNamed(getClass(c.id) || { subclasses: [] }, want), rest };
+  });
+  return { named, picks };
+}
+function paintClassOffer(def) {
+  const box = $("#clOffer"), o = def ? null : classOffer(); box.hidden = !o; box.textContent = ""; if (!o) return;
+  const cls = String(state.cls).trim(), row = el("div", "spell-tools");
+  box.append(el("div", null, o.picks.length ? `This character's class, ${cls}, isn't linked to a class here yet. Link it to get level-ups. You choose what gets added.`
+    : o.named.length ? `This character has several classes (${cls}). Pick the first one in the menu above, then add the others below it.`
+    : `This character's class, ${cls}, isn't in this copy. Pick another class in the menu above, or choose "+ Add a class…" to add it. The sheet works without it, apart from level-ups.`));
+  const best = o.picks.filter(p => p.sub).length === 1;
+  o.picks.forEach(p => {
+    const b = el("button", "btn small" + (best && p.sub ? " primary" : ""), "Link " + [p.name, ...p.rest.map(x => x.c.name)].join(" + ") + (p.sub ? ", " + p.sub : "")); b.type = "button";
+    b.onclick = () => {
+      if (p.sub) state.subclassName = p.sub;
+      p.rest.forEach(x => state.multi.push({ id: x.c.id, name: x.c.name, sub: "", level: String(x.level) }));
+      linkClass(p.id);
+    };
+    row.append(b);
+  });
+  if (row.childElementCount) box.append(row);
 }
 let clDelArmed = null;
 $("#clDel").onclick = () => {
@@ -6185,6 +6233,8 @@ function importFromText(text) {
   if (!obj) { toast("That text isn't a character export"); return false; }
   const { journal: jr, ...sheet } = obj;
   const id = createChar(sheet); if (jr) setJournalFor(id, jr); switchTo(id); toast("Imported " + (state.name || "character") + " as a new character");
+  // The class can't travel with the export: show where to link it.
+  loadBuiltins().then(() => { if (id === activeId && !locked && classOffer()) { location.hash = "#character"; openFold("class-level-up"); toast(`Imported ${state.name || "character"}. Link their class here to get level-ups.`); } }, () => {});
   return true;
 }
 $("#btnImport").onclick = () => { const p = $("#importPanel"); p.hidden = !p.hidden; if (!p.hidden) $("#importText").value = ""; };
