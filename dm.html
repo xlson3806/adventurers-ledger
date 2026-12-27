@@ -541,9 +541,10 @@ body[data-players] > header, body[data-players] > .dice, body[data-players] > .d
     <div class="mu-scenes" id="muScenes" role="group" aria-label="Scene"></div>
     <div class="mu-head"><div><h3 id="muTitle"></h3><span class="hint" id="muSub"></span></div>
       <a class="btn small primary" id="muAll" target="_blank" rel="noopener">Play all</a><a class="btn small" id="muMix" target="_blank" rel="noopener">Shuffle</a></div>
+    <label class="f" style="max-width:260px"><select id="muWorld"></select><span>From</span></label>
     <input class="cb-search" id="muSearch" type="search" placeholder="Search all songs" aria-label="Search all songs">
     <div id="muList"></div>
-    <p class="hint">Music from World of Warcraft by Blizzard Entertainment and its composers, played from their official YouTube releases. This page holds only the links. Not affiliated with Blizzard.</p>
+    <p class="hint">All music belongs to its composers, studios and labels, and plays from their official YouTube releases. This page holds only the links and is not affiliated with any of them.</p>
   </div>
 </section>
 <!-- ===================== RULES ===================== -->
@@ -554,7 +555,7 @@ body[data-players] > header, body[data-players] > .dice, body[data-players] > .d
     <p>Rules summaries are in our own words. Monsters, spells and magic items come from the free rules. Those marked “(summary)” are described in our own words:</p>
     <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
     <p>This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
-    <p>This is an unofficial fan tool. It is not approved or endorsed by Wizards of the Coast or Blizzard Entertainment.</p>
+    <p>This is an unofficial fan tool. It is not approved or endorsed by Wizards of the Coast, or by the owners of the music.</p>
   </details>
 </section>
 <!-- ===================== NOTES ===================== -->
@@ -1671,15 +1672,17 @@ function renderPlayers() {
 $("#pvBack").onclick = () => { location.hash = "combat"; };
 
 /* ---------- music ---------- */
-/* music.json: scenes and YouTube songs. Claude pages block players from other sites, so there every button is a link
+/* music.json: scenes and YouTube songs. A song without `w` (its world) is from World of Warcraft. Claude pages block players from other sites, so there every button is a link
    that queues the songs on YouTube. Anywhere else they play in a small player that stays while you change tabs. */
 let music = null, musicPromise = null, muScene = "", muPlaying = "";
+const muWorldOf = s => s.w || "World of Warcraft";
 const muInside = () => !window.claude && /^http/.test(location.protocol);
 function openMusic() {
   if (music) { renderMusic(); return; }
   $("#muList").textContent = "Loading songs…";
   if (!musicPromise) musicPromise = fetch("music.json").then(x => { if (!x.ok) throw new Error(x.status); return x.json(); });
-  musicPromise.then(d => { music = d; const was = LS.get(KEY + ":music"); muScene = d.scenes.some(s => s.id === was) ? was : d.scenes[0].id; renderMusic(); })
+  musicPromise.then(d => { music = d; const was = LS.get(KEY + ":music"); muScene = d.scenes.some(s => s.id === was) ? was : d.scenes[0].id;
+    const sel = $("#muWorld"), all = [...new Set(d.songs.map(muWorldOf))].sort(); sel.append(new Option("Every world", "")); all.forEach(w => sel.append(new Option(w, w))); sel.value = all.includes(prefs.muWorld) ? prefs.muWorld : ""; renderMusic(); })
     .catch(() => { musicPromise = null; $("#muList").textContent = "Couldn't load the songs. Open this tab again to retry."; });
 }
 // YouTube takes up to 50 songs in one queue.
@@ -1704,12 +1707,13 @@ window.addEventListener("message", e => {
 function renderMusic() {
   if (!music) return;
   const inside = muInside(), q = $("#muSearch").value.trim().toLowerCase(), scene = music.scenes.find(s => s.id === muScene), name = id => (music.scenes.find(s => s.id === id) || {}).n || "";
-  const list = q ? music.songs.filter(s => [s.n, s.a, ...s.s.map(name)].join(" ").toLowerCase().includes(q)) : music.songs.filter(s => s.s.includes(muScene));
+  const world = $("#muWorld").value, songs = music.songs.filter(s => !world || muWorldOf(s) === world);
+  const list = q ? songs.filter(s => [s.n, s.a, muWorldOf(s), ...s.s.map(name)].join(" ").toLowerCase().includes(q)) : songs.filter(s => s.s.includes(muScene));
   $("#muHow").textContent = inside ? "Pick a scene. The music keeps playing while you use the other tabs." : "Pick a scene. Songs open on YouTube and play one after another. Close the old YouTube tab when you change scene.";
   const box = $("#muScenes"); box.textContent = "";
   music.scenes.forEach(s => {
     const on = !q && s.id === muScene, b = el("button", "cond" + (on ? " on-tag" : "")); b.type = "button"; b.setAttribute("aria-pressed", String(on));
-    b.append(s.n, el("span", "cb-count", String(music.songs.filter(x => x.s.includes(s.id)).length)));
+    b.append(s.n, el("span", "cb-count", String(songs.filter(x => x.s.includes(s.id)).length)));
     b.onclick = () => { muScene = s.id; LS.set(KEY + ":music", s.id); $("#muSearch").value = ""; renderMusic(); }; box.append(b);
   });
   const title = q ? "Search results" : scene.n;
@@ -1718,7 +1722,7 @@ function renderMusic() {
   $("#muAll").hidden = $("#muMix").hidden = !list.length;
   if (list.length) { wire($("#muAll"), () => list); wire($("#muMix"), () => muShuffled(list)); }
   const out = $("#muList"); out.textContent = "";
-  if (!list.length) out.append(el("div", "empty", "No songs match."));
+  if (!list.length) out.append(el("div", "empty", world ? `Nothing from ${world} here. Pick another scene or world.` : "No songs match."));
   list.forEach((s, i) => {
     const row = el(inside ? "button" : "a", "mu-song"), t = el("span"), from = [...list.slice(i), ...list.slice(0, i)];   // plays on from this one
     t.append(el("b", null, s.n), el("span", "hint", s.a + (q ? " · " + s.s.map(name).join(", ") : "")));
@@ -1728,7 +1732,7 @@ function renderMusic() {
     out.append(row);
   });
 }
-$("#muSearch").oninput = renderMusic;
+$("#muSearch").oninput = renderMusic; $("#muWorld").onchange = () => { prefs.muWorld = $("#muWorld").value; savePrefs(); renderMusic(); };
 $("#muStop").onclick = () => { const f = $("#muDock iframe"); if (f) f.remove(); $("#muDock").hidden = true; muPlaying = ""; renderMusic(); };
 $("#muSmall").onclick = () => { const small = $("#muDock").toggleAttribute("data-small"); $("#muSmall").textContent = small ? "Show" : "Shrink"; };
 

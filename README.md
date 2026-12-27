@@ -32,7 +32,7 @@ Opening `index.html` by double-clicking won't fully work, because browsers block
 
 `dm.html` is the Dungeon Master's Grimoire, a DM screen in the same style: an initiative tracker, prepared encounters with a difficulty estimate, monsters and your own homebrew ones, spell lookup, name and loot generators, a player view for a second screen, music by scene, quick rules, dice and private notes. Open it next to the character sheet, for example at `http://localhost:8000/dm.html`.
 
-`music.json` has 163 songs from the World of Warcraft soundtracks, sorted by scene for the DM screen. It holds only names and links to the official releases on YouTube. The music belongs to Blizzard Entertainment, and this project is not affiliated with them.
+`music.json` has 356 songs from fantasy games, films and series, such as World of Warcraft, The Elder Scrolls, The Witcher, The Lord of the Rings and Baldur's Gate 3, sorted by scene for the DM screen. It holds only names and links to the official releases on YouTube. The music belongs to its composers, studios and labels, and this project is not affiliated with them.
 
 `classes.json` has all 12 core classes from the 2014 and 2024 rules, with the Player's Handbook subclasses. The 2014 list also has the Artificer and the subclasses from Xanathar's Guide to Everything and Tasha's Cauldron of Everything. The 12 core classes and one subclass each come from the free rules credited below. The Artificer and the other subclasses are short unofficial summaries written for this project, not text from the books. The free rules text was reformatted for this page, and action types, uses and recharges were added.
 

@@ -111,7 +111,7 @@ What the new character guide needs. It has four parts:
 Songs for the DM screen.
 
 - `scenes`: `id`, `n` name, `d` one-line description. They are shown in this order.
-- `songs`: `n` name, `v` the YouTube video id (the 11 characters after `v=`), `t` length, `a` album, `s` list of scene ids.
+- `songs`: `n` name, `v` the YouTube video id (the 11 characters after `v=`), `t` length, `a` album, `w` the world it is from (leave it out for World of Warcraft), `s` list of scene ids.
 
 ## generators.json
 
